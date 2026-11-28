@@ -18,6 +18,7 @@ builder.Services.AddRateLimiter(LimitesRequisicao.Configurar);
 builder.Services.AdicionarInfraestrutura();
 builder.Services.AddScoped<ServicoFiliais>();
 builder.Services.AddScoped<ServicoTickets>();
+builder.Services.AddScoped<ServicoListagemTickets>();
 
 var app = builder.Build();
 

@@ -28,6 +28,46 @@ public sealed record ReatribuirTicketRequest([Required] Guid ResponsavelId);
 
 public sealed record MotivoRequest([Required, MaxLength(500)] string Motivo);
 
+/// <summary>Parâmetros de listagem (query string). Listas aceitam repetição: ?status=Aberto&status=EmAndamento.</summary>
+public sealed class ListarTicketsQuery
+{
+    public StatusTicket[]? Status { get; init; }
+
+    public Prioridade[]? Prioridade { get; init; }
+
+    public Periodicidade[]? Periodicidade { get; init; }
+
+    public Guid? FilialId { get; init; }
+
+    public Guid? ResponsavelId { get; init; }
+
+    public DateTimeOffset? De { get; init; }
+
+    public DateTimeOffset? Ate { get; init; }
+
+    public bool Atrasados { get; init; }
+
+    public string? Busca { get; init; }
+
+    public int Pagina { get; init; } = 1;
+
+    public int TamanhoPagina { get; init; } = FiltroTickets.TamanhoPadrao;
+
+    public FiltroTickets ParaFiltro() =>
+        new(Status, Prioridade, Periodicidade, FilialId, ResponsavelId, De, Ate, Atrasados, Busca, Pagina, TamanhoPagina);
+}
+
+public sealed record PaginaResponse<T>(IReadOnlyList<T> Itens, int Pagina, int TamanhoPagina, int Total, int TotalPaginas);
+
+public static class PaginaResponse
+{
+    public static PaginaResponse<T> De<T>(Pagina<T> pagina)
+    {
+        ArgumentNullException.ThrowIfNull(pagina);
+        return new(pagina.Itens, pagina.NumeroPagina, pagina.TamanhoPagina, pagina.Total, pagina.TotalPaginas);
+    }
+}
+
 public sealed record AjustarHorariosRequest(
     [Required] DateTimeOffset Inicio,
     DateTimeOffset? Fim,
@@ -39,8 +79,21 @@ public sealed record AjustarHorariosRequest(
 /// </summary>
 [ApiController]
 [Route("api/tickets")]
-public sealed class TicketsController(ServicoTickets tickets) : ControllerBase
+public sealed class TicketsController(ServicoTickets tickets, ServicoListagemTickets listagem) : ControllerBase
 {
+    [HttpGet]
+    public async Task<PaginaResponse<TicketResumoDto>> Listar([FromQuery] ListarTicketsQuery query, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(query);
+        return PaginaResponse.De(await listagem.ListarAsync(User.ParaAtor(), query.ParaFiltro(), ct));
+    }
+
+    [HttpGet("minha-fila")]
+    public async Task<PaginaResponse<TicketResumoDto>> MinhaFila([FromQuery] ListarTicketsQuery query, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(query);
+        return PaginaResponse.De(await listagem.MinhaFilaAsync(User.ParaAtor(), query.ParaFiltro(), ct));
+    }
     [HttpPost]
     [Authorize(Policy = Politicas.Gestora)]
     public async Task<CreatedAtActionResult> Criar(CriarTicketRequest request, CancellationToken ct)

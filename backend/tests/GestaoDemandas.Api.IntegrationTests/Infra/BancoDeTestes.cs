@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Npgsql;
 using Respawn;
+using Shouldly;
 
 namespace GestaoDemandas.Api.IntegrationTests.Infra;
 
@@ -82,6 +83,17 @@ public sealed class BancoDeTestes : IAsyncLifetime
             CriadoEm = DateTimeOffset.UtcNow,
         });
         await db.SaveChangesAsync();
+    }
+
+    /// <summary>Move o prazo de um ticket para o passado (a API não permite criar com prazo vencido).</summary>
+    public async Task VencerPrazoAsync(Guid ticketId, TimeSpan haQuantoTempo)
+    {
+        await using var conexao = new NpgsqlConnection(ConnectionString);
+        await conexao.OpenAsync();
+        await using var comando = new NpgsqlCommand("UPDATE tickets SET prazo = now() - @atraso WHERE id = @id", conexao);
+        comando.Parameters.AddWithValue("atraso", haQuantoTempo);
+        comando.Parameters.AddWithValue("id", ticketId);
+        (await comando.ExecuteNonQueryAsync()).ShouldBe(1);
     }
 
     public Task DisposeAsync() => Task.CompletedTask;
