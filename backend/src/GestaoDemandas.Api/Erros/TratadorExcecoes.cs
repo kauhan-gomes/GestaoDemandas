@@ -3,6 +3,7 @@ using GestaoDemandas.Domain.Comum;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 namespace GestaoDemandas.Api.Erros;
 
@@ -26,6 +27,8 @@ internal sealed partial class TratadorExcecoes(IProblemDetailsService problemDet
             ConflitoException c => Criar(StatusCodes.Status409Conflict, "Conflito.", c.Message),
             DbUpdateConcurrencyException => Criar(StatusCodes.Status409Conflict, "Conflito.",
                 "O registro foi alterado por outra pessoa. Recarregue e tente novamente."),
+            DbUpdateException { InnerException: PostgresException { SqlState: PostgresErrorCodes.UniqueViolation } } =>
+                Criar(StatusCodes.Status409Conflict, "Conflito.", "Já existe um registro com estes dados."),
             NaoAutenticadoException a => Criar(StatusCodes.Status401Unauthorized, "Não autenticado.", a.Message),
             _ => Criar(StatusCodes.Status500InternalServerError, "Erro inesperado.", "Ocorreu um erro inesperado. Tente novamente."),
         };

@@ -1,7 +1,10 @@
 using GestaoDemandas.Application.Autenticacao;
+using GestaoDemandas.Application.Comum;
+using GestaoDemandas.Application.Filiais;
 using GestaoDemandas.Application.Usuarios;
 using GestaoDemandas.Infrastructure.Identidade;
 using GestaoDemandas.Infrastructure.Persistencia;
+using GestaoDemandas.Infrastructure.Persistencia.Repositorios;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -34,6 +37,8 @@ public static class DependencyInjection
         });
 
         services.AddHealthChecks().AddDbContextCheck<AppDbContext>("banco");
+        services.AddScoped<IUnidadeDeTrabalho, UnidadeDeTrabalho>();
+        services.AddScoped<IRepositorioFiliais, RepositorioFiliais>();
         services.AdicionarIdentidade();
         return services;
     }
