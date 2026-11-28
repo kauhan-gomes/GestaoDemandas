@@ -6,6 +6,13 @@ namespace GestaoDemandas.Domain.Tickets;
 /// </summary>
 public sealed class EventoTicket
 {
+    /// <summary>Usado pelo EF Core para materializar a entidade.</summary>
+    private EventoTicket()
+    {
+        Antes = null!;
+        Depois = null!;
+    }
+
     internal EventoTicket(
         TipoEventoTicket tipo,
         Guid? autorId,
@@ -23,18 +30,18 @@ public sealed class EventoTicket
         Depois = depois;
     }
 
-    public Guid Id { get; }
+    public Guid Id { get; private set; }
 
-    public TipoEventoTicket Tipo { get; }
+    public TipoEventoTicket Tipo { get; private set; }
 
     /// <summary>Usuário que executou a ação; null quando gerado pelo sistema.</summary>
-    public Guid? AutorId { get; }
+    public Guid? AutorId { get; private set; }
 
-    public DateTimeOffset Em { get; }
+    public DateTimeOffset Em { get; private set; }
 
-    public string? Motivo { get; }
+    public string? Motivo { get; private set; }
 
-    public IReadOnlyDictionary<string, string?> Antes { get; }
+    public IReadOnlyDictionary<string, string?> Antes { get; private set; }
 
-    public IReadOnlyDictionary<string, string?> Depois { get; }
+    public IReadOnlyDictionary<string, string?> Depois { get; private set; }
 }

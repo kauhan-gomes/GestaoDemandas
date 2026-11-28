@@ -1,2 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\GestaoDemandas.Domain\GestaoDemandas.Domain.csproj" />
+  </ItemGroup>
 </Project>

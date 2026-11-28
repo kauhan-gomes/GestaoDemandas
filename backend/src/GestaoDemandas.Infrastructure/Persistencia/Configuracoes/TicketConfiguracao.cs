@@ -1,0 +1,80 @@
+using GestaoDemandas.Domain.Comum;
+using GestaoDemandas.Domain.Filiais;
+using GestaoDemandas.Domain.Tickets;
+using GestaoDemandas.Infrastructure.Persistencia.Conversores;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+
+namespace GestaoDemandas.Infrastructure.Persistencia.Configuracoes;
+
+internal sealed class TicketConfiguracao : IEntityTypeConfiguration<Ticket>
+{
+    public void Configure(EntityTypeBuilder<Ticket> builder)
+    {
+        builder.ToTable("tickets");
+        builder.HasKey(t => t.Id);
+        builder.Property(t => t.Id).ValueGeneratedNever();
+
+        builder.Property(t => t.Numero)
+            .HasDefaultValueSql($"nextval('{AppDbContext.SequenciaNumeroTicket}')")
+            .ValueGeneratedOnAdd();
+        builder.HasIndex(t => t.Numero).IsUnique();
+
+        builder.Property(t => t.Titulo).HasMaxLength(DadosTicket.TamanhoMaximoTitulo).IsRequired();
+        builder.Property(t => t.Descricao).HasMaxLength(DadosTicket.TamanhoMaximoDescricao);
+        builder.Property(t => t.Status).HasConversion<string>().HasMaxLength(20);
+        builder.Property(t => t.Prioridade).HasConversion<string>().HasMaxLength(20);
+        builder.Property(t => t.Periodicidade).HasConversion<string>().HasMaxLength(20);
+        builder.Property(t => t.ChavePeriodo).HasMaxLength(10);
+        builder.UsarConcorrenciaOtimista();
+
+        builder.HasOne<Filial>().WithMany().HasForeignKey(t => t.FilialId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<ModeloRecorrente>().WithMany().HasForeignKey(t => t.ModeloRecorrenteId).OnDelete(DeleteBehavior.Restrict);
+
+        // Idempotência da geração recorrente: um ticket por modelo e período.
+        builder.HasIndex(t => new { t.ModeloRecorrenteId, t.ChavePeriodo })
+            .IsUnique()
+            .HasFilter("modelo_recorrente_id IS NOT NULL");
+
+        // Índices para a fila do executor, listas por filial e calendário.
+        builder.HasIndex(t => new { t.ResponsavelId, t.Status });
+        builder.HasIndex(t => new { t.FilialId, t.Status });
+        builder.HasIndex(t => t.Prazo);
+
+        // Eventos e impedimentos pertencem ao agregado: sempre carregados com o ticket
+        // (as regras de ordem cronológica e de impedimento dependem deles).
+        builder.HasMany(t => t.Eventos).WithOne().HasForeignKey("TicketId").IsRequired().OnDelete(DeleteBehavior.Restrict);
+        builder.Navigation(t => t.Eventos).HasField("_eventos").UsePropertyAccessMode(PropertyAccessMode.Field).AutoInclude();
+
+        builder.HasMany(t => t.Impedimentos).WithOne().HasForeignKey("TicketId").IsRequired().OnDelete(DeleteBehavior.Restrict);
+        builder.Navigation(t => t.Impedimentos).HasField("_impedimentos").UsePropertyAccessMode(PropertyAccessMode.Field).AutoInclude();
+    }
+}
+
+internal sealed class EventoTicketConfiguracao : IEntityTypeConfiguration<EventoTicket>
+{
+    public void Configure(EntityTypeBuilder<EventoTicket> builder)
+    {
+        builder.ToTable("ticket_eventos");
+        builder.HasKey(e => e.Id);
+        builder.Property(e => e.Id).ValueGeneratedNever();
+        builder.Property(e => e.Tipo).HasConversion<string>().HasMaxLength(30);
+        builder.Property(e => e.Motivo).HasMaxLength(Textos.TamanhoMaximoMotivo);
+        builder.Property(e => e.Antes).HasConversion<DicionarioJsonConverter, DicionarioImutavelComparer>().HasColumnType("jsonb");
+        builder.Property(e => e.Depois).HasConversion<DicionarioJsonConverter, DicionarioImutavelComparer>().HasColumnType("jsonb");
+        builder.HasIndex("TicketId", nameof(EventoTicket.Em));
+    }
+}
+
+internal sealed class ImpedimentoConfiguracao : IEntityTypeConfiguration<Impedimento>
+{
+    public void Configure(EntityTypeBuilder<Impedimento> builder)
+    {
+        builder.ToTable("ticket_impedimentos");
+        builder.HasKey(i => i.Id);
+        builder.Property(i => i.Id).ValueGeneratedNever();
+        builder.Property(i => i.Motivo).HasMaxLength(Textos.TamanhoMaximoMotivo).IsRequired();
+        builder.Ignore(i => i.EmAberto);
+        builder.HasIndex("TicketId");
+    }
+}

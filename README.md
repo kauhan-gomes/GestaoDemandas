@@ -41,11 +41,24 @@ Nenhum segredo é versionado.
 
 ```powershell
 cd backend
+dotnet tool restore                                  # dotnet-ef (versão fixa no manifesto)
 dotnet build -warnaserror
-dotnet test
+dotnet test                                          # unitários + integração no PostgreSQL real (gestao_demandas_test)
+dotnet test -s coverlet.runsettings                  # com cobertura (ignora migrations geradas)
 dotnet list package --vulnerable --include-transitive
-dotnet run --project src/GestaoDemandas.Api   # GET /health
+dotnet run --project src/GestaoDemandas.Api          # Development: aplica migrations e expõe GET /health
 ```
+
+### Migrations (EF Core)
+
+```powershell
+cd backend
+$env:ASPNETCORE_ENVIRONMENT = 'Development'
+dotnet ef migrations add <Nome> -p src/GestaoDemandas.Infrastructure -s src/GestaoDemandas.Api -o Persistencia/Migracoes
+dotnet ef migrations script -p src/GestaoDemandas.Infrastructure -s src/GestaoDemandas.Api   # revisar o SQL
+```
+
+Em Development, a API aplica as migrations ao iniciar (`Database:MigrarNaInicializacao=true`). Em produção vem desligado por padrão.
 
 ## Estrutura
 

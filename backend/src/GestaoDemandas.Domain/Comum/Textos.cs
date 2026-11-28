@@ -1,12 +1,12 @@
 namespace GestaoDemandas.Domain.Comum;
 
 /// <summary>Normalização e validação de textos livres do domínio.</summary>
-internal static class Textos
+public static class Textos
 {
     public const int TamanhoMinimoMotivo = 3;
     public const int TamanhoMaximoMotivo = 500;
 
-    public static string Obrigatorio(string? valor, int tamanhoMaximo, string campo)
+    internal static string Obrigatorio(string? valor, int tamanhoMaximo, string campo)
     {
         var texto = valor?.Trim();
         if (string.IsNullOrEmpty(texto))
@@ -22,7 +22,7 @@ internal static class Textos
         return texto;
     }
 
-    public static string? Opcional(string? valor, int tamanhoMaximo, string campo)
+    internal static string? Opcional(string? valor, int tamanhoMaximo, string campo)
     {
         var texto = valor?.Trim();
         if (string.IsNullOrEmpty(texto))
@@ -35,7 +35,7 @@ internal static class Textos
             : texto;
     }
 
-    public static string Motivo(string? valor)
+    internal static string Motivo(string? valor)
     {
         var texto = Obrigatorio(valor, TamanhoMaximoMotivo, "O motivo");
         return texto.Length < TamanhoMinimoMotivo

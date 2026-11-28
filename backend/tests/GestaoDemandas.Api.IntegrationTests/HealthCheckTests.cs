@@ -1,15 +1,16 @@
 using System.Net;
-using Microsoft.AspNetCore.Mvc.Testing;
+using GestaoDemandas.Api.IntegrationTests.Infra;
 using Shouldly;
 
 namespace GestaoDemandas.Api.IntegrationTests;
 
-public sealed class HealthCheckTests(WebApplicationFactory<Program> factory)
-    : IClassFixture<WebApplicationFactory<Program>>
+[Collection(ColecaoBanco.Nome)]
+public sealed class HealthCheckTests(BancoDeTestes banco)
 {
     [Fact]
-    public async Task GetHealthRetornaOkComStatusHealthy()
+    public async Task GetHealthRetornaHealthyQuandoOBancoResponde()
     {
+        await using var factory = new ApiFactory(banco);
         using var client = factory.CreateClient();
 
         using var response = await client.GetAsync(new Uri("/health", UriKind.Relative));

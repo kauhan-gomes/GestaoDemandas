@@ -1,10 +1,17 @@
+using GestaoDemandas.Infrastructure;
+
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers();
 builder.Services.AddOpenApi();
-builder.Services.AddHealthChecks();
+builder.Services.AdicionarInfraestrutura();
 
 var app = builder.Build();
+
+if (app.Configuration.GetValue<bool>("Database:MigrarNaInicializacao"))
+{
+    await app.Services.MigrarBancoAsync().ConfigureAwait(false);
+}
 
 if (app.Environment.IsDevelopment())
 {

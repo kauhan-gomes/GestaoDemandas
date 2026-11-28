@@ -17,6 +17,12 @@ public sealed class Ticket
     private readonly List<EventoTicket> _eventos = [];
     private readonly List<Impedimento> _impedimentos = [];
 
+    /// <summary>Usado pelo EF Core para materializar a entidade.</summary>
+    private Ticket()
+    {
+        Titulo = null!;
+    }
+
     private Ticket(
         Guid id,
         DadosTicket dados,
@@ -42,7 +48,7 @@ public sealed class Ticket
         Status = StatusTicket.Aberto;
     }
 
-    public Guid Id { get; }
+    public Guid Id { get; private set; }
 
     /// <summary>Número sequencial legível (TK-000123), atribuído pelo banco.</summary>
     public long Numero { get; private set; }
@@ -67,14 +73,14 @@ public sealed class Ticket
 
     public DateTimeOffset? FinalizadoEm { get; private set; }
 
-    public Guid? ModeloRecorrenteId { get; }
+    public Guid? ModeloRecorrenteId { get; private set; }
 
-    public string? ChavePeriodo { get; }
+    public string? ChavePeriodo { get; private set; }
 
     /// <summary>Gestora que criou; null quando gerado automaticamente por modelo.</summary>
-    public Guid? CriadoPorId { get; }
+    public Guid? CriadoPorId { get; private set; }
 
-    public DateTimeOffset CriadoEm { get; }
+    public DateTimeOffset CriadoEm { get; private set; }
 
     public IReadOnlyList<EventoTicket> Eventos => _eventos;
 
@@ -342,7 +348,8 @@ public sealed class Ticket
 
     private void GarantirOrdemCronologica(DateTimeOffset agora)
     {
-        if (_eventos.Count > 0 && agora < _eventos[^1].Em)
+        // Usa o maior instante (e não o último da lista), pois a ordem de carga do banco não é garantida.
+        if (_eventos.Count > 0 && agora < _eventos.Max(e => e.Em))
         {
             throw new DomainException("A ação não pode ser anterior ao último registro do ticket.");
         }
