@@ -139,6 +139,7 @@ public sealed class Ticket
     {
         GarantirResponsavel(ator);
         GarantirStatus("iniciar", StatusTicket.Aberto);
+        GarantirOrdemCronologica(agora);
 
         IniciadoEm = agora;
         MudarStatus(StatusTicket.EmAndamento, TipoEventoTicket.Iniciado, ator.Id, agora, null);
@@ -148,6 +149,7 @@ public sealed class Ticket
     {
         GarantirResponsavel(ator);
         GarantirStatus("finalizar", StatusTicket.EmAndamento);
+        GarantirOrdemCronologica(agora);
 
         FinalizadoEm = agora;
         MudarStatus(StatusTicket.Concluido, TipoEventoTicket.Finalizado, ator.Id, agora, null);
@@ -188,6 +190,7 @@ public sealed class Ticket
         }
 
         var texto = Textos.Motivo(motivo);
+        GarantirOrdemCronologica(agora);
         ValidarNovosHorarios(inicio, fim, agora);
 
         var antes = Dados(("IniciadoEm", Formatar(IniciadoEm)), ("FinalizadoEm", Formatar(FinalizadoEm)));
@@ -212,6 +215,7 @@ public sealed class Ticket
             throw new DomainException("A periodicidade de um ticket gerado por modelo não pode ser alterada.");
         }
 
+        GarantirOrdemCronologica(agora);
         if (dados.Prazo != Prazo)
         {
             GarantirPrazoFuturo(dados.Prazo, agora);
@@ -249,6 +253,8 @@ public sealed class Ticket
         {
             throw new DomainException("O ticket já está atribuído a este responsável.");
         }
+
+        GarantirOrdemCronologica(agora);
 
         var antes = Dados(("ResponsavelId", Formatar(ResponsavelId)), ("FilialId", Formatar(FilialId)));
         ResponsavelId = novoResponsavelId;

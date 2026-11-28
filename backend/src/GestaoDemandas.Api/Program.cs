@@ -1,3 +1,4 @@
+using System.Text.Encodings.Web;
 using System.Text.Json.Serialization;
 using GestaoDemandas.Api.Erros;
 using GestaoDemandas.Api.Seguranca;
@@ -8,8 +9,14 @@ using GestaoDemandas.Infrastructure.Identidade;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// JSON: enums como texto e escape de caracteres HTML (<, >, &, ') em todas as respostas (defesa em profundidade contra XSS).
 builder.Services.AddControllers()
-    .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
+    .AddJsonOptions(o =>
+    {
+        o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
+        o.JsonSerializerOptions.Encoder = JavaScriptEncoder.Default;
+    });
+builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.Encoder = JavaScriptEncoder.Default);
 builder.Services.AddOpenApi();
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<TratadorExcecoes>();
@@ -40,11 +47,13 @@ app.Use(async (contexto, proximo) =>
     await proximo(contexto).ConfigureAwait(false);
 });
 
-if (app.Environment.IsDevelopment())
+// Documento OpenAPI só fora de produção (dev e testes de contrato).
+if (app.Environment.IsDevelopment() || app.Environment.IsEnvironment("Testes"))
 {
     app.MapOpenApi().AllowAnonymous();
 }
-else
+
+if (!app.Environment.IsDevelopment())
 {
     app.UseHsts();
 }

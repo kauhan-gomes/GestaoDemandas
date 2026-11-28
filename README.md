@@ -52,6 +52,17 @@ Em produção, as mesmas chaves vêm de variáveis de ambiente: `Jwt__ChaveAssin
 
 ```powershell
 cd backend
+powershell -ExecutionPolicy Bypass -File .\scripts\verificar.ps1   # RODE ANTES DE CADA COMMIT: build, testes, cobertura mínima, vulnerabilidades e segredos
+```
+
+O `verificar.ps1` falha se qualquer item regredir. A cobertura mínima de linhas é: Domain 90%, Application 90%, Infrastructure 85% e Api 85%.
+
+**Contrato da API:** o teste `ContratoApiTests` compara o OpenAPI gerado com `tests/.../Regressao/contrato-openapi.v1.json`. Se uma mudança de contrato for intencional, rode `$env:ATUALIZAR_CONTRATO='1'; dotnet test`, revise o diff do arquivo e versione.
+
+Comandos individuais:
+
+```powershell
+cd backend
 dotnet tool restore                                  # dotnet-ef (versão fixa no manifesto)
 dotnet build -warnaserror
 dotnet test                                          # unitários + integração no PostgreSQL real (gestao_demandas_test)
