@@ -1,0 +1,15 @@
+#!/bin/sh
+# Pre-commit: bloqueia commits que contenham segredos (senhas, tokens, chaves, connection strings).
+# Ativacao (uma vez por clone):  git config core.hooksPath .githooks
+if ! command -v gitleaks >/dev/null 2>&1; then
+  echo "[pre-commit] gitleaks nao encontrado no PATH. Instale com: winget install Gitleaks.Gitleaks" >&2
+  echo "[pre-commit] Commit bloqueado por seguranca." >&2
+  exit 1
+fi
+
+gitleaks git --pre-commit --staged --redact --no-banner --verbose
+status=$?
+if [ $status -ne 0 ]; then
+  echo "[pre-commit] Possivel segredo detectado. Remova-o do stage antes de commitar." >&2
+  exit $status
+fi

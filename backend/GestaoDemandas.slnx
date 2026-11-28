@@ -1,0 +1,13 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/GestaoDemandas.Api/GestaoDemandas.Api.csproj" />
+    <Project Path="src/GestaoDemandas.Application/GestaoDemandas.Application.csproj" />
+    <Project Path="src/GestaoDemandas.Domain/GestaoDemandas.Domain.csproj" />
+    <Project Path="src/GestaoDemandas.Infrastructure/GestaoDemandas.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/GestaoDemandas.Api.IntegrationTests/GestaoDemandas.Api.IntegrationTests.csproj" />
+    <Project Path="tests/GestaoDemandas.Application.Tests/GestaoDemandas.Application.Tests.csproj" />
+    <Project Path="tests/GestaoDemandas.Domain.Tests/GestaoDemandas.Domain.Tests.csproj" />
+  </Folder>
+</Solution>

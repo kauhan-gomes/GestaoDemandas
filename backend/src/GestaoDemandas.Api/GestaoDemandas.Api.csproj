@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <UserSecretsId>efc6b1d6-be76-4955-a8d6-0f8bc2a6fd41</UserSecretsId>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.15" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\GestaoDemandas.Application\GestaoDemandas.Application.csproj" />
+    <ProjectReference Include="..\GestaoDemandas.Infrastructure\GestaoDemandas.Infrastructure.csproj" />
+  </ItemGroup>
+
+</Project>
