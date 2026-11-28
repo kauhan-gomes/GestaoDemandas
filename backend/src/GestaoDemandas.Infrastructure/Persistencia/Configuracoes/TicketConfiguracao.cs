@@ -1,6 +1,7 @@
 using GestaoDemandas.Domain.Comum;
 using GestaoDemandas.Domain.Filiais;
 using GestaoDemandas.Domain.Tickets;
+using GestaoDemandas.Infrastructure.Identidade;
 using GestaoDemandas.Infrastructure.Persistencia.Conversores;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -30,6 +31,7 @@ internal sealed class TicketConfiguracao : IEntityTypeConfiguration<Ticket>
 
         builder.HasOne<Filial>().WithMany().HasForeignKey(t => t.FilialId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<ModeloRecorrente>().WithMany().HasForeignKey(t => t.ModeloRecorrenteId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<Usuario>().WithMany().HasForeignKey(t => t.ResponsavelId).OnDelete(DeleteBehavior.Restrict);
 
         // Idempotência da geração recorrente: um ticket por modelo e período.
         builder.HasIndex(t => new { t.ModeloRecorrenteId, t.ChavePeriodo })

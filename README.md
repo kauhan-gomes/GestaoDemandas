@@ -37,6 +37,17 @@ O script pede a senha do superusuário `postgres` e então:
 
 Nenhum segredo é versionado.
 
+### 3. Autenticação local (chave JWT + gestora inicial)
+
+```powershell
+cd backend
+powershell -ExecutionPolicy Bypass -File .\scripts\configurar-auth-local.ps1
+```
+
+Gera uma chave JWT aleatória e pede o nome, o e-mail e a **senha provisória** da primeira gestora (digitada de forma oculta). Tudo fica só no `dotnet user-secrets`. A gestora é criada na próxima inicialização da API e precisa trocar a senha no primeiro acesso.
+
+Em produção, as mesmas chaves vêm de variáveis de ambiente: `Jwt__ChaveAssinatura`, `Seed__GestoraEmail`, `Seed__GestoraSenha`, `Seed__GestoraNome`.
+
 ## Comandos
 
 ```powershell

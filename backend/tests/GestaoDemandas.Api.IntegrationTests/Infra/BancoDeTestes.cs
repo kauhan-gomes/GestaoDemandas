@@ -1,4 +1,6 @@
+using GestaoDemandas.Domain.Comum;
 using GestaoDemandas.Infrastructure;
+using GestaoDemandas.Infrastructure.Identidade;
 using GestaoDemandas.Infrastructure.Persistencia;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -59,6 +61,27 @@ public sealed class BancoDeTestes : IAsyncLifetime
         await using var conexao = new NpgsqlConnection(ConnectionString);
         await conexao.OpenAsync();
         await _respawner!.ResetAsync(conexao);
+    }
+
+    /// <summary>Grava um usuário real (sem senha) para satisfazer as chaves estrangeiras de responsável.</summary>
+    public async Task CriarUsuarioAsync(Guid id, Papel papel, Guid? filialId = null)
+    {
+        var email = $"{id:N}@teste.local";
+        await using var db = NovoContexto();
+        db.Users.Add(new Usuario
+        {
+            Id = id,
+            UserName = email,
+            NormalizedUserName = email.ToUpperInvariant(),
+            Email = email,
+            NormalizedEmail = email.ToUpperInvariant(),
+            Nome = $"Usuário {papel}",
+            Papel = papel,
+            FilialId = filialId,
+            SecurityStamp = Guid.NewGuid().ToString(),
+            CriadoEm = DateTimeOffset.UtcNow,
+        });
+        await db.SaveChangesAsync();
     }
 
     public Task DisposeAsync() => Task.CompletedTask;

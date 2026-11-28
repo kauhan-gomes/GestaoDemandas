@@ -31,6 +31,9 @@ public sealed class InicializacaoTests(BancoDeTestes banco)
             b.UseEnvironment("Testes"); // fora de Development: não carrega user-secrets
             b.UseSetting("ConnectionStrings:Default", "");
             b.UseSetting("Database:MigrarNaInicializacao", "false");
+            b.UseSetting("Jwt:Emissor", "testes");
+            b.UseSetting("Jwt:Audiencia", "testes");
+            b.UseSetting("Jwt:ChaveAssinatura", Convert.ToBase64String(System.Security.Cryptography.RandomNumberGenerator.GetBytes(32)));
         });
         using var scope = factory.Services.CreateScope();
 

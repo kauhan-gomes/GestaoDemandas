@@ -1,9 +1,18 @@
+using System.Text.Json.Serialization;
+using GestaoDemandas.Api.Erros;
+using GestaoDemandas.Api.Seguranca;
 using GestaoDemandas.Infrastructure;
+using GestaoDemandas.Infrastructure.Identidade;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddControllers();
+builder.Services.AddControllers()
+    .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddOpenApi();
+builder.Services.AddProblemDetails();
+builder.Services.AddExceptionHandler<TratadorExcecoes>();
+builder.Services.AddAuthorization(Politicas.Configurar);
+builder.Services.AddRateLimiter(LimitesRequisicao.Configurar);
 builder.Services.AdicionarInfraestrutura();
 
 var app = builder.Build();
@@ -13,9 +22,22 @@ if (app.Configuration.GetValue<bool>("Database:MigrarNaInicializacao"))
     await app.Services.MigrarBancoAsync().ConfigureAwait(false);
 }
 
+await app.Services.SemearGestoraInicialAsync().ConfigureAwait(false);
+
+app.UseExceptionHandler();
+app.Use(async (contexto, proximo) =>
+{
+    var cabecalhos = contexto.Response.Headers;
+    cabecalhos.XContentTypeOptions = "nosniff";
+    cabecalhos.XFrameOptions = "DENY";
+    cabecalhos["Referrer-Policy"] = "no-referrer";
+    cabecalhos.ContentSecurityPolicy = "default-src 'none'; frame-ancestors 'none'";
+    await proximo(contexto).ConfigureAwait(false);
+});
+
 if (app.Environment.IsDevelopment())
 {
-    app.MapOpenApi();
+    app.MapOpenApi().AllowAnonymous();
 }
 else
 {
@@ -23,10 +45,11 @@ else
 }
 
 app.UseHttpsRedirection();
-
+app.UseAuthentication();
 app.UseAuthorization();
+app.UseRateLimiter();
 
-app.MapHealthChecks("/health");
+app.MapHealthChecks("/health").AllowAnonymous();
 app.MapControllers();
 
 await app.RunAsync().ConfigureAwait(false);

@@ -24,7 +24,11 @@ public sealed class PersistenciaTests(BancoDeTestes banco) : IAsyncLifetime
 
     private static CancellationToken Ct => CancellationToken.None;
 
-    public Task InitializeAsync() => banco.LimparAsync();
+    public async Task InitializeAsync()
+    {
+        await banco.LimparAsync();
+        await banco.CriarUsuarioAsync(Executor.Id, Papel.Funcionario);
+    }
 
     public Task DisposeAsync() => Task.CompletedTask;
 

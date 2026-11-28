@@ -1,5 +1,6 @@
 using GestaoDemandas.Domain.Filiais;
 using GestaoDemandas.Domain.Tickets;
+using GestaoDemandas.Infrastructure.Identidade;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -35,6 +36,7 @@ internal sealed class ModeloRecorrenteConfiguracao : IEntityTypeConfiguration<Mo
         });
 
         builder.HasOne<Filial>().WithMany().HasForeignKey(m => m.FilialId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<Usuario>().WithMany().HasForeignKey(m => m.ResponsavelId).OnDelete(DeleteBehavior.Restrict);
         builder.HasIndex(m => new { m.Ativo, m.FilialId });
         builder.HasIndex(m => m.ResponsavelId);
     }
