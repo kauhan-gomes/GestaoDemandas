@@ -1,6 +1,7 @@
 using GestaoDemandas.Application.Autenticacao;
 using GestaoDemandas.Application.Comum;
 using GestaoDemandas.Application.Filiais;
+using GestaoDemandas.Application.Tickets;
 using GestaoDemandas.Application.Usuarios;
 using GestaoDemandas.Infrastructure.Identidade;
 using GestaoDemandas.Infrastructure.Persistencia;
@@ -39,6 +40,8 @@ public static class DependencyInjection
         services.AddHealthChecks().AddDbContextCheck<AppDbContext>("banco");
         services.AddScoped<IUnidadeDeTrabalho, UnidadeDeTrabalho>();
         services.AddScoped<IRepositorioFiliais, RepositorioFiliais>();
+        services.AddScoped<IRepositorioTickets, RepositorioTickets>();
+        services.AddScoped<IConsultaPessoas, ConsultaPessoas>();
         services.AdicionarIdentidade();
         return services;
     }

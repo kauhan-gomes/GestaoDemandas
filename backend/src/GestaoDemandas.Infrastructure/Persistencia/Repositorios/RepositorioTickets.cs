@@ -1,0 +1,39 @@
+using GestaoDemandas.Application.Tickets;
+using GestaoDemandas.Domain.Tickets;
+using Microsoft.EntityFrameworkCore;
+
+namespace GestaoDemandas.Infrastructure.Persistencia.Repositorios;
+
+internal sealed class RepositorioTickets(AppDbContext db) : IRepositorioTickets
+{
+    private const string PropriedadeVersao = "Versao";
+
+    public Task<Ticket?> ObterAsync(Guid id, CancellationToken ct) =>
+        db.Tickets.AsSplitQuery().SingleOrDefaultAsync(t => t.Id == id, ct);
+
+    public void Adicionar(Ticket ticket) => db.Tickets.Add(ticket);
+
+    public uint Versao(Ticket ticket) => db.Entry(ticket).Property<uint>(PropriedadeVersao).CurrentValue;
+
+    public void ExigirVersao(Ticket ticket, uint versao) =>
+        db.Entry(ticket).Property<uint>(PropriedadeVersao).OriginalValue = versao;
+}
+
+internal sealed class ConsultaPessoas(AppDbContext db) : IConsultaPessoas
+{
+    public Task<ResponsavelInfo?> ResponsavelAsync(Guid usuarioId, CancellationToken ct) =>
+        (from u in db.Users.AsNoTracking()
+         where u.Id == usuarioId
+         join f in db.Filiais.AsNoTracking() on u.FilialId equals f.Id into filiais
+         from f in filiais.DefaultIfEmpty()
+         select new ResponsavelInfo(u.Id, u.Nome, u.Papel, u.Ativo, u.FilialId, f != null && f.Ativa))
+        .SingleOrDefaultAsync(ct);
+
+    public async Task<IReadOnlyDictionary<Guid, string>> NomesUsuariosAsync(IReadOnlyCollection<Guid> ids, CancellationToken ct) =>
+        ids.Count == 0
+            ? new Dictionary<Guid, string>()
+            : await db.Users.AsNoTracking().Where(u => ids.Contains(u.Id)).ToDictionaryAsync(u => u.Id, u => u.Nome, ct).ConfigureAwait(false);
+
+    public Task<string?> NomeFilialAsync(Guid filialId, CancellationToken ct) =>
+        db.Filiais.AsNoTracking().Where(f => f.Id == filialId).Select(f => f.Nome).SingleOrDefaultAsync(ct);
+}

@@ -1,0 +1,235 @@
+using System.Net;
+using System.Net.Http.Json;
+using GestaoDemandas.Api.IntegrationTests.Infra;
+using Shouldly;
+using static GestaoDemandas.Api.IntegrationTests.Infra.ClienteApiExtensions;
+using static GestaoDemandas.Api.IntegrationTests.Tickets.CenarioTickets;
+
+namespace GestaoDemandas.Api.IntegrationTests.Tickets;
+
+[Collection(ColecaoBanco.Nome)]
+[System.Diagnostics.CodeAnalysis.SuppressMessage("Reliability", "CA1001", Justification = "O cenário é descartado em IAsyncLifetime.DisposeAsync (xUnit).")]
+public sealed class TicketsComandosTests(BancoDeTestes banco) : IAsyncLifetime
+{
+    private CenarioTickets _c = null!;
+
+    public async Task InitializeAsync() => _c = await CenarioTickets.CriarAsync(banco);
+
+    public async Task DisposeAsync() => await _c.DisposeAsync();
+
+    [Fact]
+    public async Task GestoraCriaTicketAvulsoNaFilaDoFuncionario()
+    {
+        var prazo = DateTimeOffset.UtcNow.AddDays(1);
+
+        var ticket = await _c.CriarTicketAsync(_c.AnaId, prazo);
+
+        ticket.Numero.ShouldBeGreaterThan(0);
+        ticket.Codigo.ShouldBe($"TK-{ticket.Numero:D6}");
+        ticket.Status.ShouldBe("Aberto");
+        ticket.Prioridade.ShouldBe("Alta");
+        ticket.ResponsavelId.ShouldBe(_c.AnaId);
+        ticket.ResponsavelNome.ShouldBe("Ana");
+        ticket.FilialId.ShouldBe(_c.FilialId); // a filial vem do responsável
+        ticket.FilialNome.ShouldBe("Filial Centro");
+        ticket.Prazo!.Value.ShouldBe(prazo, TimeSpan.FromMilliseconds(1));
+        ticket.Atrasado.ShouldBeFalse();
+        ticket.Versao.ShouldBeGreaterThan(0u);
+    }
+
+    [Fact]
+    public async Task TicketSemPrazoEhAceito()
+    {
+        (await _c.CriarTicketAsync(_c.AnaId, prazo: null)).Prazo.ShouldBeNull();
+    }
+
+    [Fact]
+    public async Task ResponsavelDeveSerFuncionarioAtivo()
+    {
+        using var gestoraResponsavel = await CriarAsync(_c.GestoraId);
+        using var inexistente = await CriarAsync(Guid.NewGuid());
+        (await _c.Gestora.PostAsync($"/api/usuarios/{_c.BrunoId}/desativar", null)).EnsureSuccessStatusCode();
+        using var inativo = await CriarAsync(_c.BrunoId);
+
+        gestoraResponsavel.StatusCode.ShouldBe(HttpStatusCode.UnprocessableEntity);
+        inexistente.StatusCode.ShouldBe(HttpStatusCode.UnprocessableEntity);
+        inativo.StatusCode.ShouldBe(HttpStatusCode.UnprocessableEntity);
+    }
+
+    [Fact]
+    public async Task DadosInvalidosSaoRejeitados()
+    {
+        using var prazoPassado = await CriarAsync(_c.AnaId, prazo: DateTimeOffset.UtcNow.AddHours(-1));
+        using var semTitulo = await CriarAsync(_c.AnaId, titulo: "");
+        using var prioridadeInvalida = await _c.Gestora.PostAsJsonAsync("/api/tickets", new
+        {
+            titulo = "X", prioridade = "Altissima", periodicidade = "Avulso", responsavelId = _c.AnaId,
+        }, Json);
+
+        prazoPassado.StatusCode.ShouldBe(HttpStatusCode.UnprocessableEntity);
+        semTitulo.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        prioridadeInvalida.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+    }
+
+    [Fact]
+    public async Task FuncionarioNaoCriaNemGerenciaTickets()
+    {
+        var ticket = await _c.CriarTicketAsync(_c.AnaId);
+
+        using var criar = await _c.Ana.PostAsJsonAsync("/api/tickets", new
+        {
+            titulo = "X", prioridade = "Baixa", periodicidade = "Avulso", responsavelId = _c.AnaId,
+        }, Json);
+        using var cancelar = await _c.Ana.PostAsJsonAsync($"/api/tickets/{ticket.Id}/cancelar", new { motivo = "Não quero" }, Json);
+        using var reatribuir = await _c.Ana.PostAsJsonAsync($"/api/tickets/{ticket.Id}/reatribuir", new { responsavelId = _c.BrunoId }, Json);
+
+        criar.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        cancelar.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        reatribuir.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+    }
+
+    [Fact]
+    public async Task ResponsavelExecutaOFluxoCompletoComHistorico()
+    {
+        var ticket = await _c.CriarTicketAsync(_c.AnaId);
+
+        await LerAsync(await _c.Ana.PostAsync($"/api/tickets/{ticket.Id}/iniciar", null));
+        var impedido = await LerAsync(await _c.Ana.PostAsJsonAsync($"/api/tickets/{ticket.Id}/impedimento", new { motivo = "Aguardando fornecedor" }, Json));
+        impedido.Status.ShouldBe("EmImpedimento");
+        await LerAsync(await _c.Ana.PostAsync($"/api/tickets/{ticket.Id}/retomar", null));
+        var concluido = await LerAsync(await _c.Ana.PostAsync($"/api/tickets/{ticket.Id}/finalizar", null));
+        concluido.Status.ShouldBe("Concluido");
+
+        var ajustado = await LerAsync(await _c.Ana.PostAsJsonAsync($"/api/tickets/{ticket.Id}/ajustar-horarios", new
+        {
+            inicio = concluido.IniciadoEm!.Value.AddMinutes(-30),
+            fim = concluido.FinalizadoEm,
+            motivo = "Esqueci de iniciar no sistema",
+        }, Json));
+        ajustado.IniciadoEm!.Value.ShouldBe(concluido.IniciadoEm.Value.AddMinutes(-30), TimeSpan.FromMilliseconds(1));
+        ajustado.Impedimentos.ShouldHaveSingleItem().Motivo.ShouldBe("Aguardando fornecedor");
+
+        var historico = (await _c.Ana.GetFromJsonAsync<List<EventoResposta>>($"/api/tickets/{ticket.Id}/historico", Json))!;
+        historico.Select(e => e.Tipo).ShouldBe(
+            ["Criado", "Iniciado", "ImpedimentoSinalizado", "Retomado", "Finalizado", "HorariosAjustados"]);
+        historico[0].AutorNome.ShouldBe("Gestora de Teste");
+        historico[1].AutorNome.ShouldBe("Ana");
+        historico[^1].Motivo.ShouldBe("Esqueci de iniciar no sistema");
+        historico[^1].Antes.ShouldContainKey("IniciadoEm");
+    }
+
+    [Fact]
+    public async Task FuncionarioNaoVeNemExecutaTicketDeOutro()
+    {
+        var ticketDaAna = await _c.CriarTicketAsync(_c.AnaId);
+
+        using var obter = await _c.Bruno.GetAsync($"/api/tickets/{ticketDaAna.Id}");
+        using var historico = await _c.Bruno.GetAsync($"/api/tickets/{ticketDaAna.Id}/historico");
+        using var iniciar = await _c.Bruno.PostAsync($"/api/tickets/{ticketDaAna.Id}/iniciar", null);
+
+        obter.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        historico.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        iniciar.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+    }
+
+    [Fact]
+    public async Task GestoraVeMasNaoExecutaTicketDoFuncionario()
+    {
+        var ticket = await _c.CriarTicketAsync(_c.AnaId);
+
+        using var obter = await _c.Gestora.GetAsync($"/api/tickets/{ticket.Id}");
+        using var iniciar = await _c.Gestora.PostAsync($"/api/tickets/{ticket.Id}/iniciar", null);
+
+        obter.StatusCode.ShouldBe(HttpStatusCode.OK);
+        iniciar.StatusCode.ShouldBe(HttpStatusCode.UnprocessableEntity);
+    }
+
+    [Fact]
+    public async Task TransicoesInvalidasEMotivoAusenteSaoRejeitados()
+    {
+        var ticket = await _c.CriarTicketAsync(_c.AnaId);
+
+        using var finalizarSemIniciar = await _c.Ana.PostAsync($"/api/tickets/{ticket.Id}/finalizar", null);
+        using var impedimentoSemMotivo = await _c.Ana.PostAsJsonAsync($"/api/tickets/{ticket.Id}/impedimento", new { motivo = "" }, Json);
+        using var retomarSemImpedimento = await _c.Ana.PostAsync($"/api/tickets/{ticket.Id}/retomar", null);
+
+        finalizarSemIniciar.StatusCode.ShouldBe(HttpStatusCode.UnprocessableEntity);
+        impedimentoSemMotivo.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        retomarSemImpedimento.StatusCode.ShouldBe(HttpStatusCode.UnprocessableEntity);
+    }
+
+    [Fact]
+    public async Task GestoraEditaReatribuiCancelaEReabre()
+    {
+        var ticket = await _c.CriarTicketAsync(_c.AnaId);
+
+        var editado = await LerAsync(await _c.Gestora.PutAsJsonAsync($"/api/tickets/{ticket.Id}", new
+        {
+            titulo = "Conferir caixa e cofre", descricao = (string?)null, prioridade = "Urgente", periodicidade = "Avulso", prazo = (DateTimeOffset?)null,
+        }, Json));
+        editado.Titulo.ShouldBe("Conferir caixa e cofre");
+        editado.Prioridade.ShouldBe("Urgente");
+
+        var reatribuido = await LerAsync(await _c.Gestora.PostAsJsonAsync($"/api/tickets/{ticket.Id}/reatribuir", new { responsavelId = _c.BrunoId }, Json));
+        reatribuido.ResponsavelNome.ShouldBe("Bruno");
+        (await _c.Ana.GetAsync($"/api/tickets/{ticket.Id}")).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        (await _c.Bruno.GetAsync($"/api/tickets/{ticket.Id}")).StatusCode.ShouldBe(HttpStatusCode.OK);
+
+        var cancelado = await LerAsync(await _c.Gestora.PostAsJsonAsync($"/api/tickets/{ticket.Id}/cancelar", new { motivo = "Demanda duplicada" }, Json));
+        cancelado.Status.ShouldBe("Cancelado");
+        using var reabrirCancelado = await _c.Gestora.PostAsJsonAsync($"/api/tickets/{ticket.Id}/reabrir", new { motivo = "Engano" }, Json);
+        reabrirCancelado.StatusCode.ShouldBe(HttpStatusCode.UnprocessableEntity);
+
+        var outro = await _c.CriarTicketAsync(_c.AnaId, titulo: "Outro");
+        await LerAsync(await _c.Ana.PostAsync($"/api/tickets/{outro.Id}/iniciar", null));
+        await LerAsync(await _c.Ana.PostAsync($"/api/tickets/{outro.Id}/finalizar", null));
+        var reaberto = await LerAsync(await _c.Gestora.PostAsJsonAsync($"/api/tickets/{outro.Id}/reabrir", new { motivo = "Refazer conferência" }, Json));
+        reaberto.Status.ShouldBe("EmAndamento");
+        reaberto.FinalizadoEm.ShouldBeNull();
+    }
+
+    [Fact]
+    public async Task VersaoDesatualizadaNoIfMatchRetorna409()
+    {
+        var ticket = await _c.CriarTicketAsync(_c.AnaId);
+        using var detalhe = await _c.Ana.GetAsync($"/api/tickets/{ticket.Id}");
+        var etagLido = detalhe.Headers.ETag!.Tag;
+        etagLido.ShouldBe($"\"{ticket.Versao}\"");
+
+        // Enquanto a Ana olha a tela, a gestora altera o ticket.
+        await LerAsync(await _c.Gestora.PutAsJsonAsync($"/api/tickets/{ticket.Id}", new
+        {
+            titulo = "Título novo", prioridade = "Baixa", periodicidade = "Avulso",
+        }, Json));
+
+        using var desatualizado = new HttpRequestMessage(HttpMethod.Post, $"/api/tickets/{ticket.Id}/iniciar");
+        desatualizado.Headers.TryAddWithoutValidation("If-Match", etagLido);
+        using var conflito = await _c.Ana.SendAsync(desatualizado);
+        conflito.StatusCode.ShouldBe(HttpStatusCode.Conflict);
+
+        using var atual = await _c.Ana.GetAsync($"/api/tickets/{ticket.Id}");
+        using var comVersaoAtual = new HttpRequestMessage(HttpMethod.Post, $"/api/tickets/{ticket.Id}/iniciar");
+        comVersaoAtual.Headers.TryAddWithoutValidation("If-Match", atual.Headers.ETag!.Tag);
+        (await LerAsync(await _c.Ana.SendAsync(comVersaoAtual))).Status.ShouldBe("EmAndamento");
+    }
+
+    [Fact]
+    public async Task IfMatchInvalidoRetorna400ETicketInexistente404()
+    {
+        var ticket = await _c.CriarTicketAsync(_c.AnaId);
+        using var req = new HttpRequestMessage(HttpMethod.Post, $"/api/tickets/{ticket.Id}/iniciar");
+        req.Headers.TryAddWithoutValidation("If-Match", "\"abc\"");
+
+        using var invalido = await _c.Ana.SendAsync(req);
+        using var inexistente = await _c.Gestora.GetAsync($"/api/tickets/{Guid.NewGuid()}");
+
+        invalido.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        inexistente.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+    }
+
+    private Task<HttpResponseMessage> CriarAsync(Guid responsavelId, DateTimeOffset? prazo = null, string titulo = "Conferir caixa") =>
+        _c.Gestora.PostAsJsonAsync("/api/tickets", new
+        {
+            titulo, prioridade = "Media", periodicidade = "Avulso", prazo, responsavelId,
+        }, Json);
+}

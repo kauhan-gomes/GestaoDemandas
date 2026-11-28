@@ -2,6 +2,7 @@ using System.Text.Json.Serialization;
 using GestaoDemandas.Api.Erros;
 using GestaoDemandas.Api.Seguranca;
 using GestaoDemandas.Application.Filiais;
+using GestaoDemandas.Application.Tickets;
 using GestaoDemandas.Infrastructure;
 using GestaoDemandas.Infrastructure.Identidade;
 
@@ -16,6 +17,7 @@ builder.Services.AddAuthorization(Politicas.Configurar);
 builder.Services.AddRateLimiter(LimitesRequisicao.Configurar);
 builder.Services.AdicionarInfraestrutura();
 builder.Services.AddScoped<ServicoFiliais>();
+builder.Services.AddScoped<ServicoTickets>();
 
 var app = builder.Build();
 
