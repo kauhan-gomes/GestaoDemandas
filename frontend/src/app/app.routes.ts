@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { autenticadoGuard, senhaDefinitivaGuard, visitanteGuard } from './core/guards';
+import { autenticadoGuard, gestoraGuard, senhaDefinitivaGuard, visitanteGuard } from './core/guards';
 
 export const routes: Routes = [
   {
@@ -38,6 +38,18 @@ export const routes: Routes = [
         path: 'tickets/:id',
         title: 'Ticket · Gestão de Demandas',
         loadComponent: () => import('./paginas/ticket-detalhe/ticket-detalhe').then((m) => m.TicketDetalhe),
+      },
+      {
+        path: 'filiais',
+        title: 'Filiais · Gestão de Demandas',
+        canActivate: [gestoraGuard],
+        loadComponent: () => import('./paginas/filiais/filiais').then((m) => m.Filiais),
+      },
+      {
+        path: 'usuarios',
+        title: 'Usuários · Gestão de Demandas',
+        canActivate: [gestoraGuard],
+        loadComponent: () => import('./paginas/usuarios/usuarios').then((m) => m.Usuarios),
       },
     ],
   },

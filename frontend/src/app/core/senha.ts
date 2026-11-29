@@ -25,6 +25,9 @@ export function problemasDaSenha(senha: string): ProblemaSenha[] {
   return problemas;
 }
 
+/** Lista completa de requisitos da política de senha (derivada da mesma regra). */
+export const REQUISITOS_SENHA: readonly ProblemaSenha[] = problemasDaSenha('');
+
 /** Validador de formulário com a política de senha (a API valida de novo; isto é só para orientar o usuário). */
 export const senhaForte: ValidatorFn = (controle: AbstractControl): ValidationErrors | null => {
   const problemas = problemasDaSenha(String(controle.value ?? ''));

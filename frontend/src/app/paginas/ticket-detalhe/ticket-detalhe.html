@@ -90,6 +90,24 @@
             Ajustar horários
           </button>
         }
+        @if (temAcao('editar')) {
+          <button mat-stroked-button type="button" (click)="editar()" [disabled]="executando()" data-testid="acao-editar">
+            <mat-icon aria-hidden="true">edit</mat-icon>
+            Editar
+          </button>
+        }
+        @if (temAcao('reatribuir')) {
+          <button
+            mat-stroked-button
+            type="button"
+            (click)="reatribuir()"
+            [disabled]="executando()"
+            data-testid="acao-reatribuir"
+          >
+            <mat-icon aria-hidden="true">swap_horiz</mat-icon>
+            Reatribuir
+          </button>
+        }
         @if (temAcao('reabrir')) {
           <button
             mat-stroked-button

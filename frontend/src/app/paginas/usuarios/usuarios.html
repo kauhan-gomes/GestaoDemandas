@@ -1,0 +1,129 @@
+<div class="cabecalho">
+  <div>
+    <h1 class="titulo">Usuários</h1>
+    <p class="subtitulo" data-testid="total-usuarios">
+      {{ usuarios().length }} {{ usuarios().length === 1 ? 'usuário encontrado' : 'usuários encontrados' }}
+    </p>
+  </div>
+  <button mat-flat-button type="button" (click)="novoUsuario()" [disabled]="carregando()" data-testid="botao-novo-usuario">
+    <mat-icon aria-hidden="true">person_add</mat-icon>
+    Novo usuário
+  </button>
+</div>
+
+<mat-card appearance="outlined" class="card-filtros">
+  <mat-card-content>
+    <div class="filtros">
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>Filial</mat-label>
+        <mat-select [value]="filtroFilial()" (valueChange)="mudarFiltroFilial($event)" data-testid="filtro-usuario-filial">
+          <mat-option [value]="null">Todas as filiais</mat-option>
+          @for (f of filiais(); track f.id) {
+            <mat-option [value]="f.id">{{ f.nome }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>Situação</mat-label>
+        <mat-select [value]="filtroAtivo()" (valueChange)="mudarFiltroAtivo($event)" data-testid="filtro-usuario-ativo">
+          <mat-option value="todos">Todos</mat-option>
+          <mat-option value="ativos">Ativos</mat-option>
+          <mat-option value="inativos">Inativos</mat-option>
+        </mat-select>
+      </mat-form-field>
+    </div>
+  </mat-card-content>
+</mat-card>
+
+@if (carregando()) {
+  <mat-progress-bar mode="indeterminate" class="progresso" />
+}
+
+<mat-card appearance="outlined" class="card-tabela">
+  @if (!carregando() && usuarios().length === 0) {
+    <div class="vazio">
+      <mat-icon aria-hidden="true">group_off</mat-icon>
+      <p>Nenhum usuário encontrado para os filtros informados.</p>
+    </div>
+  } @else {
+    <div class="tabela-scroll">
+      <table mat-table [dataSource]="usuarios()" data-testid="tabela-usuarios">
+        <ng-container matColumnDef="nome">
+          <th mat-header-cell *matHeaderCellDef>Nome</th>
+          <td mat-cell *matCellDef="let u">
+            <div class="celula-nome">
+              <span class="nome-usuario">{{ u.nome }}</span>
+              @if (u.deveTrocarSenha) {
+                <span class="selo selo-aviso">Senha provisória</span>
+              }
+            </div>
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="email">
+          <th mat-header-cell *matHeaderCellDef>E-mail</th>
+          <td mat-cell *matCellDef="let u">{{ u.email }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="papel">
+          <th mat-header-cell *matHeaderCellDef>Perfil</th>
+          <td mat-cell *matCellDef="let u">{{ rotuloPapel(u) }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="filial">
+          <th mat-header-cell *matHeaderCellDef>Filial</th>
+          <td mat-cell *matCellDef="let u">{{ nomeFilial(u) }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="status">
+          <th mat-header-cell *matHeaderCellDef>Situação</th>
+          <td mat-cell *matCellDef="let u">
+            <span class="selo" [class.selo-ativo]="u.ativo" [class.selo-inativo]="!u.ativo">
+              {{ u.ativo ? 'Ativo' : 'Inativo' }}
+            </span>
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="acoes">
+          <th mat-header-cell *matHeaderCellDef class="col-acoes">Ações</th>
+          <td mat-cell *matCellDef="let u" class="col-acoes">
+            <button
+              mat-icon-button
+              type="button"
+              (click)="editar(u)"
+              [disabled]="ocupadoId() === u.id"
+              aria-label="Editar usuário"
+              [attr.data-testid]="'usuario-editar-' + u.email"
+            >
+              <mat-icon>edit</mat-icon>
+            </button>
+            <button
+              mat-icon-button
+              type="button"
+              (click)="redefinirSenha(u)"
+              [disabled]="ocupadoId() === u.id"
+              aria-label="Redefinir senha"
+              [attr.data-testid]="'usuario-redefinir-' + u.email"
+            >
+              <mat-icon>key</mat-icon>
+            </button>
+            <button
+              mat-icon-button
+              type="button"
+              (click)="alternarAtivo(u)"
+              [disabled]="ocupadoId() === u.id || (u.ativo && u.id === usuarioLogadoId())"
+              [attr.aria-label]="u.ativo ? 'Desativar usuário' : 'Ativar usuário'"
+              [attr.data-testid]="'usuario-alternar-' + u.email"
+            >
+              <mat-icon>{{ u.ativo ? 'person_off' : 'person_check' }}</mat-icon>
+            </button>
+          </td>
+        </ng-container>
+
+        <tr mat-header-row *matHeaderRowDef="colunas"></tr>
+        <tr mat-row *matRowDef="let row; columns: colunas" [attr.data-testid]="'linha-usuario-' + row.email"></tr>
+      </table>
+    </div>
+  }
+</mat-card>

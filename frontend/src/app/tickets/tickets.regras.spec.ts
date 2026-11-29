@@ -22,9 +22,9 @@ function ticket(status: StatusTicket, iniciado = status !== 'Aberto') {
 
 describe('acoesDisponiveis (espelho das regras do domínio)', () => {
   const esperado: Record<StatusTicket, { responsavel: AcaoTicket[]; gestora: AcaoTicket[] }> = {
-    Aberto: { responsavel: ['iniciar', 'impedimento'], gestora: ['cancelar'] },
-    EmAndamento: { responsavel: ['finalizar', 'impedimento', 'ajustarHorarios'], gestora: ['cancelar'] },
-    EmImpedimento: { responsavel: ['retomar', 'ajustarHorarios'], gestora: ['cancelar'] },
+    Aberto: { responsavel: ['iniciar', 'impedimento'], gestora: ['editar', 'reatribuir', 'cancelar'] },
+    EmAndamento: { responsavel: ['finalizar', 'impedimento', 'ajustarHorarios'], gestora: ['editar', 'reatribuir', 'cancelar'] },
+    EmImpedimento: { responsavel: ['retomar', 'ajustarHorarios'], gestora: ['editar', 'reatribuir', 'cancelar'] },
     Concluido: { responsavel: ['ajustarHorarios'], gestora: ['reabrir'] },
     Cancelado: { responsavel: [], gestora: [] },
   };

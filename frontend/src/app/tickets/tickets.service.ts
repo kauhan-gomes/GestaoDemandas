@@ -3,7 +3,7 @@ import { inject, Injectable } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { SILENCIAR_ERRO } from '../core/auth.service';
 import { Usuario } from '../core/modelos';
-import { EventoTicket, Pagina, Ticket, TicketResumo } from './tickets.modelos';
+import { EventoTicket, Pagina, Periodicidade, Prioridade, Ticket, TicketResumo } from './tickets.modelos';
 import { FiltroLista, filtroParaApi } from './tickets.regras';
 
 export interface FilialResumo {
@@ -11,6 +11,23 @@ export interface FilialResumo {
   nome: string;
   fusoHorario: string;
   ativa: boolean;
+}
+
+export interface NovoTicket {
+  titulo: string;
+  descricao: string | null;
+  prioridade: Prioridade;
+  periodicidade: Periodicidade;
+  prazo: string | null;
+  responsavelId: string;
+}
+
+export interface EdicaoTicket {
+  titulo: string;
+  descricao: string | null;
+  prioridade: Prioridade;
+  periodicidade: Periodicidade;
+  prazo: string | null;
 }
 
 /** Cliente HTTP dos endpoints de tickets e opções de filtro (sempre API real). */
@@ -45,6 +62,26 @@ export class TicketsService {
 
   historico(id: string): Promise<EventoTicket[]> {
     return firstValueFrom(this.http.get<EventoTicket[]>(`/api/tickets/${encodeURIComponent(id)}/historico`));
+  }
+
+  criar(dados: NovoTicket): Promise<Ticket> {
+    return firstValueFrom(this.http.post<Ticket>('/api/tickets', dados));
+  }
+
+  editar(id: string, dados: EdicaoTicket, versao?: number): Promise<Ticket> {
+    return firstValueFrom(
+      this.http.put<Ticket>(`/api/tickets/${encodeURIComponent(id)}`, dados, { headers: this.ifMatch(versao) }),
+    );
+  }
+
+  reatribuir(id: string, responsavelId: string, versao?: number): Promise<Ticket> {
+    return firstValueFrom(
+      this.http.post<Ticket>(
+        `/api/tickets/${encodeURIComponent(id)}/reatribuir`,
+        { responsavelId },
+        { headers: this.ifMatch(versao) },
+      ),
+    );
   }
 
   iniciar(id: string, versao?: number): Promise<Ticket> {

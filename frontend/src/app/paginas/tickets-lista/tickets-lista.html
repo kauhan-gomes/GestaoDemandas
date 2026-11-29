@@ -5,6 +5,12 @@
       {{ pagina().total }} {{ pagina().total === 1 ? 'ticket encontrado' : 'tickets encontrados' }}
     </p>
   </div>
+  @if (ehGestora()) {
+    <button mat-flat-button type="button" (click)="novoTicket()" data-testid="botao-novo-ticket">
+      <mat-icon aria-hidden="true">add</mat-icon>
+      Novo ticket
+    </button>
+  }
 </div>
 
 <mat-card appearance="outlined" class="card-filtros">

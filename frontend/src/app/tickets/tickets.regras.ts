@@ -14,7 +14,16 @@ import {
   Ticket,
 } from './tickets.modelos';
 
-export type AcaoTicket = 'iniciar' | 'impedimento' | 'retomar' | 'finalizar' | 'ajustarHorarios' | 'cancelar' | 'reabrir';
+export type AcaoTicket =
+  | 'iniciar'
+  | 'impedimento'
+  | 'retomar'
+  | 'finalizar'
+  | 'ajustarHorarios'
+  | 'editar'
+  | 'reatribuir'
+  | 'cancelar'
+  | 'reabrir';
 
 /**
  * Ações que a tela oferece para o usuário neste ticket. Espelha as regras do domínio só para
@@ -38,7 +47,9 @@ export function acoesDisponiveis(
   }
 
   if (ehGestora) {
-    if (s === 'Aberto' || s === 'EmAndamento' || s === 'EmImpedimento') acoes.push('cancelar');
+    if (s === 'Aberto' || s === 'EmAndamento' || s === 'EmImpedimento') {
+      acoes.push('editar', 'reatribuir', 'cancelar');
+    }
     if (s === 'Concluido') acoes.push('reabrir');
   }
 

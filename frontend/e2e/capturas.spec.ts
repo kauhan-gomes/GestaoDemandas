@@ -19,6 +19,7 @@ const destino = process.env['CAPTURAS_DIR'];
 test.skip(!destino, 'Defina CAPTURAS_DIR para gerar as capturas.');
 
 test('capturas das telas de acesso e tickets', async ({ page, request }) => {
+  test.setTimeout(120_000);
   mkdirSync(destino!, { recursive: true });
   await page.setViewportSize({ width: 1280, height: 800 });
 
@@ -105,10 +106,19 @@ test('capturas das telas de acesso e tickets', async ({ page, request }) => {
   await expect(page.getByTestId('historico-auditoria').getByTestId('evento-ImpedimentoSinalizado')).toBeVisible();
   await page.screenshot({ path: join(destino!, 'ticket-detalhe.png'), fullPage: true });
 
-  // Entra como gestora para capturar a Lista de tickets com todos os filtros.
+  // Entra como gestora para capturar a Lista de tickets, Filiais e Usuários.
   await page.getByTestId('botao-sair').click();
+  await expect(page).toHaveURL(/\/entrar$/);
   await entrarPelaTela(page, EMAIL_GESTORA, SENHA_GESTORA_DEFINITIVA);
   await page.getByRole('link', { name: 'Tickets', exact: true }).click();
   await expect(page.getByTestId('tabela-tickets')).toBeVisible();
   await page.screenshot({ path: join(destino!, 'tickets-lista.png'), fullPage: true });
+
+  await page.getByRole('link', { name: 'Filiais', exact: true }).click();
+  await expect(page.getByTestId('detalhe-filial')).toBeVisible();
+  await page.screenshot({ path: join(destino!, 'filiais.png'), fullPage: true });
+
+  await page.getByRole('link', { name: 'Usuários', exact: true }).click();
+  await expect(page.getByTestId('tabela-usuarios')).toBeVisible();
+  await page.screenshot({ path: join(destino!, 'usuarios.png'), fullPage: true });
 });

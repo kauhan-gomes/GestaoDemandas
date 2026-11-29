@@ -1,0 +1,212 @@
+<div class="cabecalho">
+  <div>
+    <h1 class="titulo">Filiais</h1>
+    <p class="subtitulo">Gerencie unidades, horários de expediente (inclusive sábados) e datas sem expediente.</p>
+  </div>
+  <button mat-flat-button type="button" (click)="novaFilial()" [disabled]="salvando()" data-testid="botao-nova-filial">
+    <mat-icon aria-hidden="true">add</mat-icon>
+    Nova filial
+  </button>
+</div>
+
+@if (carregando() || salvando()) {
+  <mat-progress-bar mode="indeterminate" class="progresso" />
+}
+
+@if (!carregando() && lista().length === 0) {
+  <mat-card appearance="outlined" class="vazio" data-testid="filiais-vazia">
+    <mat-card-content>
+      <mat-icon aria-hidden="true">store</mat-icon>
+      <p>Nenhuma filial cadastrada ainda.</p>
+      <button mat-flat-button type="button" (click)="novaFilial()">Cadastrar primeira filial</button>
+    </mat-card-content>
+  </mat-card>
+} @else {
+  <div class="grade-layout">
+    <aside class="painel-lista" aria-label="Lista de filiais">
+      <mat-card appearance="outlined">
+        <div class="lista-filiais" data-testid="lista-filiais">
+          @for (f of lista(); track f.id) {
+            <button
+              type="button"
+              class="item-filial"
+              [class.ativa-selecao]="selecionada()?.id === f.id"
+              (click)="selecionar(f.id)"
+              [attr.data-testid]="'filial-item-' + f.nome"
+            >
+              <div class="item-topo">
+                <span class="item-nome">{{ f.nome }}</span>
+                <span class="selo" [class.selo-ativa]="f.ativa" [class.selo-inativa]="!f.ativa">
+                  {{ f.ativa ? 'Ativa' : 'Inativa' }}
+                </span>
+              </div>
+              <span class="item-fuso">{{ f.fusoHorario }}</span>
+            </button>
+          }
+        </div>
+      </mat-card>
+    </aside>
+
+    @if (selecionada(); as filial) {
+      <section class="painel-detalhe" data-testid="detalhe-filial">
+        <mat-card appearance="outlined">
+          <mat-card-header>
+            <mat-card-title>Dados da filial</mat-card-title>
+          </mat-card-header>
+          <mat-card-content>
+            <div class="linha-nome">
+              <mat-form-field appearance="outline" subscriptSizing="dynamic" class="campo-nome">
+                <mat-label>Nome</mat-label>
+                <input matInput maxlength="80" [formControl]="nomeCtrl" data-testid="editar-filial-nome" />
+              </mat-form-field>
+              <button
+                mat-flat-button
+                type="button"
+                (click)="salvarNome()"
+                [disabled]="salvando() || nomeCtrl.invalid || nomeCtrl.value.trim() === filial.nome"
+                data-testid="salvar-filial-nome"
+              >
+                Salvar nome
+              </button>
+            </div>
+
+            <div class="rodape-dados">
+              <span class="texto-suave">Fuso horário: <strong>{{ filial.fusoHorario }}</strong></span>
+              <button
+                mat-stroked-button
+                type="button"
+                (click)="alternarAtiva()"
+                [disabled]="salvando()"
+                data-testid="alternar-filial-ativa"
+              >
+                <mat-icon aria-hidden="true">{{ filial.ativa ? 'block' : 'check_circle' }}</mat-icon>
+                {{ filial.ativa ? 'Desativar filial' : 'Ativar filial' }}
+              </button>
+            </div>
+          </mat-card-content>
+        </mat-card>
+
+        <mat-card appearance="outlined">
+          <mat-card-header class="header-com-acoes">
+            <mat-card-title>Expediente semanal</mat-card-title>
+            <div class="atalhos-grade">
+              <button mat-button type="button" (click)="aplicarPadrao(false)">Seg–Sex</button>
+              <button mat-button type="button" (click)="aplicarPadrao(true)">Seg–Sex + Sáb</button>
+            </div>
+          </mat-card-header>
+          <mat-card-content>
+            <div class="grade-expediente">
+              @for (linha of grade(); track linha.dia) {
+                <div class="linha-dia" [class.inativo]="!linha.ativo">
+                  <mat-checkbox
+                    [checked]="linha.ativo"
+                    (change)="alterarAtivo(linha.dia, $event.checked)"
+                    [attr.data-testid]="'expediente-dia-' + linha.dia"
+                  >
+                    {{ rotuloDia[linha.dia] }}
+                  </mat-checkbox>
+                  <div class="horarios">
+                    <input
+                      #inicio
+                      type="time"
+                      [value]="linha.inicio"
+                      [disabled]="!linha.ativo"
+                      (change)="alterarHora(linha.dia, 'inicio', inicio.value)"
+                      [attr.aria-label]="'Início ' + rotuloDia[linha.dia]"
+                      [attr.data-testid]="'expediente-inicio-' + linha.dia"
+                    />
+                    <span>às</span>
+                    <input
+                      #fim
+                      type="time"
+                      [value]="linha.fim"
+                      [disabled]="!linha.ativo"
+                      (change)="alterarHora(linha.dia, 'fim', fim.value)"
+                      [attr.aria-label]="'Fim ' + rotuloDia[linha.dia]"
+                      [attr.data-testid]="'expediente-fim-' + linha.dia"
+                    />
+                  </div>
+                </div>
+              }
+            </div>
+
+            @if (erroGrade(); as erro) {
+              <p class="erro-grade" role="alert">{{ erro }}</p>
+            }
+
+            <div class="acoes-card">
+              <button
+                mat-flat-button
+                type="button"
+                (click)="salvarExpediente()"
+                [disabled]="salvando() || !!erroGrade()"
+                data-testid="salvar-expediente"
+              >
+                Salvar expediente
+              </button>
+            </div>
+          </mat-card-content>
+        </mat-card>
+
+        <mat-card appearance="outlined">
+          <mat-card-header>
+            <mat-card-title>Datas sem expediente (feriados e recessos)</mat-card-title>
+          </mat-card-header>
+          <mat-card-content>
+            <div class="form-feriado">
+              <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                <mat-label>Data</mat-label>
+                <input matInput type="date" [formControl]="feriadoDataCtrl" data-testid="feriado-data" />
+              </mat-form-field>
+              <mat-form-field appearance="outline" subscriptSizing="dynamic" class="campo-feriado-desc">
+                <mat-label>Descrição</mat-label>
+                <input
+                  matInput
+                  maxlength="100"
+                  placeholder="Ex.: Feriado municipal"
+                  [formControl]="feriadoDescCtrl"
+                  (keydown.enter)="adicionarFeriado()"
+                  data-testid="feriado-descricao"
+                />
+              </mat-form-field>
+              <button
+                mat-flat-button
+                type="button"
+                (click)="adicionarFeriado()"
+                [disabled]="salvando() || feriadoDataCtrl.invalid || !feriadoDescCtrl.value.trim()"
+                data-testid="adicionar-feriado"
+              >
+                Adicionar
+              </button>
+            </div>
+
+            @if (filial.datasSemExpediente.length === 0) {
+              <p class="texto-suave sem-feriados">Nenhuma data sem expediente cadastrada.</p>
+            } @else {
+              <ul class="lista-feriados" data-testid="lista-feriados">
+                @for (item of filial.datasSemExpediente; track item.data) {
+                  <li>
+                    <div class="feriado-info">
+                      <span class="feriado-data">{{ formatarDataIso(item.data) }}</span>
+                      <span>{{ item.descricao }}</span>
+                    </div>
+                    <button
+                      mat-icon-button
+                      type="button"
+                      (click)="removerFeriado(item.data)"
+                      [disabled]="salvando()"
+                      [attr.aria-label]="'Remover ' + item.descricao"
+                      [attr.data-testid]="'remover-feriado-' + item.data"
+                    >
+                      <mat-icon>delete_outline</mat-icon>
+                    </button>
+                  </li>
+                }
+              </ul>
+            }
+          </mat-card-content>
+        </mat-card>
+      </section>
+    }
+  </div>
+}

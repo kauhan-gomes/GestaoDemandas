@@ -43,6 +43,26 @@ import { rotuloDoPapel } from '../../core/navegacao';
           </div>
           <mat-icon class="seta" aria-hidden="true">chevron_right</mat-icon>
         </a>
+
+        @if (u.papel === 'Gestora') {
+          <a class="atalho" routerLink="/filiais">
+            <span class="icone icone-verde"><mat-icon aria-hidden="true">store</mat-icon></span>
+            <div>
+              <h2>Filiais</h2>
+              <p>Configure unidades, horários de expediente (incluindo sábado) e feriados.</p>
+            </div>
+            <mat-icon class="seta" aria-hidden="true">chevron_right</mat-icon>
+          </a>
+
+          <a class="atalho" routerLink="/usuarios">
+            <span class="icone icone-ambar"><mat-icon aria-hidden="true">group</mat-icon></span>
+            <div>
+              <h2>Usuários</h2>
+              <p>Cadastre funcionários, ajuste filiais, ative contas ou redefina senhas.</p>
+            </div>
+            <mat-icon class="seta" aria-hidden="true">chevron_right</mat-icon>
+          </a>
+        }
       </section>
     }
   `,
@@ -144,6 +164,14 @@ import { rotuloDoPapel } from '../../core/navegacao';
     .icone-indigo {
       background: rgba(88, 86, 214, 0.11);
       color: #5856d6;
+    }
+    .icone-verde {
+      background: rgba(31, 122, 56, 0.11);
+      color: #1f7a38;
+    }
+    .icone-ambar {
+      background: rgba(217, 119, 6, 0.12);
+      color: #b25000;
     }
     .seta {
       color: var(--texto-secundario);

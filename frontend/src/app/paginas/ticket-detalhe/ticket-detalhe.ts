@@ -18,6 +18,13 @@ import {
   ResultadoDialogoHorarios,
 } from '../../tickets/dialogo-horarios';
 import { DadosDialogoMotivo, DialogoMotivo } from '../../tickets/dialogo-motivo';
+import { DadosDialogoReatribuir, DialogoReatribuir } from '../../tickets/dialogo-reatribuir';
+import {
+  DadosDialogoTicket,
+  DialogoTicket,
+  ResponsavelOpcao,
+  ResultadoDialogoTicket,
+} from '../../tickets/dialogo-ticket';
 import {
   EventoTicket,
   ROTULO_EVENTO,
@@ -27,7 +34,8 @@ import {
   Ticket,
 } from '../../tickets/tickets.modelos';
 import { AcaoTicket, acoesDisponiveis, descreverMudancas } from '../../tickets/tickets.regras';
-import { TicketsService } from '../../tickets/tickets.service';
+import { EdicaoTicket, FilialResumo, TicketsService } from '../../tickets/tickets.service';
+import { Usuario } from '../../core/modelos';
 
 interface EventoExibido {
   evento: EventoTicket;
@@ -66,6 +74,8 @@ export class TicketDetalhe {
   readonly ticket = signal<Ticket | null>(null);
   readonly historico = signal<EventoTicket[]>([]);
   readonly nomesAuxiliares = signal<Record<string, string>>({});
+  private filiaisCache: FilialResumo[] = [];
+  private usuariosCache: Usuario[] = [];
   readonly carregando = signal(false);
   readonly executando = signal(false);
   readonly naoEncontrado = signal(false);
@@ -162,6 +172,42 @@ export class TicketDetalhe {
     );
   }
 
+  async editar(): Promise<void> {
+    const t = this.ticket();
+    if (!t) return;
+    const resultado = await firstValueFrom(
+      this.dialogo
+        .open<DialogoTicket, DadosDialogoTicket, ResultadoDialogoTicket | null>(DialogoTicket, {
+          data: { ticket: t },
+        })
+        .afterClosed(),
+    );
+    if (!resultado) return;
+    await this.executar(() => this.tickets.editar(t.id, resultado as EdicaoTicket, t.versao), 'Ticket atualizado.');
+  }
+
+  async reatribuir(): Promise<void> {
+    const t = this.ticket();
+    if (!t) return;
+    if (!this.nomesCarregados) {
+      await this.carregarNomesAuxiliares();
+    }
+    const filiaisAtivas = new Map(this.filiaisCache.filter((f) => f.ativa).map((f) => [f.id, f.nome]));
+    const opcoes: ResponsavelOpcao[] = this.usuariosCache
+      .filter((u) => u.papel === 'Funcionario' && u.ativo && u.id !== t.responsavelId && u.filialId && filiaisAtivas.has(u.filialId))
+      .map((u) => ({ id: u.id, nome: u.nome, filialNome: filiaisAtivas.get(u.filialId!)! }));
+
+    const novoResponsavelId = await firstValueFrom(
+      this.dialogo
+        .open<DialogoReatribuir, DadosDialogoReatribuir, string | null>(DialogoReatribuir, {
+          data: { codigo: t.codigo, responsavelAtualNome: t.responsavelNome, opcoes },
+        })
+        .afterClosed(),
+    );
+    if (!novoResponsavelId) return;
+    await this.executar(() => this.tickets.reatribuir(t.id, novoResponsavelId, t.versao), 'Ticket reatribuído.');
+  }
+
   async cancelar(): Promise<void> {
     const t = this.ticket();
     if (!t) return;
@@ -249,12 +295,14 @@ export class TicketDetalhe {
     this.nomesCarregados = true;
     try {
       const [filiais, usuarios] = await Promise.all([this.tickets.listarFiliais(), this.tickets.listarUsuarios()]);
+      this.filiaisCache = filiais;
+      this.usuariosCache = usuarios;
       const mapa: Record<string, string> = {};
       for (const f of filiais) mapa[f.id] = f.nome;
       for (const u of usuarios) mapa[u.id] = u.nome;
       this.nomesAuxiliares.set(mapa);
     } catch {
-      // Nomes auxiliares são opcionais; os nomes do ticket atual ainda aparecem.
+      this.nomesCarregados = false;
     }
   }
 }

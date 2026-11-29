@@ -5,18 +5,26 @@ import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatCheckboxModule } from '@angular/material/checkbox';
+import { MatDialog } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatPaginatorIntl, MatPaginatorModule, PageEvent } from '@angular/material/paginator';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSelectModule } from '@angular/material/select';
+import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatTableModule } from '@angular/material/table';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { debounceTime, distinctUntilChanged } from 'rxjs';
+import { debounceTime, distinctUntilChanged, firstValueFrom } from 'rxjs';
 import { AuthService } from '../../core/auth.service';
 import { Usuario } from '../../core/modelos';
 import { PaginadorPtBr } from '../../core/paginador-pt';
+import {
+  DadosDialogoTicket,
+  DialogoTicket,
+  ResponsavelOpcao,
+  ResultadoDialogoTicket,
+} from '../../tickets/dialogo-ticket';
 import {
   Pagina,
   PERIODICIDADES,
@@ -31,7 +39,7 @@ import {
   TicketResumo,
 } from '../../tickets/tickets.modelos';
 import { FILTRO_VAZIO, filtroDaUrl, FiltroLista, filtroParaUrl } from '../../tickets/tickets.regras';
-import { FilialResumo, TicketsService } from '../../tickets/tickets.service';
+import { FilialResumo, NovoTicket, TicketsService } from '../../tickets/tickets.service';
 
 const PAGINA_VAZIA: Pagina<TicketResumo> = { itens: [], pagina: 1, tamanhoPagina: 20, total: 0, totalPaginas: 0 };
 
@@ -61,6 +69,8 @@ const PAGINA_VAZIA: Pagina<TicketResumo> = { itens: [], pagina: 1, tamanhoPagina
 export class TicketsLista implements OnInit {
   private readonly tickets = inject(TicketsService);
   private readonly auth = inject(AuthService);
+  private readonly dialogo = inject(MatDialog);
+  private readonly avisos = inject(MatSnackBar);
   private readonly rota = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
@@ -179,6 +189,41 @@ export class TicketsLista implements OnInit {
 
   abrir(ticket: TicketResumo): void {
     void this.router.navigate(['/tickets', ticket.id]);
+  }
+
+  async novoTicket(): Promise<void> {
+    if (this.filiais().length === 0 || this.funcionarios().length === 0) {
+      await this.carregarOpcoes();
+    }
+    const filiaisAtivas = new Map(this.filiais().filter((f) => f.ativa).map((f) => [f.id, f.nome]));
+    const responsaveis: ResponsavelOpcao[] = this.funcionarios()
+      .filter((u) => u.ativo && u.filialId && filiaisAtivas.has(u.filialId))
+      .map((u) => ({ id: u.id, nome: u.nome, filialNome: filiaisAtivas.get(u.filialId!)! }));
+
+    if (responsaveis.length === 0) {
+      this.avisos.open('Cadastre ao menos uma filial ativa e um funcionário ativo antes de criar tickets.', 'OK', {
+        duration: 6000,
+      });
+      return;
+    }
+
+    const resultado = await firstValueFrom(
+      this.dialogo
+        .open<DialogoTicket, DadosDialogoTicket, ResultadoDialogoTicket | null>(DialogoTicket, {
+          data: { responsaveis },
+        })
+        .afterClosed(),
+    );
+    if (!resultado) {
+      return;
+    }
+    try {
+      const criado = await this.tickets.criar(resultado as NovoTicket);
+      this.avisos.open(`${criado.codigo} criado.`, 'OK', { duration: 4000 });
+      await this.carregar(this.filtro());
+    } catch {
+      // Erro tratado pelo interceptor.
+    }
   }
 
   rotuloDeStatus(status: StatusTicket): string {

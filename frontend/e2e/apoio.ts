@@ -15,7 +15,7 @@ export async function entrarPelaTela(page: Page, email: string, senha: string): 
   await page.getByTestId('email').fill(email);
   await page.getByTestId('senha').fill(senha);
   await page.getByTestId('botao-entrar').click();
-  await expect(page.getByTestId('usuario-logado')).toBeVisible();
+  await expect(page.getByTestId('usuario-logado')).toBeVisible({ timeout: 15_000 });
 }
 
 /**

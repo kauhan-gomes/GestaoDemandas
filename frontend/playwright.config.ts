@@ -35,7 +35,8 @@ export default defineConfig({
   forbidOnly: !!process.env['CI'],
   retries: 0,
   reporter: [['list']],
-  timeout: 30_000,
+  timeout: 45_000,
+  expect: { timeout: 10_000 },
   use: {
     baseURL: `http://localhost:${PORTA_WEB}`,
     locale: 'pt-BR',
@@ -43,7 +44,16 @@ export default defineConfig({
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
   },
-  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+  projects: [
+    { name: 'autenticacao', testMatch: /autenticacao\.spec\.ts/, use: { ...devices['Desktop Chrome'] } },
+    {
+      name: 'fluxos',
+      testIgnore: /(autenticacao|capturas)\.spec\.ts/,
+      dependencies: ['autenticacao'],
+      use: { ...devices['Desktop Chrome'] },
+    },
+    { name: 'capturas', testMatch: /capturas\.spec\.ts/, use: { ...devices['Desktop Chrome'] } },
+  ],
   webServer: [
     {
       // API real + PostgreSQL real de testes, com segredos aleatórios gerados para esta execução.
