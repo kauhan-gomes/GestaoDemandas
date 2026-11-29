@@ -115,3 +115,36 @@ backend/
   tests/  Domain.Tests · Application.Tests · Api.IntegrationTests
   scripts/setup-db-local.ps1
 ```
+
+
+## Deploy no Render (Free — desenvolvimento/validação)
+
+O projeto publica a API .NET 10 + Angular compilado num único container Docker não-root (`Dockerfile` multi-stage baseado em `aspnet:10.0-noble-chiseled-extra`, com ICU e `tzdata` para `pt-BR` e `America/Sao_Paulo`), servido na mesma origem (`/api/*` + SPA fallback).
+
+### 1. Gerar uma chave JWT forte (64 bytes Base64)
+
+```powershell
+$b = New-Object byte[] 64
+[System.Security.Cryptography.RandomNumberGenerator]::Fill($b)
+[Convert]::ToBase64String($b)
+```
+
+### 2. Criar via Blueprint (`render.yaml`)
+
+1. Envie o repositório para o GitHub.
+2. No painel do [Render](https://dashboard.render.com), clique em **New → Blueprint** e selecione o repositório.
+3. O Render lerá o `render.yaml` e pedirá as 3 variáveis sensíveis (`sync: false`):
+   - `Jwt__ChaveAssinatura`: cole a chave Base64 gerada no passo 1.
+   - `Seed__GestoraEmail`: e-mail da gestora inicial.
+   - `Seed__GestoraSenha`: senha provisória forte (mín. 10 caracteres, maiúscula, minúscula e número).
+4. Aguarde o build Docker e o health check `/health` ficar verde.
+5. Acesse a URL pública, entre com o e-mail/senha provisória da gestora e troque a senha no primeiro acesso.
+
+> **Observações do plano Free do Render:**
+> - O serviço hiberna após ~15 min sem acesso (a primeira abertura demora ~30 s; o gerador de recorrências roda na inicialização e recupera até 31 dias pendentes sem duplicar).
+> - O banco PostgreSQL **Free** expira após **30 dias**. Para recriar em ambiente de testes: remova o banco expirado no painel do Render, crie outro PostgreSQL Free (ou rode o Blueprint novamente), reconecte `ConnectionStrings__Default` e reinicie o Web Service (com `Database__MigrarNaInicializacao=true`, as tabelas e a gestora inicial são recriadas automaticamente).
+> - **Ao ir para produção (plano pago):** migre o Web Service e o PostgreSQL para planos pagos, defina `Database__MigrarNaInicializacao=false` e mova a aplicação das migrations para um passo de `preDeployCommand`.
+
+## Roteiro de testes manuais
+
+Veja o passo a passo completo para validar todos os perfis e cenários em [ROTEIRO-TESTES.md](./ROTEIRO-TESTES.md).

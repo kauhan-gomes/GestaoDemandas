@@ -1,17 +1,27 @@
+using System.Globalization;
 using System.Text.Encodings.Web;
 using System.Text.Json.Serialization;
 using GestaoDemandas.Api.Erros;
+using GestaoDemandas.Api.Recorrencia;
 using GestaoDemandas.Api.Seguranca;
 using GestaoDemandas.Application.Dashboard;
 using GestaoDemandas.Application.Filiais;
 using GestaoDemandas.Application.Modelos;
 using GestaoDemandas.Application.Recorrencia;
-using GestaoDemandas.Api.Recorrencia;
 using GestaoDemandas.Application.Tickets;
 using GestaoDemandas.Infrastructure;
 using GestaoDemandas.Infrastructure.Identidade;
+using Microsoft.AspNetCore.HttpOverrides;
 
 var builder = WebApplication.CreateBuilder(args);
+
+// Render define a porta em PORT sem precisar de shell no container chiseled.
+if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("ASPNETCORE_URLS")) &&
+    int.TryParse(Environment.GetEnvironmentVariable("PORT"), NumberStyles.Integer, CultureInfo.InvariantCulture, out var porta) &&
+    porta is > 0 and <= 65535)
+{
+    builder.WebHost.UseUrls(string.Create(CultureInfo.InvariantCulture, $"http://0.0.0.0:{porta}"));
+}
 
 // JSON: enums como texto e escape de caracteres HTML (<, >, &, ') em todas as respostas (defesa em profundidade contra XSS).
 builder.Services.AddControllers()
@@ -21,6 +31,13 @@ builder.Services.AddControllers()
         o.JsonSerializerOptions.Encoder = JavaScriptEncoder.Default;
     });
 builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.Encoder = JavaScriptEncoder.Default);
+builder.Services.Configure<ForwardedHeadersOptions>(o =>
+{
+    o.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    o.ForwardLimit = 1;
+    o.KnownIPNetworks.Clear();
+    o.KnownProxies.Clear();
+});
 builder.Services.AddOpenApi();
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<TratadorExcecoes>();
@@ -45,6 +62,7 @@ if (app.Configuration.GetValue<bool>("Database:MigrarNaInicializacao"))
 
 await app.Services.SemearGestoraInicialAsync().ConfigureAwait(false);
 
+app.UseForwardedHeaders();
 app.UseExceptionHandler();
 app.Use(async (contexto, proximo) =>
 {
@@ -52,7 +70,9 @@ app.Use(async (contexto, proximo) =>
     cabecalhos.XContentTypeOptions = "nosniff";
     cabecalhos.XFrameOptions = "DENY";
     cabecalhos["Referrer-Policy"] = "no-referrer";
-    cabecalhos.ContentSecurityPolicy = "default-src 'none'; frame-ancestors 'none'";
+    cabecalhos.ContentSecurityPolicy = contexto.Request.Path.StartsWithSegments("/api", StringComparison.OrdinalIgnoreCase)
+        ? "default-src 'none'; frame-ancestors 'none'"
+        : "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'";
     await proximo(contexto).ConfigureAwait(false);
 });
 
@@ -67,13 +87,31 @@ if (!app.Environment.IsDevelopment())
     app.UseHsts();
 }
 
-app.UseHttpsRedirection();
+// Health check interno (ex.: Render) acessa por HTTP direto; demais rotas redirecionam para HTTPS.
+app.UseWhen(
+    ctx => !ctx.Request.Path.StartsWithSegments("/health", StringComparison.OrdinalIgnoreCase),
+    ramo => ramo.UseHttpsRedirection());
+
+var temSpa = !string.IsNullOrEmpty(app.Environment.WebRootPath) &&
+    File.Exists(Path.Combine(app.Environment.WebRootPath, "index.html"));
+
+if (temSpa)
+{
+    app.UseDefaultFiles();
+    app.UseStaticFiles();
+}
+
 app.UseAuthentication();
 app.UseAuthorization();
 app.UseRateLimiter();
 
 app.MapHealthChecks("/health").AllowAnonymous();
 app.MapControllers();
+
+if (temSpa)
+{
+    app.MapFallbackToFile("{*path:regex(^(?!api(?:/|$)).*$)}", "index.html").AllowAnonymous();
+}
 
 await app.RunAsync().ConfigureAwait(false);
 

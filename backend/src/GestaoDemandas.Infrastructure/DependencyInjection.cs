@@ -36,7 +36,7 @@ public static class DependencyInjection
                     $"ConnectionStrings:{ChaveConnectionString} não configurada (use dotnet user-secrets em dev ou variável de ambiente).");
             }
 
-            options.UseNpgsql(connectionString).UseSnakeCaseNamingConvention();
+            options.UseNpgsql(NormalizadorConnectionString.ParaNpgsql(connectionString)).UseSnakeCaseNamingConvention();
         });
 
         services.AddHealthChecks().AddDbContextCheck<AppDbContext>("banco");

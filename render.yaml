@@ -1,0 +1,31 @@
+# Blueprint Render (ambiente de desenvolvimento — plano Free)
+# Documentação: README.md (seção "Deploy no Render (Free)").
+services:
+  - type: web
+    name: gestao-demandas
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Production
+      - key: Database__MigrarNaInicializacao
+        value: "true"
+      - key: ConnectionStrings__Default
+        fromDatabase:
+          name: gestao-demandas-db
+          property: connectionString
+      - key: Jwt__ChaveAssinatura
+        sync: false
+      - key: Seed__GestoraNome
+        value: Gestora
+      - key: Seed__GestoraEmail
+        sync: false
+      - key: Seed__GestoraSenha
+        sync: false
+
+databases:
+  - name: gestao-demandas-db
+    plan: free
+    databaseName: gestao_demandas
