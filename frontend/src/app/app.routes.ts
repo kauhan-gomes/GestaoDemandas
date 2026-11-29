@@ -25,6 +25,11 @@ export const routes: Routes = [
         loadComponent: () => import('./paginas/inicio/inicio').then((m) => m.Inicio),
       },
       {
+        path: 'dashboard',
+        title: 'Dashboard · Gestão de Demandas',
+        loadComponent: () => import('./paginas/dashboard/dashboard').then((m) => m.Dashboard),
+      },
+      {
         path: 'minha-fila',
         title: 'Minha fila · Gestão de Demandas',
         loadComponent: () => import('./paginas/minha-fila/minha-fila').then((m) => m.MinhaFila),

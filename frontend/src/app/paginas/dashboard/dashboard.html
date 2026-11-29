@@ -1,0 +1,275 @@
+<div class="cabecalho">
+  <div>
+    <h1 class="titulo">Dashboard</h1>
+    <p class="subtitulo">
+      @if (ehGestora()) {
+        Visão consolidada de todas as filiais, prazos, tempos de execução e impedimentos.
+      } @else {
+        Acompanhe o desempenho e os tempos das suas demandas.
+      }
+    </p>
+  </div>
+  <div class="controles-topo">
+    <div class="segmentado" role="group" aria-label="Período rápido">
+      <button type="button" [class.ativo]="atalho() === '7d'" (click)="aplicarAtalho('7d')">7 dias</button>
+      <button type="button" [class.ativo]="atalho() === '30d'" (click)="aplicarAtalho('30d')">30 dias</button>
+      <button type="button" [class.ativo]="atalho() === 'tudo'" (click)="aplicarAtalho('tudo')">Tudo</button>
+    </div>
+    <button mat-stroked-button type="button" (click)="carregar()" [disabled]="carregando()">
+      <mat-icon aria-hidden="true">refresh</mat-icon>
+      Atualizar
+    </button>
+  </div>
+</div>
+
+<mat-card appearance="outlined" class="card-filtros">
+  <mat-card-content>
+    <div class="filtros">
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>De</mat-label>
+        <input #campoDe matInput type="date" [value]="de() ?? ''" (change)="mudarDe(campoDe.value)" data-testid="dash-de" />
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>Até</mat-label>
+        <input #campoAte matInput type="date" [value]="ate() ?? ''" (change)="mudarAte(campoAte.value)" data-testid="dash-ate" />
+      </mat-form-field>
+
+      @if (ehGestora()) {
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>Filial</mat-label>
+          <mat-select [value]="filialId()" (valueChange)="mudarFilial($event)" data-testid="dash-filtro-filial">
+            <mat-option [value]="null">Todas as filiais</mat-option>
+            @for (f of filiais(); track f.id) {
+              <mat-option [value]="f.id">{{ f.nome }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>Responsável</mat-label>
+          <mat-select
+            [value]="responsavelId()"
+            (valueChange)="mudarResponsavel($event)"
+            data-testid="dash-filtro-responsavel"
+          >
+            <mat-option [value]="null">Todos os responsáveis</mat-option>
+            @for (u of funcionarios(); track u.id) {
+              <mat-option [value]="u.id">{{ u.nome }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+      }
+    </div>
+  </mat-card-content>
+</mat-card>
+
+@if (carregando()) {
+  <mat-progress-bar mode="indeterminate" class="progresso" />
+}
+
+@if (resumo(); as r) {
+  <section class="grade-kpis" aria-label="Indicadores principais">
+    <mat-card appearance="outlined" class="kpi" data-testid="kpi-total">
+      <mat-card-content>
+        <span class="kpi-rotulo">Total de tickets</span>
+        <strong class="kpi-valor">{{ r.total }}</strong>
+        <span class="kpi-detalhe">{{ r.concluidos }} concluídos · {{ r.abertos + r.emAndamento }} ativos</span>
+      </mat-card-content>
+    </mat-card>
+
+    <mat-card appearance="outlined" class="kpi" [class.kpi-alerta]="r.atrasados > 0" data-testid="kpi-atrasados">
+      <mat-card-content>
+        <span class="kpi-rotulo">Atrasados</span>
+        <strong class="kpi-valor">{{ r.atrasados }}</strong>
+        <span class="kpi-detalhe">Inclui tickets em impedimento</span>
+      </mat-card-content>
+    </mat-card>
+
+    <mat-card appearance="outlined" class="kpi" [class.kpi-aviso]="r.emImpedimento > 0" data-testid="kpi-impedimento">
+      <mat-card-content>
+        <span class="kpi-rotulo">Em impedimento</span>
+        <strong class="kpi-valor">{{ r.emImpedimento }}</strong>
+        <span class="kpi-detalhe">Aguardando desbloqueio</span>
+      </mat-card-content>
+    </mat-card>
+
+    <mat-card appearance="outlined" class="kpi kpi-positivo" data-testid="kpi-no-prazo">
+      <mat-card-content>
+        <span class="kpi-rotulo">Entregas no prazo</span>
+        <strong class="kpi-valor">
+          @if (r.percentualNoPrazo !== null) {
+            {{ r.percentualNoPrazo }}%
+          } @else {
+            —
+          }
+        </strong>
+        <span class="kpi-detalhe">
+          @if (r.concluidosComPrazo > 0) {
+            {{ r.concluidosNoPrazo }} de {{ r.concluidosComPrazo }} com prazo
+          } @else {
+            Nenhum concluído com prazo
+          }
+        </span>
+      </mat-card-content>
+    </mat-card>
+
+    <mat-card appearance="outlined" class="kpi" data-testid="kpi-tempo-corrido">
+      <mat-card-content>
+        <span class="kpi-rotulo">Tempo médio corrido</span>
+        <strong class="kpi-valor">{{ formatarDuracao(r.tempoMedioCorridoMinutos) }}</strong>
+        <span class="kpi-detalhe">Do início até a conclusão</span>
+      </mat-card-content>
+    </mat-card>
+
+    <mat-card appearance="outlined" class="kpi kpi-destaque" data-testid="kpi-tempo-util">
+      <mat-card-content>
+        <span class="kpi-rotulo">Tempo útil líquido</span>
+        <strong class="kpi-valor">{{ formatarDuracao(r.tempoMedioUtilLiquidoMinutos) }}</strong>
+        <span class="kpi-detalhe">Expediente menos impedimentos</span>
+      </mat-card-content>
+    </mat-card>
+  </section>
+
+  <section class="grade-graficos">
+    <mat-card appearance="outlined" data-testid="grafico-status">
+      <mat-card-header>
+        <mat-card-title>Distribuição por status</mat-card-title>
+      </mat-card-header>
+      <mat-card-content>
+        <div class="donut-layout">
+          <div class="donut-caixa">
+            <svg viewBox="0 0 110 110" class="donut-svg" role="img" aria-label="Distribuição de tickets por status">
+              <circle cx="55" cy="55" r="42" fill="none" stroke="rgba(15,23,42,0.06)" stroke-width="14" />
+              @for (s of segmentosDonut(); track s.chave) {
+                @if (s.quantidade > 0) {
+                  <circle
+                    cx="55"
+                    cy="55"
+                    r="42"
+                    fill="none"
+                    [attr.stroke]="s.cor"
+                    stroke-width="14"
+                    [attr.stroke-dasharray]="s.dashArray"
+                    [attr.stroke-dashoffset]="s.dashOffset"
+                    transform="rotate(-90 55 55)"
+                  />
+                }
+              }
+            </svg>
+            <div class="donut-centro">
+              <strong>{{ r.total }}</strong>
+              <span>total</span>
+            </div>
+          </div>
+
+          <ul class="legenda">
+            @for (s of segmentosDonut(); track s.chave) {
+              <li>
+                <span class="ponto" [style.background]="s.cor"></span>
+                <span class="legenda-nome">{{ s.rotulo }}</span>
+                <span class="legenda-num">{{ s.quantidade }}</span>
+                <span class="legenda-pct">{{ s.percentual }}%</span>
+              </li>
+            }
+          </ul>
+        </div>
+      </mat-card-content>
+    </mat-card>
+
+    <mat-card appearance="outlined" data-testid="card-top-motivos">
+      <mat-card-header>
+        <mat-card-title>Principais motivos de impedimento</mat-card-title>
+      </mat-card-header>
+      <mat-card-content>
+        @if (r.topMotivosImpedimento.length === 0) {
+          <p class="vazio">Nenhum impedimento registrado neste período.</p>
+        } @else {
+          <ul class="lista-barras">
+            @for (m of r.topMotivosImpedimento; track m.motivo) {
+              <li>
+                <div class="barra-topo">
+                  <span class="barra-nome">{{ m.motivo }}</span>
+                  <span class="barra-valor">{{ m.quantidade }}×</span>
+                </div>
+                <div class="trilha">
+                  <div class="preenchimento preenchimento-ambar" [style.width.%]="percentualBarra(m.quantidade, maxMotivo())"></div>
+                </div>
+              </li>
+            }
+          </ul>
+        }
+      </mat-card-content>
+    </mat-card>
+  </section>
+
+  @if (ehGestora()) {
+    <section class="grade-graficos">
+      <mat-card appearance="outlined" data-testid="card-por-filial">
+        <mat-card-header>
+          <mat-card-title>Desempenho por filial</mat-card-title>
+        </mat-card-header>
+        <mat-card-content>
+          @if (r.porFilial.length === 0) {
+            <p class="vazio">Nenhum dado disponível para os filtros atuais.</p>
+          } @else {
+            <ul class="lista-grupos">
+              @for (g of r.porFilial; track g.id) {
+                <li>
+                  <div class="grupo-topo">
+                    <strong>{{ g.nome }}</strong>
+                    <span class="grupo-numeros">
+                      {{ g.concluidos }}/{{ g.total }} concluídos
+                      @if (g.atrasados > 0) {
+                        · <span class="texto-atraso">{{ g.atrasados }} atrasado(s)</span>
+                      }
+                      @if (g.emImpedimento > 0) {
+                        · <span class="texto-aviso">{{ g.emImpedimento }} impedido(s)</span>
+                      }
+                    </span>
+                  </div>
+                  <div class="trilha">
+                    <div class="preenchimento preenchimento-verde" [style.width.%]="percentualBarra(g.concluidos, g.total)"></div>
+                  </div>
+                </li>
+              }
+            </ul>
+          }
+        </mat-card-content>
+      </mat-card>
+
+      <mat-card appearance="outlined" data-testid="card-por-responsavel">
+        <mat-card-header>
+          <mat-card-title>Desempenho por responsável</mat-card-title>
+        </mat-card-header>
+        <mat-card-content>
+          @if (r.porResponsavel.length === 0) {
+            <p class="vazio">Nenhum dado disponível para os filtros atuais.</p>
+          } @else {
+            <ul class="lista-grupos">
+              @for (g of r.porResponsavel; track g.id) {
+                <li>
+                  <div class="grupo-topo">
+                    <strong>{{ g.nome }}</strong>
+                    <span class="grupo-numeros">
+                      {{ g.concluidos }}/{{ g.total }} concluídos
+                      @if (g.atrasados > 0) {
+                        · <span class="texto-atraso">{{ g.atrasados }} atrasado(s)</span>
+                      }
+                      @if (g.emImpedimento > 0) {
+                        · <span class="texto-aviso">{{ g.emImpedimento }} impedido(s)</span>
+                      }
+                    </span>
+                  </div>
+                  <div class="trilha">
+                    <div class="preenchimento preenchimento-azul" [style.width.%]="percentualBarra(g.concluidos, g.total)"></div>
+                  </div>
+                </li>
+              }
+            </ul>
+          }
+        </mat-card-content>
+      </mat-card>
+    </section>
+  }
+}

@@ -18,6 +18,15 @@ import { rotuloDoPapel } from '../../core/navegacao';
       </header>
 
       <section class="atalhos" aria-label="Acesso rápido">
+        <a class="atalho" routerLink="/dashboard">
+          <span class="icone icone-indigo"><mat-icon aria-hidden="true">analytics</mat-icon></span>
+          <div>
+            <h2>Dashboard</h2>
+            <p>Indicadores de status, atrasos, % no prazo, tempos de execução e impedimentos.</p>
+          </div>
+          <mat-icon class="seta" aria-hidden="true">chevron_right</mat-icon>
+        </a>
+
         @if (u.papel === 'Funcionario') {
           <a class="atalho" routerLink="/minha-fila">
             <span class="icone icone-azul"><mat-icon aria-hidden="true">inbox</mat-icon></span>

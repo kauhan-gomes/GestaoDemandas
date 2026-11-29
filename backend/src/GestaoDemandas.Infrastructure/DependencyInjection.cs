@@ -1,5 +1,6 @@
 using GestaoDemandas.Application.Autenticacao;
 using GestaoDemandas.Application.Comum;
+using GestaoDemandas.Application.Dashboard;
 using GestaoDemandas.Application.Filiais;
 using GestaoDemandas.Application.Modelos;
 using GestaoDemandas.Application.Tickets;
@@ -44,6 +45,7 @@ public static class DependencyInjection
         services.AddScoped<IRepositorioTickets, RepositorioTickets>();
         services.AddScoped<IConsultaPessoas, ConsultaPessoas>();
         services.AddScoped<IConsultaTickets, ConsultaTickets>();
+        services.AddScoped<IConsultaDashboard, ConsultaDashboard>();
         services.AddScoped<IRepositorioModelos, RepositorioModelos>();
         services.AdicionarIdentidade();
         return services;

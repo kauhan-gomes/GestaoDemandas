@@ -14,6 +14,7 @@ export interface ItemNavegacao {
  */
 export const ITENS_NAVEGACAO: readonly ItemNavegacao[] = [
   { rota: '/', rotulo: 'Início', icone: 'home', papeis: [] },
+  { rota: '/dashboard', rotulo: 'Dashboard', icone: 'analytics', papeis: [] },
   { rota: '/minha-fila', rotulo: 'Minha fila', icone: 'inbox', papeis: ['Funcionario'] },
   { rota: '/tickets', rotulo: 'Tickets', icone: 'confirmation_number', papeis: [] },
   { rota: '/kanban', rotulo: 'Kanban', icone: 'view_kanban', papeis: [] },
