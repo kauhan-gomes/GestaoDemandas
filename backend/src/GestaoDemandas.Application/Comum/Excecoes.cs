@@ -4,7 +4,18 @@ namespace GestaoDemandas.Application.Comum;
 public sealed class NaoEncontradoException(string mensagem) : Exception(mensagem);
 
 /// <summary>Conflito com o estado atual, como duplicidade ou alteração concorrente (HTTP 409).</summary>
-public sealed class ConflitoException(string mensagem) : Exception(mensagem);
+public sealed class ConflitoException : Exception
+{
+    public ConflitoException(string mensagem)
+        : base(mensagem)
+    {
+    }
+
+    public ConflitoException(string mensagem, Exception interna)
+        : base(mensagem, interna)
+    {
+    }
+}
 
 /// <summary>Credenciais ou sessão inválidas (HTTP 401). A mensagem é sempre genérica.</summary>
 public sealed class NaoAutenticadoException(string mensagem) : Exception(mensagem);

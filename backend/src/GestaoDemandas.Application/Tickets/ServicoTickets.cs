@@ -115,25 +115,8 @@ public sealed class ServicoTickets(
             : throw new NaoEncontradoException("Ticket não encontrado.");
     }
 
-    private async Task<ResponsavelInfo> ValidarResponsavelAsync(Guid usuarioId, CancellationToken ct)
-    {
-        var responsavel = await pessoas.ResponsavelAsync(usuarioId, ct).ConfigureAwait(false)
-            ?? throw new DomainException("Responsável não encontrado.");
-
-        if (responsavel.Papel != Papel.Funcionario)
-        {
-            throw new DomainException("O responsável deve ser um funcionário.");
-        }
-
-        if (!responsavel.Ativo)
-        {
-            throw new DomainException("O responsável está inativo.");
-        }
-
-        return responsavel.FilialId is not null && responsavel.FilialAtiva
-            ? responsavel
-            : throw new DomainException("A filial do responsável está inativa.");
-    }
+    private Task<ResponsavelInfo> ValidarResponsavelAsync(Guid usuarioId, CancellationToken ct) =>
+        ValidacaoResponsavel.ValidarAsync(pessoas, usuarioId, ct);
 
     private async Task<TicketDto> DetalharAsync(Ticket t, CancellationToken ct)
     {

@@ -79,6 +79,15 @@ public sealed class MatrizAutorizacaoTests(BancoDeTestes banco) : IAsyncLifetime
             new("POST", $"{t}/impedimento", new { motivo = "Teste de autorização" }, SoGestora: false),
             new("POST", $"{t}/retomar", null, SoGestora: false),
             new("POST", $"{t}/ajustar-horarios", new { inicio = DateTimeOffset.UtcNow.AddMinutes(-5), motivo = "Teste de autorização" }, SoGestora: false),
+            new("GET", "/api/modelos-recorrentes", null, SoGestora: true),
+            new("GET", $"/api/modelos-recorrentes/{Guid.NewGuid()}", null, SoGestora: true),
+            new("POST", "/api/modelos-recorrentes", ModeloValido(), SoGestora: true),
+            new("POST", "/api/modelos-recorrentes/previa", ModeloValido(), SoGestora: true),
+            new("PUT", $"/api/modelos-recorrentes/{Guid.NewGuid()}", ModeloValido(), SoGestora: true),
+            new("POST", $"/api/modelos-recorrentes/{Guid.NewGuid()}/reatribuir", new { responsavelId = _c.AnaId }, SoGestora: true),
+            new("POST", $"/api/modelos-recorrentes/{Guid.NewGuid()}/pausar", null, SoGestora: true),
+            new("POST", $"/api/modelos-recorrentes/{Guid.NewGuid()}/ativar", null, SoGestora: true),
+            new("POST", "/api/modelos-recorrentes/gerar-agora", null, SoGestora: true),
         ];
 
         var provisoria = await ClienteComSenhaProvisoriaAsync();
@@ -137,6 +146,12 @@ public sealed class MatrizAutorizacaoTests(BancoDeTestes banco) : IAsyncLifetime
         Esperado.Exige401 => "401",
         Esperado.Exige403 => "403",
         _ => "permitido (≠ 401/403)",
+    };
+
+    private object ModeloValido() => new
+    {
+        titulo = "Abrir loja", prioridade = "Alta", frequencia = "Diaria", somenteDiasUteis = true,
+        tipoPrazo = "FimDoExpediente", dataInicio = "2030-01-01", responsavelId = _c.AnaId,
     };
 
     private async Task<HttpClient> ClienteComSenhaProvisoriaAsync()

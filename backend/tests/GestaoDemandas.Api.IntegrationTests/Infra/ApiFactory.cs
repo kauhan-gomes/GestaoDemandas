@@ -15,12 +15,14 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
 
     private readonly BancoDeTestes _banco;
     private readonly int _limiteAutenticacaoPorMinuto;
+    private readonly bool _geradorHabilitado;
     private readonly string _chaveJwt = Convert.ToBase64String(RandomNumberGenerator.GetBytes(64));
 
-    public ApiFactory(BancoDeTestes banco, int limiteAutenticacaoPorMinuto = 1000)
+    public ApiFactory(BancoDeTestes banco, int limiteAutenticacaoPorMinuto = 1000, bool geradorHabilitado = false)
     {
         _banco = banco;
         _limiteAutenticacaoPorMinuto = limiteAutenticacaoPorMinuto;
+        _geradorHabilitado = geradorHabilitado;
         ClientOptions.BaseAddress = new Uri("https://localhost"); // cookies Secure exigem HTTPS
     }
 
@@ -40,6 +42,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         builder.UseSetting("Seed:GestoraNome", "Gestora de Teste");
         builder.UseSetting("Seed:GestoraEmail", EmailGestora);
         builder.UseSetting("Seed:GestoraSenha", SenhaInicialGestora);
+        builder.UseSetting("Recorrencia:Habilitado", _geradorHabilitado ? "true" : "false");
         builder.UseSetting("RateLimit:Autenticacao:PermissoesPorMinuto", _limiteAutenticacaoPorMinuto.ToString(System.Globalization.CultureInfo.InvariantCulture));
     }
 }

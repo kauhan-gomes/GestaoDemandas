@@ -17,6 +17,14 @@ internal sealed class RepositorioTickets(AppDbContext db) : IRepositorioTickets
 
     public void ExigirVersao(Ticket ticket, uint versao) =>
         db.Entry(ticket).Property<uint>(PropriedadeVersao).OriginalValue = versao;
+
+    public async Task<IReadOnlySet<string>> ChavesGeradasAsync(Guid modeloId, IReadOnlyCollection<string> chaves, CancellationToken ct) =>
+        (await db.Tickets.AsNoTracking()
+            .Where(t => t.ModeloRecorrenteId == modeloId && chaves.Contains(t.ChavePeriodo!))
+            .Select(t => t.ChavePeriodo!)
+            .ToListAsync(ct)
+            .ConfigureAwait(false))
+        .ToHashSet(StringComparer.Ordinal);
 }
 
 internal sealed class ConsultaPessoas(AppDbContext db) : IConsultaPessoas

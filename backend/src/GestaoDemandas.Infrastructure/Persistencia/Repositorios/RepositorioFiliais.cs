@@ -2,6 +2,7 @@ using GestaoDemandas.Application.Comum;
 using GestaoDemandas.Application.Filiais;
 using GestaoDemandas.Domain.Filiais;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 namespace GestaoDemandas.Infrastructure.Persistencia.Repositorios;
 
@@ -35,5 +36,17 @@ internal sealed class RepositorioFiliais(AppDbContext db) : IRepositorioFiliais
 
 internal sealed class UnidadeDeTrabalho(AppDbContext db) : IUnidadeDeTrabalho
 {
-    public Task SalvarAsync(CancellationToken ct) => db.SaveChangesAsync(ct);
+    public async Task SalvarAsync(CancellationToken ct)
+    {
+        try
+        {
+            await db.SaveChangesAsync(ct).ConfigureAwait(false);
+        }
+        catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
+        {
+            throw new ConflitoException("Já existe um registro com estes dados.", ex);
+        }
+    }
+
+    public void DescartarAlteracoes() => db.ChangeTracker.Clear();
 }

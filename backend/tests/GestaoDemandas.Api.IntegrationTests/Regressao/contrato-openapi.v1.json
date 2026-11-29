@@ -563,6 +563,390 @@
         }
       }
     },
+    "/api/modelos-recorrentes/gerar-agora": {
+      "post": {
+        "tags": [
+          "ModelosRecorrentes"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultadoGeracao"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultadoGeracao"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultadoGeracao"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/modelos-recorrentes": {
+      "get": {
+        "tags": [
+          "ModelosRecorrentes"
+        ],
+        "parameters": [
+          {
+            "name": "filialId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "responsavelId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "ativo",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ModeloDto"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ModeloDto"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ModeloDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "ModelosRecorrentes"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CriarModeloRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CriarModeloRequest"
+              }
+            },
+            "application/*\u002Bjson": {
+              "schema": {
+                "$ref": "#/components/schemas/CriarModeloRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/modelos-recorrentes/{id}": {
+      "get": {
+        "tags": [
+          "ModelosRecorrentes"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModeloDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModeloDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModeloDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "ModelosRecorrentes"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfiguracaoModeloRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfiguracaoModeloRequest"
+              }
+            },
+            "application/*\u002Bjson": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfiguracaoModeloRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModeloDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModeloDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModeloDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/modelos-recorrentes/previa": {
+      "post": {
+        "tags": [
+          "ModelosRecorrentes"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CriarModeloRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CriarModeloRequest"
+              }
+            },
+            "application/*\u002Bjson": {
+              "schema": {
+                "$ref": "#/components/schemas/CriarModeloRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PreviaGeracaoDto"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PreviaGeracaoDto"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PreviaGeracaoDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/modelos-recorrentes/{id}/reatribuir": {
+      "post": {
+        "tags": [
+          "ModelosRecorrentes"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReatribuirModeloRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReatribuirModeloRequest"
+              }
+            },
+            "application/*\u002Bjson": {
+              "schema": {
+                "$ref": "#/components/schemas/ReatribuirModeloRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModeloDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModeloDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModeloDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/modelos-recorrentes/{id}/pausar": {
+      "post": {
+        "tags": [
+          "ModelosRecorrentes"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/modelos-recorrentes/{id}/ativar": {
+      "post": {
+        "tags": [
+          "ModelosRecorrentes"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/api/tickets": {
       "get": {
         "tags": [
@@ -1740,6 +2124,96 @@
           }
         }
       },
+      "ConfiguracaoModeloRequest": {
+        "required": [
+          "titulo",
+          "descricao",
+          "prioridade",
+          "frequencia",
+          "diaSemana",
+          "diaMes",
+          "somenteDiasUteis",
+          "tipoPrazo",
+          "prazoDias",
+          "prazoHora",
+          "prazoEmDiasUteis",
+          "dataInicio",
+          "dataFim"
+        ],
+        "type": "object",
+        "properties": {
+          "titulo": {
+            "type": "string"
+          },
+          "descricao": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "prioridade": {
+            "$ref": "#/components/schemas/Prioridade"
+          },
+          "frequencia": {
+            "$ref": "#/components/schemas/Frequencia"
+          },
+          "diaSemana": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/DayOfWeek"
+              }
+            ]
+          },
+          "diaMes": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "somenteDiasUteis": {
+            "type": "boolean"
+          },
+          "tipoPrazo": {
+            "$ref": "#/components/schemas/TipoPrazo"
+          },
+          "prazoDias": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "prazoHora": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "time"
+          },
+          "prazoEmDiasUteis": {
+            "type": "boolean"
+          },
+          "dataInicio": {
+            "type": "string",
+            "format": "date"
+          },
+          "dataFim": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          }
+        }
+      },
       "CriarFilialRequest": {
         "required": [
           "nome",
@@ -1762,6 +2236,101 @@
             "items": {
               "$ref": "#/components/schemas/ExpedienteRequest"
             }
+          }
+        }
+      },
+      "CriarModeloRequest": {
+        "required": [
+          "titulo",
+          "descricao",
+          "prioridade",
+          "frequencia",
+          "diaSemana",
+          "diaMes",
+          "somenteDiasUteis",
+          "tipoPrazo",
+          "prazoDias",
+          "prazoHora",
+          "prazoEmDiasUteis",
+          "dataInicio",
+          "dataFim",
+          "responsavelId"
+        ],
+        "type": "object",
+        "properties": {
+          "titulo": {
+            "type": "string"
+          },
+          "descricao": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "prioridade": {
+            "$ref": "#/components/schemas/Prioridade"
+          },
+          "frequencia": {
+            "$ref": "#/components/schemas/Frequencia"
+          },
+          "diaSemana": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/DayOfWeek"
+              }
+            ]
+          },
+          "diaMes": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "somenteDiasUteis": {
+            "type": "boolean"
+          },
+          "tipoPrazo": {
+            "$ref": "#/components/schemas/TipoPrazo"
+          },
+          "prazoDias": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "prazoHora": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "time"
+          },
+          "prazoEmDiasUteis": {
+            "type": "boolean"
+          },
+          "dataInicio": {
+            "type": "string",
+            "format": "date"
+          },
+          "dataFim": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "responsavelId": {
+            "type": "string",
+            "format": "uuid"
           }
         }
       },
@@ -2086,6 +2655,9 @@
           }
         }
       },
+      "Frequencia": {
+        "type": "integer"
+      },
       "ImpedimentoDto": {
         "required": [
           "motivo",
@@ -2106,6 +2678,128 @@
               "null",
               "string"
             ],
+            "format": "date-time"
+          }
+        }
+      },
+      "ModeloDto": {
+        "required": [
+          "id",
+          "titulo",
+          "descricao",
+          "prioridade",
+          "frequencia",
+          "diaSemana",
+          "diaMes",
+          "somenteDiasUteis",
+          "tipoPrazo",
+          "prazoDias",
+          "prazoHora",
+          "prazoEmDiasUteis",
+          "dataInicio",
+          "dataFim",
+          "ativo",
+          "filialId",
+          "filialNome",
+          "responsavelId",
+          "responsavelNome",
+          "criadoEm"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "titulo": {
+            "type": "string"
+          },
+          "descricao": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "prioridade": {
+            "$ref": "#/components/schemas/Prioridade"
+          },
+          "frequencia": {
+            "$ref": "#/components/schemas/Frequencia"
+          },
+          "diaSemana": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/DayOfWeek"
+              }
+            ]
+          },
+          "diaMes": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "somenteDiasUteis": {
+            "type": "boolean"
+          },
+          "tipoPrazo": {
+            "$ref": "#/components/schemas/TipoPrazo"
+          },
+          "prazoDias": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "prazoHora": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "time"
+          },
+          "prazoEmDiasUteis": {
+            "type": "boolean"
+          },
+          "dataInicio": {
+            "type": "string",
+            "format": "date"
+          },
+          "dataFim": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "ativo": {
+            "type": "boolean"
+          },
+          "filialId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "filialNome": {
+            "type": "string"
+          },
+          "responsavelId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "responsavelNome": {
+            "type": "string"
+          },
+          "criadoEm": {
+            "type": "string",
             "format": "date-time"
           }
         }
@@ -2177,8 +2871,49 @@
       "Periodicidade": {
         "type": "integer"
       },
+      "PreviaGeracaoDto": {
+        "required": [
+          "chavePeriodo",
+          "dataGeracao",
+          "instanteGeracao",
+          "prazo"
+        ],
+        "type": "object",
+        "properties": {
+          "chavePeriodo": {
+            "type": "string"
+          },
+          "dataGeracao": {
+            "type": "string",
+            "format": "date"
+          },
+          "instanteGeracao": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "prazo": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
       "Prioridade": {
         "type": "integer"
+      },
+      "ReatribuirModeloRequest": {
+        "required": [
+          "responsavelId"
+        ],
+        "type": "object",
+        "properties": {
+          "responsavelId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
       },
       "ReatribuirTicketRequest": {
         "required": [
@@ -2211,6 +2946,47 @@
         "properties": {
           "nome": {
             "type": "string"
+          }
+        }
+      },
+      "ResultadoGeracao": {
+        "required": [
+          "modelosAvaliados",
+          "ticketsGerados",
+          "modelosIgnorados",
+          "avisos"
+        ],
+        "type": "object",
+        "properties": {
+          "modelosAvaliados": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "ticketsGerados": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "modelosIgnorados": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "avisos": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         }
       },
@@ -2455,6 +3231,9 @@
       "TipoEventoTicket": {
         "type": "integer"
       },
+      "TipoPrazo": {
+        "type": "integer"
+      },
       "TrocarSenhaRequest": {
         "required": [
           "senhaAtual",
@@ -2518,6 +3297,9 @@
     },
     {
       "name": "Filiais"
+    },
+    {
+      "name": "ModelosRecorrentes"
     },
     {
       "name": "Tickets"

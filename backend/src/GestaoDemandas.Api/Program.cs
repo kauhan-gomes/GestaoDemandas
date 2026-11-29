@@ -3,6 +3,9 @@ using System.Text.Json.Serialization;
 using GestaoDemandas.Api.Erros;
 using GestaoDemandas.Api.Seguranca;
 using GestaoDemandas.Application.Filiais;
+using GestaoDemandas.Application.Modelos;
+using GestaoDemandas.Application.Recorrencia;
+using GestaoDemandas.Api.Recorrencia;
 using GestaoDemandas.Application.Tickets;
 using GestaoDemandas.Infrastructure;
 using GestaoDemandas.Infrastructure.Identidade;
@@ -26,6 +29,10 @@ builder.Services.AdicionarInfraestrutura();
 builder.Services.AddScoped<ServicoFiliais>();
 builder.Services.AddScoped<ServicoTickets>();
 builder.Services.AddScoped<ServicoListagemTickets>();
+builder.Services.AddScoped<ServicoModelos>();
+builder.Services.AddScoped<ServicoGeracaoRecorrente>();
+builder.Services.AddSingleton(builder.Configuration.GetSection(OpcoesRecorrencia.Secao).Get<OpcoesRecorrencia>() ?? new OpcoesRecorrencia());
+builder.Services.AddHostedService<GeradorRecorrenciasHostedService>();
 
 var app = builder.Build();
 

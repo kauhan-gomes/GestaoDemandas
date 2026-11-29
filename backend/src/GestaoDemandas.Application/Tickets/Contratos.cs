@@ -15,6 +15,9 @@ public interface IRepositorioTickets
 
     /// <summary>Exige que o ticket ainda esteja na versão informada pelo cliente; senão o salvamento gera conflito.</summary>
     void ExigirVersao(Ticket ticket, uint versao);
+
+    /// <summary>Quais das chaves de período informadas já têm ticket gerado para o modelo.</summary>
+    Task<IReadOnlySet<string>> ChavesGeradasAsync(Guid modeloId, IReadOnlyCollection<string> chaves, CancellationToken ct);
 }
 
 public sealed record ResponsavelInfo(Guid Id, string Nome, Papel Papel, bool Ativo, Guid? FilialId, bool FilialAtiva);
