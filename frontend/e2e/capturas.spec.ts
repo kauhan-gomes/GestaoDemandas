@@ -140,4 +140,12 @@ test('capturas das telas de acesso e tickets', async ({ page, request }) => {
   await page.getByRole('link', { name: 'Modelos', exact: true }).click();
   await expect(page.getByTestId('lista-modelos')).toBeVisible();
   await page.screenshot({ path: join(destino!, 'modelos.png'), fullPage: true });
+
+  await page.getByRole('link', { name: 'Kanban', exact: true }).click();
+  await expect(page.getByTestId(`kanban-card-${t2.codigo}`)).toBeVisible();
+  await page.screenshot({ path: join(destino!, 'kanban.png'), fullPage: true });
+
+  await page.getByRole('link', { name: 'Calendário', exact: true }).click();
+  await expect(page.getByTestId(`calendario-evento-${t2.codigo}`)).toBeVisible();
+  await page.screenshot({ path: join(destino!, 'calendario.png'), fullPage: true });
 });

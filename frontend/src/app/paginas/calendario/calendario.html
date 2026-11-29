@@ -1,0 +1,160 @@
+<div class="cabecalho">
+  <div>
+    <h1 class="titulo">Calendário</h1>
+    <p class="subtitulo" data-testid="calendario-periodo">{{ tituloPeriodo() }}</p>
+  </div>
+
+  <div class="controles-topo">
+    <div class="segmentado" role="group" aria-label="Modo de exibição">
+      <button
+        type="button"
+        [class.ativo]="modo() === 'mes'"
+        (click)="mudarModo('mes')"
+        data-testid="calendario-modo-mes"
+      >
+        Mês
+      </button>
+      <button
+        type="button"
+        [class.ativo]="modo() === 'semana'"
+        (click)="mudarModo('semana')"
+        data-testid="calendario-modo-semana"
+      >
+        Semana
+      </button>
+    </div>
+
+    <div class="navegacao-data">
+      <button mat-icon-button type="button" (click)="navegar(-1)" aria-label="Período anterior" data-testid="calendario-anterior">
+        <mat-icon>chevron_left</mat-icon>
+      </button>
+      <button mat-stroked-button type="button" (click)="irParaHoje()" data-testid="calendario-hoje">Hoje</button>
+      <button mat-icon-button type="button" (click)="navegar(1)" aria-label="Próximo período" data-testid="calendario-proximo">
+        <mat-icon>chevron_right</mat-icon>
+      </button>
+    </div>
+  </div>
+</div>
+
+<mat-card appearance="outlined" class="card-filtros">
+  <mat-card-content>
+    <div class="filtros">
+      @if (ehGestora()) {
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>Filial</mat-label>
+          <mat-select [value]="filtroFilial()" (valueChange)="mudarFilial($event)" data-testid="calendario-filtro-filial">
+            <mat-option [value]="null">Todas as filiais</mat-option>
+            @for (f of filiais(); track f.id) {
+              <mat-option [value]="f.id">{{ f.nome }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>Responsável</mat-label>
+          <mat-select
+            [value]="filtroResponsavel()"
+            (valueChange)="mudarResponsavel($event)"
+            data-testid="calendario-filtro-responsavel"
+          >
+            <mat-option [value]="null">Todos os responsáveis</mat-option>
+            @for (u of funcionarios(); track u.id) {
+              <mat-option [value]="u.id">{{ u.nome }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+      }
+
+      <mat-checkbox
+        [checked]="incluirConcluidos()"
+        (change)="mudarIncluirConcluidos($event.checked)"
+        data-testid="calendario-incluir-concluidos"
+      >
+        Incluir concluídos
+      </mat-checkbox>
+    </div>
+  </mat-card-content>
+</mat-card>
+
+@if (carregando()) {
+  <mat-progress-bar mode="indeterminate" class="progresso" />
+}
+
+<div class="layout-calendario">
+  <mat-card appearance="outlined" class="card-grade">
+    <div class="cabecalho-semana">
+      @for (dia of cabecalhoSemana; track dia) {
+        <div>{{ dia }}</div>
+      }
+    </div>
+
+    <div class="grade-dias" [class.modo-semana]="modo() === 'semana'" data-testid="grade-calendario">
+      @for (celula of celulas(); track celula.chave) {
+        @let eventos = ticketsDoDia(celula.chave);
+        <div
+          class="celula-dia"
+          [class.fora-mes]="!celula.doMesAtual"
+          [class.hoje]="celula.ehHoje"
+          [attr.data-testid]="'calendario-dia-' + celula.chave"
+        >
+          <div class="topo-dia">
+            <span class="numero-dia">{{ celula.dia }}</span>
+          </div>
+
+          <div class="eventos-dia">
+            @for (t of eventos; track t.id) {
+              <a
+                class="evento-pill"
+                [routerLink]="['/tickets', t.id]"
+                [class.pill-atrasado]="t.atrasado"
+                [class.pill-impedimento]="!t.atrasado && t.status === 'EmImpedimento'"
+                [class.pill-concluido]="t.status === 'Concluido'"
+                [class.pill-andamento]="!t.atrasado && t.status === 'EmAndamento'"
+                [attr.data-testid]="'calendario-evento-' + t.codigo"
+                [title]="t.codigo + ' · ' + t.titulo"
+              >
+                <span class="evento-hora">{{ t.prazo | date: 'HH:mm' }}</span>
+                <span class="evento-titulo">{{ t.titulo }}</span>
+              </a>
+            }
+          </div>
+        </div>
+      }
+    </div>
+  </mat-card>
+
+  <aside class="painel-lateral" data-testid="painel-sem-prazo">
+    <mat-card appearance="outlined">
+      <mat-card-header>
+        <mat-card-title>Sem prazo definido ({{ ticketsSemPrazo().length }})</mat-card-title>
+      </mat-card-header>
+      <mat-card-content>
+        @if (ticketsSemPrazo().length === 0) {
+          <p class="vazio-lateral">Nenhum ticket pendente sem prazo.</p>
+        } @else {
+          <ul class="lista-sem-prazo">
+            @for (t of ticketsSemPrazo(); track t.id) {
+              <li>
+                <a class="item-sem-prazo" [routerLink]="['/tickets', t.id]" [attr.data-testid]="'sem-prazo-' + t.codigo">
+                  <div class="item-topo">
+                    <span class="codigo-ticket">{{ t.codigo }}</span>
+                    <span class="etiqueta" [class]="'etiqueta prioridade-' + t.prioridade">
+                      {{ rotuloPrioridade[t.prioridade] }}
+                    </span>
+                  </div>
+                  <div class="item-titulo">{{ t.titulo }}</div>
+                  <div class="item-meta">
+                    <span>{{ rotuloStatus[t.status] }}</span>
+                    @if (ehGestora()) {
+                      <span>· {{ t.responsavelNome }}</span>
+                    }
+                  </div>
+                </a>
+              </li>
+            }
+          </ul>
+        }
+      </mat-card-content>
+    </mat-card>
+  </aside>
+</div>

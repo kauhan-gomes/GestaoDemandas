@@ -1,0 +1,240 @@
+@use '../../tickets/badges';
+
+.cabecalho {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.titulo {
+  font-size: 1.75rem;
+  font-weight: 650;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+  margin: 0;
+}
+
+.subtitulo {
+  margin: 6px 0 0;
+  font-size: 0.9rem;
+  color: var(--texto-secundario);
+}
+
+.card-filtros {
+  margin-bottom: 16px;
+}
+
+.filtros {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+
+  mat-form-field {
+    min-width: 190px;
+    flex: 1 1 190px;
+    max-width: 260px;
+  }
+}
+
+.check-atrasados {
+  margin-left: 4px;
+}
+
+.aviso-limite {
+  margin: 10px 0 0;
+  font-size: 0.82rem;
+  color: var(--texto-secundario);
+}
+
+.progresso {
+  margin-bottom: 12px;
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.quadro {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(210px, 1fr));
+  gap: 12px;
+  overflow-x: auto;
+  padding-bottom: 8px;
+  align-items: start;
+}
+
+.coluna {
+  display: flex;
+  flex-direction: column;
+  border-radius: 16px;
+  background: rgba(15, 23, 42, 0.035);
+  border: 1px solid var(--borda-sutil);
+  padding: 10px;
+  min-height: 420px;
+}
+
+.topo-coluna {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 4px 12px;
+
+  h2 {
+    margin: 0;
+    font-size: 0.9rem;
+    font-weight: 650;
+    letter-spacing: -0.01em;
+    flex: 1;
+  }
+}
+
+.ponto {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+
+.ponto-Aberto {
+  background: #64748b;
+}
+
+.ponto-EmAndamento {
+  background: var(--acento);
+}
+
+.ponto-EmImpedimento {
+  background: #d97706;
+}
+
+.ponto-Concluido {
+  background: #1f7a38;
+}
+
+.contador {
+  font-size: 0.76rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--superficie-cartao);
+  color: var(--texto-secundario);
+  border: 1px solid var(--borda-sutil);
+}
+
+.lista-coluna {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex: 1;
+  min-height: 360px;
+  border-radius: 12px;
+  transition: background-color 150ms ease;
+
+  &.cdk-drop-list-receiving {
+    background: rgba(0, 113, 227, 0.06);
+  }
+}
+
+.vazio-coluna {
+  padding: 24px 12px;
+  text-align: center;
+  font-size: 0.83rem;
+  color: var(--texto-secundario);
+  border: 1px dashed var(--borda-forte);
+  border-radius: 12px;
+}
+
+.cartao-kanban {
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--superficie-cartao);
+  border: 1px solid var(--borda-sutil);
+  box-shadow: var(--sombra-cartao);
+  transition:
+    transform 160ms var(--ease-out),
+    box-shadow 160ms var(--ease-out),
+    border-color 160ms ease;
+
+  &.arrastavel {
+    cursor: grab;
+
+    &:active {
+      cursor: grabbing;
+    }
+  }
+
+  &.cartao-atrasado {
+    border-left: 3.5px solid #d70015;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .cartao-kanban.arrastavel:hover {
+    box-shadow: var(--sombra-cartao-hover);
+    border-color: var(--borda-forte);
+    transform: translateY(-1px);
+  }
+}
+
+.cdk-drag-preview {
+  border-radius: 14px;
+  box-shadow: 0 20px 44px -14px rgba(15, 23, 42, 0.28);
+  transform: scale(1.02);
+}
+
+.cdk-drag-animating {
+  transition: transform 200ms var(--ease-out);
+}
+
+.placeholder {
+  min-height: 92px;
+  border-radius: 14px;
+  border: 1.5px dashed rgba(0, 113, 227, 0.45);
+  background: rgba(0, 113, 227, 0.06);
+}
+
+.cartao-topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.cartao-titulo {
+  display: block;
+  font-size: 0.92rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.35;
+  color: var(--texto-primario);
+  text-decoration: none;
+  margin-bottom: 10px;
+
+  &:hover {
+    color: var(--acento);
+  }
+}
+
+.cartao-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  font-size: 0.78rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--texto-secundario);
+
+  span {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  mat-icon {
+    font-size: 14px;
+    width: 14px;
+    height: 14px;
+  }
+}

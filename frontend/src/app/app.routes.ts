@@ -40,6 +40,16 @@ export const routes: Routes = [
         loadComponent: () => import('./paginas/ticket-detalhe/ticket-detalhe').then((m) => m.TicketDetalhe),
       },
       {
+        path: 'kanban',
+        title: 'Kanban · Gestão de Demandas',
+        loadComponent: () => import('./paginas/kanban/kanban').then((m) => m.Kanban),
+      },
+      {
+        path: 'calendario',
+        title: 'Calendário · Gestão de Demandas',
+        loadComponent: () => import('./paginas/calendario/calendario').then((m) => m.Calendario),
+      },
+      {
         path: 'modelos',
         title: 'Modelos recorrentes · Gestão de Demandas',
         canActivate: [gestoraGuard],

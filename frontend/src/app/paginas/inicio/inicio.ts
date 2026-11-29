@@ -44,6 +44,24 @@ import { rotuloDoPapel } from '../../core/navegacao';
           <mat-icon class="seta" aria-hidden="true">chevron_right</mat-icon>
         </a>
 
+        <a class="atalho" routerLink="/kanban">
+          <span class="icone icone-azul"><mat-icon aria-hidden="true">view_kanban</mat-icon></span>
+          <div>
+            <h2>Kanban</h2>
+            <p>Visualize o andamento por coluna e mova cartões entre os status.</p>
+          </div>
+          <mat-icon class="seta" aria-hidden="true">chevron_right</mat-icon>
+        </a>
+
+        <a class="atalho" routerLink="/calendario">
+          <span class="icone icone-verde"><mat-icon aria-hidden="true">calendar_month</mat-icon></span>
+          <div>
+            <h2>Calendário</h2>
+            <p>Acompanhe prazos por mês ou semana e consulte demandas sem prazo.</p>
+          </div>
+          <mat-icon class="seta" aria-hidden="true">chevron_right</mat-icon>
+        </a>
+
         @if (u.papel === 'Gestora') {
           <a class="atalho" routerLink="/modelos">
             <span class="icone icone-azul"><mat-icon aria-hidden="true">event_repeat</mat-icon></span>
