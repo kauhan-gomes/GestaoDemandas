@@ -1,9 +1,26 @@
-// Include theming for Angular Material with `mat.theme()`.
-// This Sass mixin will define CSS variables that are used for styling Angular Material
-// components according to the Material 3 design spec.
-// Learn more about theming and how to use it for your application's
-// custom components at https://material.angular.dev/guide/theming
 @use '@angular/material' as mat;
+
+:root {
+  --font-sistema: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display', 'Segoe UI', Roboto, system-ui, sans-serif;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+
+  --superficie-canvas: #f5f5f7;
+  --superficie-cartao: #ffffff;
+  --superficie-suave: #f9f9fb;
+  --superficie-vidro: rgba(245, 245, 247, 0.76);
+  --superficie-sidebar: rgba(255, 255, 255, 0.84);
+  --borda-sutil: rgba(15, 23, 42, 0.08);
+  --borda-forte: rgba(15, 23, 42, 0.14);
+  --sombra-cartao: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px -14px rgba(15, 23, 42, 0.12);
+  --sombra-cartao-hover: 0 2px 6px rgba(15, 23, 42, 0.06), 0 14px 32px -14px rgba(15, 23, 42, 0.16);
+  --sombra-modal: 0 24px 64px -16px rgba(15, 23, 42, 0.24), 0 2px 8px rgba(15, 23, 42, 0.08);
+  --texto-primario: #1d1d1f;
+  --texto-secundario: #6e6e73;
+  --acento: #0071e3;
+  --acento-suave: rgba(0, 113, 227, 0.1);
+}
 
 html {
   height: 100%;
@@ -13,27 +30,135 @@ html {
         primary: mat.$azure-palette,
         tertiary: mat.$blue-palette,
       ),
-      typography: Roboto,
+      typography: (
+        plain-family: var(--font-sistema),
+        brand-family: var(--font-sistema),
+      ),
       density: 0,
     )
   );
+  --mat-sys-primary: #0071e3;
+  --mat-sys-on-primary: #ffffff;
+  --mat-sys-surface: #f5f5f7;
+  --mat-sys-surface-container-low: #f9f9fb;
+  --mat-sys-surface-container-high: #eceef2;
+  --mat-sys-on-surface: #1d1d1f;
+  --mat-sys-on-surface-variant: #6e6e73;
+  --mat-sys-outline-variant: rgba(15, 23, 42, 0.1);
+  --mat-sys-error: #d70015;
 }
 
 body {
-  // Default the application to a light color theme. This can be changed to
-  // `dark` to enable the dark color theme, or to `light dark` to defer to the
-  // user's system settings.
   color-scheme: light;
-
-  // Set a default background, font and text colors for the application using
-  // Angular Material's system-level CSS variables. Learn more about these
-  // variables at https://material.angular.dev/guide/system-variables
-  background-color: var(--mat-sys-surface);
-  color: var(--mat-sys-on-surface);
-  font: var(--mat-sys-body-medium);
-
-  // Reset the user agent margin.
+  background-color: var(--superficie-canvas);
+  color: var(--texto-primario);
+  font-family: var(--font-sistema);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  font-optical-sizing: auto;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
   margin: 0;
   height: 100%;
 }
-/* You can add global styles to this file, and also import other style files */
+
+/* Cartões elevados com borda capilar e profundidade suave. */
+.mat-mdc-card.mdc-card--outlined {
+  background-color: var(--superficie-cartao);
+  border-color: var(--borda-sutil);
+  border-radius: 16px;
+  box-shadow: var(--sombra-cartao);
+}
+
+/* Botões com resposta imediata ao toque/clique (Apple §1 / Emil). */
+.mat-mdc-button-base {
+  border-radius: 10px !important;
+  font-weight: 500;
+  letter-spacing: -0.005em;
+  transition:
+    transform 150ms var(--ease-out),
+    background-color 150ms ease,
+    box-shadow 150ms ease,
+    border-color 150ms ease;
+
+  &:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+}
+
+.mat-mdc-unelevated-button.mat-primary,
+.mat-mdc-unelevated-button:not(.mat-warn):not(.mat-accent) {
+  --mdc-filled-button-container-color: var(--acento);
+  --mdc-filled-button-label-text-color: #ffffff;
+  box-shadow: 0 1px 2px rgba(0, 113, 227, 0.25);
+}
+
+/* Diálogos e popovers com cantos suaves e entrada a partir de scale(0.96). */
+.mat-mdc-dialog-surface {
+  border-radius: 20px !important;
+  box-shadow: var(--sombra-modal) !important;
+  border: 1px solid var(--borda-sutil);
+  transition:
+    transform 220ms var(--ease-out),
+    opacity 180ms ease;
+
+  @starting-style {
+    opacity: 0;
+    transform: scale(0.96) translateY(6px);
+  }
+}
+
+.cdk-overlay-dark-backdrop {
+  background: rgba(15, 23, 42, 0.28);
+  backdrop-filter: blur(4px);
+}
+
+.mat-mdc-select-panel {
+  border-radius: 14px !important;
+  border: 1px solid var(--borda-sutil);
+  box-shadow: 0 14px 36px -12px rgba(15, 23, 42, 0.18) !important;
+}
+
+.mat-mdc-snack-bar-container .mdc-snackbar__surface {
+  border-radius: 14px !important;
+  background-color: rgba(29, 29, 31, 0.92) !important;
+  backdrop-filter: blur(16px);
+  box-shadow: 0 12px 30px -10px rgba(0, 0, 0, 0.35) !important;
+}
+
+/* Campos com cantos refinados. */
+.mdc-text-field--outlined {
+  --mdc-outlined-text-field-container-shape: 12px;
+  --mdc-outlined-text-field-outline-color: rgba(15, 23, 42, 0.14);
+  --mdc-outlined-text-field-hover-outline-color: rgba(15, 23, 42, 0.28);
+}
+
+/* Acessibilidade: transparência reduzida, alto contraste e movimento reduzido. */
+@media (prefers-reduced-transparency: reduce) {
+  :root {
+    --superficie-vidro: #ffffff;
+    --superficie-sidebar: #ffffff;
+  }
+
+  .cdk-overlay-dark-backdrop,
+  .mat-mdc-snack-bar-container .mdc-snackbar__surface {
+    backdrop-filter: none;
+  }
+}
+
+@media (prefers-contrast: more) {
+  :root {
+    --borda-sutil: rgba(15, 23, 42, 0.32);
+    --borda-forte: rgba(15, 23, 42, 0.5);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

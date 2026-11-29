@@ -1,0 +1,243 @@
+@use '../../tickets/badges';
+
+.navegacao-volta {
+  margin: -8px 0 10px -8px;
+}
+
+.progresso {
+  margin-bottom: 14px;
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.estado-vazio mat-card-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 52px 20px;
+  text-align: center;
+
+  mat-icon {
+    font-size: 44px;
+    width: 44px;
+    height: 44px;
+    color: var(--texto-secundario);
+  }
+
+  h1 {
+    font-size: 1.3rem;
+    font-weight: 650;
+    letter-spacing: -0.02em;
+    margin: 0;
+  }
+
+  p {
+    margin: 0;
+    color: var(--texto-secundario);
+  }
+}
+
+.cabecalho {
+  margin-bottom: 24px;
+}
+
+.etiquetas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.etiqueta-neutra {
+  background: rgba(15, 23, 42, 0.06);
+  color: var(--texto-secundario);
+  box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.08);
+}
+
+.titulo {
+  font-size: 1.75rem;
+  font-weight: 650;
+  letter-spacing: -0.025em;
+  line-height: 1.2;
+  margin: 0 0 16px;
+  color: var(--texto-primario);
+}
+
+.barra-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.botao-perigo {
+  color: var(--mat-sys-error);
+  border-color: rgba(215, 0, 21, 0.35);
+}
+
+.grade {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 310px;
+  gap: 16px;
+  align-items: start;
+
+  @media (max-width: 900px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.coluna-principal {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+mat-card-header {
+  margin-bottom: 12px;
+
+  ::ng-deep .mat-mdc-card-title {
+    font-size: 1rem;
+    font-weight: 650;
+    letter-spacing: -0.015em;
+  }
+}
+
+.descricao {
+  margin: 0;
+  white-space: pre-wrap;
+  line-height: 1.65;
+  color: var(--texto-primario);
+}
+
+.texto-suave {
+  margin: 0;
+  color: var(--texto-secundario);
+  font-size: 0.83rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.lista-impedimentos {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+
+  li {
+    padding: 12px 14px;
+    border-radius: 12px;
+    background: rgba(217, 119, 6, 0.06);
+    border: 1px solid rgba(217, 119, 6, 0.16);
+    border-left: 3.5px solid #d97706;
+  }
+}
+
+.impedimento-topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.linha-tempo {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0 0 0 22px;
+  border-left: 2px solid var(--borda-sutil);
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.evento {
+  position: relative;
+
+  &::before {
+    content: '';
+    position: absolute;
+    left: -28px;
+    top: 5px;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--acento);
+    box-shadow: 0 0 0 3px rgba(0, 113, 227, 0.16);
+  }
+}
+
+.evento-topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+
+  strong {
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+}
+
+.evento-autor {
+  font-size: 0.82rem;
+  color: var(--texto-secundario);
+  margin-top: 2px;
+}
+
+.evento-motivo {
+  margin: 8px 0 0;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--superficie-suave);
+  border: 1px solid var(--borda-sutil);
+  font-size: 0.88rem;
+}
+
+.evento-mudancas {
+  margin: 6px 0 0;
+  padding-left: 18px;
+  font-size: 0.82rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--texto-secundario);
+}
+
+.metadados {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+
+  dt {
+    font-size: 0.74rem;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    color: var(--texto-secundario);
+    margin-top: 10px;
+
+    &:first-child {
+      margin-top: 0;
+    }
+  }
+
+  dd {
+    margin: 0;
+    font-size: 0.92rem;
+    font-variant-numeric: tabular-nums;
+    color: var(--texto-primario);
+  }
+}
+
+.divisor {
+  margin: 14px 0 4px;
+  border-top-color: var(--borda-sutil);
+}
+
+.prazo-atrasado {
+  color: #d70015;
+  font-weight: 600;
+}

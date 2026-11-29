@@ -1,0 +1,225 @@
+import { DatePipe } from '@angular/common';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { FormControl, ReactiveFormsModule } from '@angular/forms';
+import { MatButtonModule } from '@angular/material/button';
+import { MatCardModule } from '@angular/material/card';
+import { MatCheckboxModule } from '@angular/material/checkbox';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatIconModule } from '@angular/material/icon';
+import { MatInputModule } from '@angular/material/input';
+import { MatPaginatorIntl, MatPaginatorModule, PageEvent } from '@angular/material/paginator';
+import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { MatSelectModule } from '@angular/material/select';
+import { MatTableModule } from '@angular/material/table';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { debounceTime, distinctUntilChanged } from 'rxjs';
+import { AuthService } from '../../core/auth.service';
+import { Usuario } from '../../core/modelos';
+import { PaginadorPtBr } from '../../core/paginador-pt';
+import {
+  Pagina,
+  PERIODICIDADES,
+  Periodicidade,
+  PRIORIDADES,
+  Prioridade,
+  ROTULO_PERIODICIDADE,
+  ROTULO_PRIORIDADE,
+  ROTULO_STATUS,
+  STATUS,
+  StatusTicket,
+  TicketResumo,
+} from '../../tickets/tickets.modelos';
+import { FILTRO_VAZIO, filtroDaUrl, FiltroLista, filtroParaUrl } from '../../tickets/tickets.regras';
+import { FilialResumo, TicketsService } from '../../tickets/tickets.service';
+
+const PAGINA_VAZIA: Pagina<TicketResumo> = { itens: [], pagina: 1, tamanhoPagina: 20, total: 0, totalPaginas: 0 };
+
+/** Lista de tickets com filtros refletidos na URL e paginação no servidor. */
+@Component({
+  selector: 'app-tickets-lista',
+  imports: [
+    DatePipe,
+    ReactiveFormsModule,
+    RouterLink,
+    MatButtonModule,
+    MatCardModule,
+    MatCheckboxModule,
+    MatFormFieldModule,
+    MatIconModule,
+    MatInputModule,
+    MatPaginatorModule,
+    MatProgressBarModule,
+    MatSelectModule,
+    MatTableModule,
+  ],
+  templateUrl: './tickets-lista.html',
+  styleUrl: './tickets-lista.scss',
+  providers: [{ provide: MatPaginatorIntl, useClass: PaginadorPtBr }],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class TicketsLista implements OnInit {
+  private readonly tickets = inject(TicketsService);
+  private readonly auth = inject(AuthService);
+  private readonly rota = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
+
+  readonly ehGestora = this.auth.ehGestora;
+  readonly statusOpcoes = STATUS;
+  readonly prioridadeOpcoes = PRIORIDADES;
+  readonly periodicidadeOpcoes = PERIODICIDADES;
+  readonly rotuloStatus = ROTULO_STATUS;
+  readonly rotuloPrioridade = ROTULO_PRIORIDADE;
+  readonly rotuloPeriodicidade = ROTULO_PERIODICIDADE;
+
+  readonly buscaCtrl = new FormControl('', { nonNullable: true });
+
+  readonly filtro = signal<FiltroLista>(FILTRO_VAZIO);
+  readonly pagina = signal<Pagina<TicketResumo>>(PAGINA_VAZIA);
+  readonly filiais = signal<FilialResumo[]>([]);
+  readonly funcionarios = signal<Usuario[]>([]);
+  readonly carregando = signal(false);
+
+  readonly colunas = computed(() =>
+    this.ehGestora()
+      ? ['codigo', 'titulo', 'status', 'prioridade', 'periodicidade', 'filial', 'responsavel', 'prazo']
+      : ['codigo', 'titulo', 'status', 'prioridade', 'periodicidade', 'prazo'],
+  );
+
+  readonly temFiltrosAtivos = computed(() => {
+    const f = this.filtro();
+    return Boolean(
+      f.busca ||
+        f.status.length ||
+        f.prioridade.length ||
+        f.periodicidade.length ||
+        f.filialId ||
+        f.responsavelId ||
+        f.de ||
+        f.ate ||
+        f.atrasados,
+    );
+  });
+
+  private chamada = 0;
+
+  ngOnInit(): void {
+    if (this.ehGestora()) {
+      void this.carregarOpcoes();
+    }
+
+    this.rota.queryParams.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
+      const lido = filtroDaUrl(params);
+      this.filtro.set(lido);
+      if (this.buscaCtrl.value !== lido.busca) {
+        this.buscaCtrl.setValue(lido.busca, { emitEvent: false });
+      }
+      void this.carregar(lido);
+    });
+
+    this.buscaCtrl.valueChanges
+      .pipe(debounceTime(300), distinctUntilChanged(), takeUntilDestroyed(this.destroyRef))
+      .subscribe((busca) => {
+        if (busca.trim() !== this.filtro().busca.trim()) {
+          this.atualizarFiltro({ busca: busca.trim() });
+        }
+      });
+  }
+
+  aplicarBuscaAgora(): void {
+    this.atualizarFiltro({ busca: this.buscaCtrl.value.trim() });
+  }
+
+  atualizarStatus(status: StatusTicket[]): void {
+    this.atualizarFiltro({ status });
+  }
+
+  atualizarPrioridade(prioridade: Prioridade[]): void {
+    this.atualizarFiltro({ prioridade });
+  }
+
+  atualizarPeriodicidade(periodicidade: Periodicidade[]): void {
+    this.atualizarFiltro({ periodicidade });
+  }
+
+  atualizarFilial(filialId: string | null): void {
+    this.atualizarFiltro({ filialId });
+  }
+
+  atualizarResponsavel(responsavelId: string | null): void {
+    this.atualizarFiltro({ responsavelId });
+  }
+
+  atualizarDe(de: string): void {
+    this.atualizarFiltro({ de: de || null });
+  }
+
+  atualizarAte(ate: string): void {
+    this.atualizarFiltro({ ate: ate || null });
+  }
+
+  atualizarAtrasados(atrasados: boolean): void {
+    this.atualizarFiltro({ atrasados });
+  }
+
+  limparFiltros(): void {
+    this.buscaCtrl.setValue('', { emitEvent: false });
+    void this.router.navigate([], { relativeTo: this.rota, queryParams: {} });
+  }
+
+  mudarPagina(evento: PageEvent): void {
+    const novo: FiltroLista = {
+      ...this.filtro(),
+      pagina: evento.pageIndex + 1,
+      tamanhoPagina: evento.pageSize,
+    };
+    void this.router.navigate([], { relativeTo: this.rota, queryParams: filtroParaUrl(novo) });
+  }
+
+  abrir(ticket: TicketResumo): void {
+    void this.router.navigate(['/tickets', ticket.id]);
+  }
+
+  rotuloDeStatus(status: StatusTicket): string {
+    return ROTULO_STATUS[status];
+  }
+
+  rotuloDePrioridade(prioridade: Prioridade): string {
+    return ROTULO_PRIORIDADE[prioridade];
+  }
+
+  rotuloDePeriodicidade(periodicidade: Periodicidade): string {
+    return ROTULO_PERIODICIDADE[periodicidade];
+  }
+
+  private atualizarFiltro(parcial: Partial<FiltroLista>): void {
+    const novo: FiltroLista = { ...this.filtro(), ...parcial, pagina: 1 };
+    void this.router.navigate([], { relativeTo: this.rota, queryParams: filtroParaUrl(novo) });
+  }
+
+  private async carregar(filtro: FiltroLista): Promise<void> {
+    const id = ++this.chamada;
+    this.carregando.set(true);
+    try {
+      const resultado = await this.tickets.listar(filtro);
+      if (id === this.chamada) {
+        this.pagina.set(resultado);
+      }
+    } finally {
+      if (id === this.chamada) {
+        this.carregando.set(false);
+      }
+    }
+  }
+
+  private async carregarOpcoes(): Promise<void> {
+    try {
+      const [filiais, usuarios] = await Promise.all([this.tickets.listarFiliais(), this.tickets.listarUsuarios()]);
+      this.filiais.set(filiais);
+      this.funcionarios.set(usuarios.filter((u) => u.papel === 'Funcionario'));
+    } catch {
+      // Filtros continuam utilizáveis mesmo se as opções auxiliares falharem.
+    }
+  }
+}

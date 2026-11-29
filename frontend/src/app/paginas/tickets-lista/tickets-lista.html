@@ -1,0 +1,241 @@
+<div class="cabecalho">
+  <div>
+    <h1 class="titulo">Tickets</h1>
+    <p class="subtitulo" data-testid="total-tickets">
+      {{ pagina().total }} {{ pagina().total === 1 ? 'ticket encontrado' : 'tickets encontrados' }}
+    </p>
+  </div>
+</div>
+
+<mat-card appearance="outlined" class="card-filtros">
+  <mat-card-content>
+    <div class="grade-filtros">
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="campo-busca">
+        <mat-label>Buscar por código ou título</mat-label>
+        <input
+          matInput
+          [formControl]="buscaCtrl"
+          (keydown.enter)="aplicarBuscaAgora()"
+          placeholder="Ex.: TK-0001 ou fechamento"
+          data-testid="filtro-busca"
+        />
+        <mat-icon matSuffix aria-hidden="true">search</mat-icon>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>Status</mat-label>
+        <mat-select
+          multiple
+          [value]="filtro().status"
+          (valueChange)="atualizarStatus($event)"
+          data-testid="filtro-status"
+        >
+          @for (s of statusOpcoes; track s) {
+            <mat-option [value]="s">{{ rotuloStatus[s] }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>Prioridade</mat-label>
+        <mat-select
+          multiple
+          [value]="filtro().prioridade"
+          (valueChange)="atualizarPrioridade($event)"
+          data-testid="filtro-prioridade"
+        >
+          @for (p of prioridadeOpcoes; track p) {
+            <mat-option [value]="p">{{ rotuloPrioridade[p] }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>Periodicidade</mat-label>
+        <mat-select
+          multiple
+          [value]="filtro().periodicidade"
+          (valueChange)="atualizarPeriodicidade($event)"
+          data-testid="filtro-periodicidade"
+        >
+          @for (p of periodicidadeOpcoes; track p) {
+            <mat-option [value]="p">{{ rotuloPeriodicidade[p] }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+
+      @if (ehGestora()) {
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>Filial</mat-label>
+          <mat-select
+            [value]="filtro().filialId"
+            (valueChange)="atualizarFilial($event)"
+            data-testid="filtro-filial"
+          >
+            <mat-option [value]="null">Todas as filiais</mat-option>
+            @for (f of filiais(); track f.id) {
+              <mat-option [value]="f.id">{{ f.nome }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>Responsável</mat-label>
+          <mat-select
+            [value]="filtro().responsavelId"
+            (valueChange)="atualizarResponsavel($event)"
+            data-testid="filtro-responsavel"
+          >
+            <mat-option [value]="null">Todos os responsáveis</mat-option>
+            @for (u of funcionarios(); track u.id) {
+              <mat-option [value]="u.id">{{ u.nome }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+      }
+
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>Prazo de</mat-label>
+        <input
+          #campoDe
+          matInput
+          type="date"
+          [value]="filtro().de ?? ''"
+          (change)="atualizarDe(campoDe.value)"
+          data-testid="filtro-de"
+        />
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>Prazo até</mat-label>
+        <input
+          #campoAte
+          matInput
+          type="date"
+          [value]="filtro().ate ?? ''"
+          (change)="atualizarAte(campoAte.value)"
+          data-testid="filtro-ate"
+        />
+      </mat-form-field>
+    </div>
+
+    <div class="barra-filtros-extra">
+      <mat-checkbox
+        [checked]="filtro().atrasados"
+        (change)="atualizarAtrasados($event.checked)"
+        data-testid="filtro-atrasados"
+      >
+        Somente atrasados
+      </mat-checkbox>
+
+      @if (temFiltrosAtivos()) {
+        <button mat-button type="button" (click)="limparFiltros()" data-testid="botao-limpar-filtros">
+          <mat-icon aria-hidden="true">filter_alt_off</mat-icon>
+          Limpar filtros
+        </button>
+      }
+    </div>
+  </mat-card-content>
+</mat-card>
+
+@if (carregando()) {
+  <mat-progress-bar mode="indeterminate" class="progresso" />
+}
+
+<mat-card appearance="outlined" class="card-tabela">
+  @if (!carregando() && pagina().itens.length === 0) {
+    <div class="vazio" data-testid="lista-vazia">
+      <mat-icon aria-hidden="true">search_off</mat-icon>
+      <p>Nenhum ticket encontrado para os filtros informados.</p>
+    </div>
+  } @else {
+    <div class="tabela-scroll">
+      <table mat-table [dataSource]="pagina().itens" data-testid="tabela-tickets">
+        <ng-container matColumnDef="codigo">
+          <th mat-header-cell *matHeaderCellDef>Código</th>
+          <td mat-cell *matCellDef="let t">
+            <a class="link-codigo codigo-ticket" [routerLink]="['/tickets', t.id]" (click)="$event.stopPropagation()">
+              {{ t.codigo }}
+            </a>
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="titulo">
+          <th mat-header-cell *matHeaderCellDef>Título</th>
+          <td mat-cell *matCellDef="let t">
+            <a class="link-titulo" [routerLink]="['/tickets', t.id]" (click)="$event.stopPropagation()">
+              {{ t.titulo }}
+            </a>
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="status">
+          <th mat-header-cell *matHeaderCellDef>Status</th>
+          <td mat-cell *matCellDef="let t">
+            <div class="celula-etiquetas">
+              <span class="etiqueta" [class]="'etiqueta status-' + t.status">
+                {{ rotuloDeStatus(t.status) }}
+              </span>
+              @if (t.atrasado) {
+                <span class="etiqueta etiqueta-atrasado">Atrasado</span>
+              }
+            </div>
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="prioridade">
+          <th mat-header-cell *matHeaderCellDef>Prioridade</th>
+          <td mat-cell *matCellDef="let t">
+            <span class="etiqueta" [class]="'etiqueta prioridade-' + t.prioridade">
+              {{ rotuloDePrioridade(t.prioridade) }}
+            </span>
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="periodicidade">
+          <th mat-header-cell *matHeaderCellDef>Periodicidade</th>
+          <td mat-cell *matCellDef="let t">{{ rotuloDePeriodicidade(t.periodicidade) }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="filial">
+          <th mat-header-cell *matHeaderCellDef>Filial</th>
+          <td mat-cell *matCellDef="let t">{{ t.filialNome }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="responsavel">
+          <th mat-header-cell *matHeaderCellDef>Responsável</th>
+          <td mat-cell *matCellDef="let t">{{ t.responsavelNome }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="prazo">
+          <th mat-header-cell *matHeaderCellDef>Prazo</th>
+          <td mat-cell *matCellDef="let t" [class.prazo-atrasado]="t.atrasado">
+            @if (t.prazo) {
+              {{ t.prazo | date: 'dd/MM/yyyy HH:mm' }}
+            } @else {
+              Indefinido
+            }
+          </td>
+        </ng-container>
+
+        <tr mat-header-row *matHeaderRowDef="colunas()"></tr>
+        <tr
+          mat-row
+          *matRowDef="let row; columns: colunas()"
+          class="linha-clicavel"
+          [attr.data-testid]="'linha-ticket-' + row.codigo"
+          (click)="abrir(row)"
+        ></tr>
+      </table>
+    </div>
+  }
+
+  <mat-paginator
+    [length]="pagina().total"
+    [pageIndex]="filtro().pagina - 1"
+    [pageSize]="filtro().tamanhoPagina"
+    [pageSizeOptions]="[10, 20, 50, 100]"
+    (page)="mudarPagina($event)"
+    data-testid="paginador-tickets"
+  />
+</mat-card>

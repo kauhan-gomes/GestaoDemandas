@@ -1,0 +1,244 @@
+<div class="navegacao-volta">
+  <a mat-button routerLink="/tickets">
+    <mat-icon aria-hidden="true">arrow_back</mat-icon>
+    Voltar para tickets
+  </a>
+</div>
+
+@if (carregando() || executando()) {
+  <mat-progress-bar mode="indeterminate" class="progresso" />
+}
+
+@if (naoEncontrado()) {
+  <mat-card appearance="outlined" class="estado-vazio" data-testid="ticket-nao-encontrado">
+    <mat-card-content>
+      <mat-icon aria-hidden="true">search_off</mat-icon>
+      <h1>Ticket não encontrado</h1>
+      <p>O ticket solicitado não existe ou não está disponível para o seu perfil.</p>
+      <a mat-flat-button routerLink="/tickets">Ir para tickets</a>
+    </mat-card-content>
+  </mat-card>
+} @else if (erroCarregamento(); as erro) {
+  <mat-card appearance="outlined" class="estado-vazio" data-testid="ticket-erro">
+    <mat-card-content>
+      <mat-icon aria-hidden="true">error_outline</mat-icon>
+      <p>{{ erro }}</p>
+      <button mat-flat-button type="button" (click)="recarregar()">Tentar novamente</button>
+    </mat-card-content>
+  </mat-card>
+} @else if (ticket(); as t) {
+  <header class="cabecalho">
+    <div class="etiquetas">
+      <span class="codigo-ticket" data-testid="detalhe-codigo">{{ t.codigo }}</span>
+      <span class="etiqueta" [class]="'etiqueta status-' + t.status" data-testid="detalhe-status">
+        {{ rotuloStatus[t.status] }}
+      </span>
+      <span class="etiqueta" [class]="'etiqueta prioridade-' + t.prioridade" data-testid="detalhe-prioridade">
+        {{ rotuloPrioridade[t.prioridade] }}
+      </span>
+      <span class="etiqueta etiqueta-neutra">{{ rotuloPeriodicidade[t.periodicidade] }}</span>
+      @if (t.atrasado) {
+        <span class="etiqueta etiqueta-atrasado" data-testid="detalhe-atrasado">
+          <mat-icon aria-hidden="true">warning</mat-icon>
+          Atrasado
+        </span>
+      }
+    </div>
+    <h1 class="titulo" data-testid="detalhe-titulo">{{ t.titulo }}</h1>
+
+    @if (acoes().length > 0) {
+      <div class="barra-acoes" data-testid="barra-acoes">
+        @if (temAcao('iniciar')) {
+          <button mat-flat-button type="button" (click)="iniciar()" [disabled]="executando()" data-testid="acao-iniciar">
+            <mat-icon aria-hidden="true">play_arrow</mat-icon>
+            Iniciar
+          </button>
+        }
+        @if (temAcao('finalizar')) {
+          <button mat-flat-button type="button" (click)="finalizar()" [disabled]="executando()" data-testid="acao-finalizar">
+            <mat-icon aria-hidden="true">check_circle</mat-icon>
+            Finalizar
+          </button>
+        }
+        @if (temAcao('retomar')) {
+          <button mat-flat-button type="button" (click)="retomar()" [disabled]="executando()" data-testid="acao-retomar">
+            <mat-icon aria-hidden="true">play_arrow</mat-icon>
+            Retomar
+          </button>
+        }
+        @if (temAcao('impedimento')) {
+          <button
+            mat-stroked-button
+            type="button"
+            (click)="sinalizarImpedimento()"
+            [disabled]="executando()"
+            data-testid="acao-impedimento"
+          >
+            <mat-icon aria-hidden="true">pause_circle</mat-icon>
+            Sinalizar impedimento
+          </button>
+        }
+        @if (temAcao('ajustarHorarios')) {
+          <button
+            mat-stroked-button
+            type="button"
+            (click)="ajustarHorarios()"
+            [disabled]="executando()"
+            data-testid="acao-ajustar-horarios"
+          >
+            <mat-icon aria-hidden="true">schedule</mat-icon>
+            Ajustar horários
+          </button>
+        }
+        @if (temAcao('reabrir')) {
+          <button
+            mat-stroked-button
+            type="button"
+            (click)="reabrir()"
+            [disabled]="executando()"
+            data-testid="acao-reabrir"
+          >
+            <mat-icon aria-hidden="true">replay</mat-icon>
+            Reabrir ticket
+          </button>
+        }
+        @if (temAcao('cancelar')) {
+          <button
+            mat-stroked-button
+            type="button"
+            class="botao-perigo"
+            (click)="cancelar()"
+            [disabled]="executando()"
+            data-testid="acao-cancelar"
+          >
+            <mat-icon aria-hidden="true">cancel</mat-icon>
+            Cancelar ticket
+          </button>
+        }
+      </div>
+    }
+  </header>
+
+  <div class="grade">
+    <div class="coluna-principal">
+      <mat-card appearance="outlined">
+        <mat-card-header>
+          <mat-card-title>Descrição</mat-card-title>
+        </mat-card-header>
+        <mat-card-content>
+          @if (t.descricao) {
+            <p class="descricao" data-testid="detalhe-descricao">{{ t.descricao }}</p>
+          } @else {
+            <p class="texto-suave">Nenhuma descrição informada.</p>
+          }
+        </mat-card-content>
+      </mat-card>
+
+      @if (t.impedimentos.length > 0) {
+        <mat-card appearance="outlined" data-testid="lista-impedimentos">
+          <mat-card-header>
+            <mat-card-title>Impedimentos ({{ t.impedimentos.length }})</mat-card-title>
+          </mat-card-header>
+          <mat-card-content>
+            <ul class="lista-impedimentos">
+              @for (imp of t.impedimentos; track imp.inicioEm) {
+                <li>
+                  <div class="impedimento-topo">
+                    <strong>{{ imp.motivo }}</strong>
+                    @if (!imp.fimEm) {
+                      <span class="etiqueta status-EmImpedimento">Em aberto</span>
+                    }
+                  </div>
+                  <div class="texto-suave">
+                    Início: {{ imp.inicioEm | date: 'dd/MM/yyyy HH:mm' }}
+                    @if (imp.fimEm) {
+                      · Fim: {{ imp.fimEm | date: 'dd/MM/yyyy HH:mm' }}
+                    }
+                  </div>
+                </li>
+              }
+            </ul>
+          </mat-card-content>
+        </mat-card>
+      }
+
+      <mat-card appearance="outlined" data-testid="historico-auditoria">
+        <mat-card-header>
+          <mat-card-title>Histórico de auditoria</mat-card-title>
+        </mat-card-header>
+        <mat-card-content>
+          <ol class="linha-tempo">
+            @for (item of eventos(); track $index) {
+              <li class="evento" [attr.data-testid]="'evento-' + item.evento.tipo">
+                <div class="evento-topo">
+                  <strong>{{ item.rotulo }}</strong>
+                  <span class="texto-suave">{{ item.evento.em | date: 'dd/MM/yyyy HH:mm' }}</span>
+                </div>
+                <div class="evento-autor">Por {{ item.evento.autorNome }}</div>
+                @if (item.evento.motivo) {
+                  <p class="evento-motivo">Motivo: {{ item.evento.motivo }}</p>
+                }
+                @if (item.mudancas.length > 0) {
+                  <ul class="evento-mudancas">
+                    @for (m of item.mudancas; track m) {
+                      <li>{{ m }}</li>
+                    }
+                  </ul>
+                }
+              </li>
+            }
+          </ol>
+        </mat-card-content>
+      </mat-card>
+    </div>
+
+    <aside class="coluna-lateral">
+      <mat-card appearance="outlined">
+        <mat-card-header>
+          <mat-card-title>Informações</mat-card-title>
+        </mat-card-header>
+        <mat-card-content>
+          <dl class="metadados">
+            <dt>Filial</dt>
+            <dd data-testid="detalhe-filial">{{ t.filialNome }}</dd>
+
+            <dt>Responsável</dt>
+            <dd data-testid="detalhe-responsavel">{{ t.responsavelNome }}</dd>
+
+            <dt>Prazo</dt>
+            <dd [class.prazo-atrasado]="t.atrasado" data-testid="detalhe-prazo">
+              @if (t.prazo) {
+                {{ t.prazo | date: 'dd/MM/yyyy HH:mm' }}
+              } @else {
+                Indefinido
+              }
+            </dd>
+
+            <mat-divider class="divisor" />
+
+            <dt>Criado em</dt>
+            <dd>{{ t.criadoEm | date: 'dd/MM/yyyy HH:mm' }}</dd>
+
+            <dt>Início da execução</dt>
+            <dd data-testid="detalhe-iniciado-em">
+              @if (t.iniciadoEm) {
+                {{ t.iniciadoEm | date: 'dd/MM/yyyy HH:mm' }}
+              } @else {
+                —
+              }
+            </dd>
+
+            <dt>Conclusão</dt>
+            <dd data-testid="detalhe-finalizado-em">
+              @if (t.finalizadoEm) {
+                {{ t.finalizadoEm | date: 'dd/MM/yyyy HH:mm' }}
+              } @else {
+                —
+              }
+            </dd>
+          </dl>
+        </mat-card-content>
+      </mat-card>
+    </aside>
+  </div>
+}

@@ -24,6 +24,21 @@ export const routes: Routes = [
         title: 'Início · Gestão de Demandas',
         loadComponent: () => import('./paginas/inicio/inicio').then((m) => m.Inicio),
       },
+      {
+        path: 'minha-fila',
+        title: 'Minha fila · Gestão de Demandas',
+        loadComponent: () => import('./paginas/minha-fila/minha-fila').then((m) => m.MinhaFila),
+      },
+      {
+        path: 'tickets',
+        title: 'Tickets · Gestão de Demandas',
+        loadComponent: () => import('./paginas/tickets-lista/tickets-lista').then((m) => m.TicketsLista),
+      },
+      {
+        path: 'tickets/:id',
+        title: 'Ticket · Gestão de Demandas',
+        loadComponent: () => import('./paginas/ticket-detalhe/ticket-detalhe').then((m) => m.TicketDetalhe),
+      },
     ],
   },
   { path: '**', redirectTo: '' },

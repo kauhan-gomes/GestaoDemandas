@@ -1,0 +1,119 @@
+import { HttpClient, HttpContext, HttpHeaders, HttpParams } from '@angular/common/http';
+import { inject, Injectable } from '@angular/core';
+import { firstValueFrom } from 'rxjs';
+import { SILENCIAR_ERRO } from '../core/auth.service';
+import { Usuario } from '../core/modelos';
+import { EventoTicket, Pagina, Ticket, TicketResumo } from './tickets.modelos';
+import { FiltroLista, filtroParaApi } from './tickets.regras';
+
+export interface FilialResumo {
+  id: string;
+  nome: string;
+  fusoHorario: string;
+  ativa: boolean;
+}
+
+/** Cliente HTTP dos endpoints de tickets e opções de filtro (sempre API real). */
+@Injectable({ providedIn: 'root' })
+export class TicketsService {
+  private readonly http = inject(HttpClient);
+
+  minhaFila(pagina = 1, tamanhoPagina = 20): Promise<Pagina<TicketResumo>> {
+    const params = new HttpParams().set('pagina', String(pagina)).set('tamanhoPagina', String(tamanhoPagina));
+    return firstValueFrom(this.http.get<Pagina<TicketResumo>>('/api/tickets/minha-fila', { params }));
+  }
+
+  listar(filtro: FiltroLista): Promise<Pagina<TicketResumo>> {
+    const bruto = filtroParaApi(filtro);
+    let params = new HttpParams();
+    for (const [chave, valor] of Object.entries(bruto)) {
+      if (Array.isArray(valor)) {
+        for (const item of valor) {
+          params = params.append(chave, item);
+        }
+      } else {
+        params = params.set(chave, valor);
+      }
+    }
+    return firstValueFrom(this.http.get<Pagina<TicketResumo>>('/api/tickets', { params }));
+  }
+
+  obter(id: string, silenciarErro = false): Promise<Ticket> {
+    const context = silenciarErro ? new HttpContext().set(SILENCIAR_ERRO, true) : undefined;
+    return firstValueFrom(this.http.get<Ticket>(`/api/tickets/${encodeURIComponent(id)}`, { context }));
+  }
+
+  historico(id: string): Promise<EventoTicket[]> {
+    return firstValueFrom(this.http.get<EventoTicket[]>(`/api/tickets/${encodeURIComponent(id)}/historico`));
+  }
+
+  iniciar(id: string, versao?: number): Promise<Ticket> {
+    return firstValueFrom(
+      this.http.post<Ticket>(`/api/tickets/${encodeURIComponent(id)}/iniciar`, {}, { headers: this.ifMatch(versao) }),
+    );
+  }
+
+  finalizar(id: string, versao?: number): Promise<Ticket> {
+    return firstValueFrom(
+      this.http.post<Ticket>(`/api/tickets/${encodeURIComponent(id)}/finalizar`, {}, { headers: this.ifMatch(versao) }),
+    );
+  }
+
+  sinalizarImpedimento(id: string, motivo: string, versao?: number): Promise<Ticket> {
+    return firstValueFrom(
+      this.http.post<Ticket>(
+        `/api/tickets/${encodeURIComponent(id)}/impedimento`,
+        { motivo },
+        { headers: this.ifMatch(versao) },
+      ),
+    );
+  }
+
+  retomar(id: string, versao?: number): Promise<Ticket> {
+    return firstValueFrom(
+      this.http.post<Ticket>(`/api/tickets/${encodeURIComponent(id)}/retomar`, {}, { headers: this.ifMatch(versao) }),
+    );
+  }
+
+  ajustarHorarios(id: string, inicio: string, fim: string | null, motivo: string, versao?: number): Promise<Ticket> {
+    return firstValueFrom(
+      this.http.post<Ticket>(
+        `/api/tickets/${encodeURIComponent(id)}/ajustar-horarios`,
+        { inicio, fim, motivo },
+        { headers: this.ifMatch(versao) },
+      ),
+    );
+  }
+
+  cancelar(id: string, motivo: string, versao?: number): Promise<Ticket> {
+    return firstValueFrom(
+      this.http.post<Ticket>(
+        `/api/tickets/${encodeURIComponent(id)}/cancelar`,
+        { motivo },
+        { headers: this.ifMatch(versao) },
+      ),
+    );
+  }
+
+  reabrir(id: string, motivo: string, versao?: number): Promise<Ticket> {
+    return firstValueFrom(
+      this.http.post<Ticket>(
+        `/api/tickets/${encodeURIComponent(id)}/reabrir`,
+        { motivo },
+        { headers: this.ifMatch(versao) },
+      ),
+    );
+  }
+
+  listarFiliais(): Promise<FilialResumo[]> {
+    return firstValueFrom(this.http.get<FilialResumo[]>('/api/filiais'));
+  }
+
+  listarUsuarios(): Promise<Usuario[]> {
+    return firstValueFrom(this.http.get<Usuario[]>('/api/usuarios'));
+  }
+
+  private ifMatch(versao?: number): HttpHeaders | undefined {
+    return versao === undefined ? undefined : new HttpHeaders({ 'If-Match': `"${versao}"` });
+  }
+}

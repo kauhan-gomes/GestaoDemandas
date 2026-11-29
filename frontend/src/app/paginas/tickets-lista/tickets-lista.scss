@@ -1,0 +1,150 @@
+@use '../../tickets/badges';
+
+.cabecalho {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  margin-bottom: 20px;
+}
+
+.titulo {
+  font-size: 1.75rem;
+  font-weight: 650;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+  margin: 0;
+  color: var(--texto-primario);
+}
+
+.subtitulo {
+  margin: 6px 0 0;
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--texto-secundario);
+}
+
+.card-filtros {
+  margin-bottom: 16px;
+}
+
+.grade-filtros {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
+  gap: 12px;
+}
+
+.campo-busca {
+  grid-column: span 2;
+
+  @media (max-width: 600px) {
+    grid-column: span 1;
+  }
+}
+
+.barra-filtros-extra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--borda-sutil);
+}
+
+.progresso {
+  margin-bottom: 12px;
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.card-tabela {
+  overflow: hidden;
+}
+
+.tabela-scroll {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  background: transparent;
+
+  th.mat-mdc-header-cell {
+    font-size: 0.74rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--texto-secundario);
+    background: var(--superficie-suave);
+    border-bottom-color: var(--borda-sutil);
+    white-space: nowrap;
+  }
+
+  td.mat-mdc-cell {
+    border-bottom-color: var(--borda-sutil);
+    font-variant-numeric: tabular-nums;
+    padding-top: 12px;
+    padding-bottom: 12px;
+  }
+}
+
+.linha-clicavel {
+  cursor: pointer;
+  transition: background-color 140ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .linha-clicavel:hover {
+    background: rgba(0, 113, 227, 0.04);
+  }
+}
+
+.link-codigo,
+.link-titulo {
+  color: inherit;
+  text-decoration: none;
+  transition: color 140ms ease;
+
+  &:hover {
+    color: var(--acento);
+  }
+}
+
+.link-titulo {
+  font-weight: 550;
+  letter-spacing: -0.01em;
+}
+
+.celula-etiquetas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.prazo-atrasado {
+  color: #d70015;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.vazio {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 52px 16px;
+  text-align: center;
+  color: var(--texto-secundario);
+
+  mat-icon {
+    font-size: 40px;
+    width: 40px;
+    height: 40px;
+    opacity: 0.7;
+  }
+
+  p {
+    margin: 0;
+  }
+}

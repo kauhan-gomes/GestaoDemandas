@@ -9,7 +9,7 @@ test.describe.configure({ mode: 'serial' });
 
 const EMAIL_GESTORA = 'gestora.e2e@teste.local';
 const SENHA_INICIAL = process.env['E2E_SENHA_GESTORA']!;
-const NOVA_SENHA_GESTORA = senhaForte();
+const NOVA_SENHA_GESTORA = process.env['E2E_SENHA_GESTORA_DEFINITIVA']!;
 
 function senhaForte(): string {
   return 'Aa1-' + randomBytes(12).toString('base64url');

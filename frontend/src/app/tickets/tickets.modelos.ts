@@ -1,0 +1,117 @@
+/** Tipos e rótulos de tickets (espelham os DTOs da API). */
+
+export type StatusTicket = 'Aberto' | 'EmAndamento' | 'EmImpedimento' | 'Concluido' | 'Cancelado';
+export type Prioridade = 'Baixa' | 'Media' | 'Alta' | 'Urgente';
+export type Periodicidade = 'Avulso' | 'Diario' | 'Semanal' | 'Mensal';
+export type TipoEvento =
+  | 'Criado'
+  | 'Editado'
+  | 'Reatribuido'
+  | 'Iniciado'
+  | 'ImpedimentoSinalizado'
+  | 'Retomado'
+  | 'Finalizado'
+  | 'HorariosAjustados'
+  | 'Cancelado'
+  | 'Reaberto';
+
+export interface Impedimento {
+  motivo: string;
+  inicioEm: string;
+  fimEm: string | null;
+}
+
+export interface Ticket {
+  id: string;
+  numero: number;
+  codigo: string;
+  titulo: string;
+  descricao: string | null;
+  status: StatusTicket;
+  prioridade: Prioridade;
+  periodicidade: Periodicidade;
+  prazo: string | null;
+  atrasado: boolean;
+  filialId: string;
+  filialNome: string;
+  responsavelId: string;
+  responsavelNome: string;
+  iniciadoEm: string | null;
+  finalizadoEm: string | null;
+  modeloRecorrenteId: string | null;
+  criadoEm: string;
+  versao: number;
+  impedimentos: Impedimento[];
+}
+
+export type TicketResumo = Omit<Ticket, 'descricao' | 'modeloRecorrenteId' | 'versao' | 'impedimentos'>;
+
+export interface Pagina<T> {
+  itens: T[];
+  pagina: number;
+  tamanhoPagina: number;
+  total: number;
+  totalPaginas: number;
+}
+
+export interface EventoTicket {
+  tipo: TipoEvento;
+  em: string;
+  autorId: string | null;
+  autorNome: string;
+  motivo: string | null;
+  antes: Record<string, string | null>;
+  depois: Record<string, string | null>;
+}
+
+export const STATUS: readonly StatusTicket[] = ['Aberto', 'EmAndamento', 'EmImpedimento', 'Concluido', 'Cancelado'];
+export const PRIORIDADES: readonly Prioridade[] = ['Urgente', 'Alta', 'Media', 'Baixa'];
+export const PERIODICIDADES: readonly Periodicidade[] = ['Avulso', 'Diario', 'Semanal', 'Mensal'];
+
+export const ROTULO_STATUS: Record<StatusTicket, string> = {
+  Aberto: 'Aberto',
+  EmAndamento: 'Em andamento',
+  EmImpedimento: 'Em impedimento',
+  Concluido: 'Concluído',
+  Cancelado: 'Cancelado',
+};
+
+export const ROTULO_PRIORIDADE: Record<Prioridade, string> = {
+  Baixa: 'Baixa',
+  Media: 'Média',
+  Alta: 'Alta',
+  Urgente: 'Urgente',
+};
+
+export const ROTULO_PERIODICIDADE: Record<Periodicidade, string> = {
+  Avulso: 'Avulso',
+  Diario: 'Diário',
+  Semanal: 'Semanal',
+  Mensal: 'Mensal',
+};
+
+export const ROTULO_EVENTO: Record<TipoEvento, string> = {
+  Criado: 'Ticket criado',
+  Editado: 'Dados editados',
+  Reatribuido: 'Responsável alterado',
+  Iniciado: 'Execução iniciada',
+  ImpedimentoSinalizado: 'Impedimento sinalizado',
+  Retomado: 'Execução retomada',
+  Finalizado: 'Ticket finalizado',
+  HorariosAjustados: 'Horários ajustados',
+  Cancelado: 'Ticket cancelado',
+  Reaberto: 'Ticket reaberto',
+};
+
+export const ROTULO_CAMPO: Record<string, string> = {
+  Titulo: 'Título',
+  Descricao: 'Descrição',
+  Prioridade: 'Prioridade',
+  Periodicidade: 'Periodicidade',
+  Prazo: 'Prazo',
+  Status: 'Status',
+  ResponsavelId: 'Responsável',
+  FilialId: 'Filial',
+  IniciadoEm: 'Início',
+  FinalizadoEm: 'Fim',
+};

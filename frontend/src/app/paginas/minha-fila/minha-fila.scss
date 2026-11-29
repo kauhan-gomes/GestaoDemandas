@@ -1,0 +1,162 @@
+@use '../../tickets/badges';
+
+.cabecalho {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.titulo {
+  font-size: 1.75rem;
+  font-weight: 650;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+  margin: 0;
+  color: var(--texto-primario);
+}
+
+.subtitulo {
+  margin: 6px 0 0;
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--texto-secundario);
+}
+
+.destaque-atraso {
+  color: #d70015;
+  font-weight: 600;
+}
+
+.progresso {
+  margin-bottom: 14px;
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.vazio mat-card-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 52px 20px;
+  text-align: center;
+  color: var(--texto-secundario);
+
+  mat-icon {
+    font-size: 44px;
+    width: 44px;
+    height: 44px;
+    color: var(--acento);
+  }
+
+  p {
+    margin: 0;
+    font-size: 0.95rem;
+  }
+}
+
+.lista {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.cartao {
+  position: relative;
+  overflow: hidden;
+  border-left: 3.5px solid rgba(15, 23, 42, 0.14);
+  transition:
+    transform 180ms var(--ease-out),
+    box-shadow 180ms var(--ease-out),
+    border-color 180ms ease;
+
+  @starting-style {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .cartao:hover {
+    box-shadow: var(--sombra-cartao-hover);
+    transform: translateY(-1px);
+  }
+}
+
+.cartao-atrasado {
+  border-left-color: #d70015;
+}
+
+.cartao-impedimento {
+  border-left-color: #d97706;
+}
+
+.cartao-andamento {
+  border-left-color: var(--acento);
+}
+
+.topo-cartao {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.titulo-ticket {
+  display: block;
+  font-size: 1.05rem;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  line-height: 1.35;
+  color: var(--texto-primario);
+  text-decoration: none;
+  margin-bottom: 10px;
+  transition: color 140ms ease;
+
+  &:hover {
+    color: var(--acento);
+  }
+}
+
+.metadados {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  font-size: 0.83rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--texto-secundario);
+
+  span {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  mat-icon {
+    font-size: 16px;
+    width: 16px;
+    height: 16px;
+    opacity: 0.85;
+  }
+}
+
+.acoes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 16px 14px;
+}
+
+.espaco {
+  flex: 1;
+}
+
+.paginador {
+  margin-top: 12px;
+  background: transparent;
+}

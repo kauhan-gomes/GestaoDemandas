@@ -1,0 +1,260 @@
+import { DatePipe, formatDate } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
+import { MatButtonModule } from '@angular/material/button';
+import { MatCardModule } from '@angular/material/card';
+import { MatDialog } from '@angular/material/dialog';
+import { MatDividerModule } from '@angular/material/divider';
+import { MatIconModule } from '@angular/material/icon';
+import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { MatSnackBar } from '@angular/material/snack-bar';
+import { RouterLink } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
+import { AuthService } from '../../core/auth.service';
+import { mensagemDeErro } from '../../core/erros';
+import {
+  DadosDialogoHorarios,
+  DialogoHorarios,
+  ResultadoDialogoHorarios,
+} from '../../tickets/dialogo-horarios';
+import { DadosDialogoMotivo, DialogoMotivo } from '../../tickets/dialogo-motivo';
+import {
+  EventoTicket,
+  ROTULO_EVENTO,
+  ROTULO_PERIODICIDADE,
+  ROTULO_PRIORIDADE,
+  ROTULO_STATUS,
+  Ticket,
+} from '../../tickets/tickets.modelos';
+import { AcaoTicket, acoesDisponiveis, descreverMudancas } from '../../tickets/tickets.regras';
+import { TicketsService } from '../../tickets/tickets.service';
+
+interface EventoExibido {
+  evento: EventoTicket;
+  rotulo: string;
+  mudancas: string[];
+}
+
+/** Detalhe completo de um ticket: estado, ações permitidas (com If-Match), impedimentos e histórico de auditoria. */
+@Component({
+  selector: 'app-ticket-detalhe',
+  imports: [
+    DatePipe,
+    RouterLink,
+    MatButtonModule,
+    MatCardModule,
+    MatDividerModule,
+    MatIconModule,
+    MatProgressBarModule,
+  ],
+  templateUrl: './ticket-detalhe.html',
+  styleUrl: './ticket-detalhe.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class TicketDetalhe {
+  private readonly tickets = inject(TicketsService);
+  private readonly auth = inject(AuthService);
+  private readonly dialogo = inject(MatDialog);
+  private readonly avisos = inject(MatSnackBar);
+
+  readonly id = input.required<string>();
+
+  readonly rotuloStatus = ROTULO_STATUS;
+  readonly rotuloPrioridade = ROTULO_PRIORIDADE;
+  readonly rotuloPeriodicidade = ROTULO_PERIODICIDADE;
+
+  readonly ticket = signal<Ticket | null>(null);
+  readonly historico = signal<EventoTicket[]>([]);
+  readonly nomesAuxiliares = signal<Record<string, string>>({});
+  readonly carregando = signal(false);
+  readonly executando = signal(false);
+  readonly naoEncontrado = signal(false);
+  readonly erroCarregamento = signal<string | null>(null);
+
+  readonly acoes = computed<readonly AcaoTicket[]>(() => {
+    const t = this.ticket();
+    const u = this.auth.usuario();
+    return t && u ? acoesDisponiveis(t, u) : [];
+  });
+
+  readonly eventos = computed<EventoExibido[]>(() => {
+    const t = this.ticket();
+    const nomes: Record<string, string> = {
+      ...this.nomesAuxiliares(),
+      ...(t ? { [t.filialId]: t.filialNome, [t.responsavelId]: t.responsavelNome } : {}),
+    };
+    const formatarData = (iso: string) => {
+      const data = new Date(iso);
+      return Number.isNaN(data.getTime()) ? iso : formatDate(data, 'dd/MM/yyyy HH:mm', 'pt-BR');
+    };
+    return this.historico().map((evento) => ({
+      evento,
+      rotulo: ROTULO_EVENTO[evento.tipo] ?? evento.tipo,
+      mudancas: descreverMudancas(evento.antes, evento.depois, formatarData, nomes),
+    }));
+  });
+
+  private chamada = 0;
+  private nomesCarregados = false;
+
+  constructor() {
+    effect(() => {
+      const ticketId = this.id();
+      void this.carregar(ticketId);
+    });
+  }
+
+  temAcao(acao: AcaoTicket): boolean {
+    return this.acoes().includes(acao);
+  }
+
+  async recarregar(): Promise<void> {
+    await this.carregar(this.id());
+  }
+
+  async iniciar(): Promise<void> {
+    const t = this.ticket();
+    if (!t) return;
+    await this.executar(() => this.tickets.iniciar(t.id, t.versao), 'Execução iniciada.');
+  }
+
+  async finalizar(): Promise<void> {
+    const t = this.ticket();
+    if (!t) return;
+    await this.executar(() => this.tickets.finalizar(t.id, t.versao), 'Ticket finalizado.');
+  }
+
+  async retomar(): Promise<void> {
+    const t = this.ticket();
+    if (!t) return;
+    await this.executar(() => this.tickets.retomar(t.id, t.versao), 'Execução retomada.');
+  }
+
+  async sinalizarImpedimento(): Promise<void> {
+    const t = this.ticket();
+    if (!t) return;
+    const motivo = await this.pedirMotivo({
+      titulo: `Sinalizar impedimento · ${t.codigo}`,
+      descricao: 'Informe o motivo que está impedindo a execução deste ticket.',
+      rotuloConfirmar: 'Registrar impedimento',
+    });
+    if (!motivo) return;
+    await this.executar(() => this.tickets.sinalizarImpedimento(t.id, motivo, t.versao), 'Impedimento registrado.');
+  }
+
+  async ajustarHorarios(): Promise<void> {
+    const t = this.ticket();
+    if (!t?.iniciadoEm) return;
+    const dados: DadosDialogoHorarios = {
+      iniciadoEm: t.iniciadoEm,
+      finalizadoEm: t.finalizadoEm,
+      concluido: t.status === 'Concluido',
+    };
+    const resultado = await firstValueFrom(
+      this.dialogo.open<DialogoHorarios, DadosDialogoHorarios, ResultadoDialogoHorarios | null>(DialogoHorarios, {
+        data: dados,
+      }).afterClosed(),
+    );
+    if (!resultado) return;
+    await this.executar(
+      () => this.tickets.ajustarHorarios(t.id, resultado.inicio, resultado.fim, resultado.motivo, t.versao),
+      'Horários ajustados.',
+    );
+  }
+
+  async cancelar(): Promise<void> {
+    const t = this.ticket();
+    if (!t) return;
+    const motivo = await this.pedirMotivo({
+      titulo: `Cancelar ticket · ${t.codigo}`,
+      descricao: 'Tickets cancelados não podem ser reabertos. Informe o motivo do cancelamento.',
+      rotuloConfirmar: 'Confirmar cancelamento',
+    });
+    if (!motivo) return;
+    await this.executar(() => this.tickets.cancelar(t.id, motivo, t.versao), 'Ticket cancelado.');
+  }
+
+  async reabrir(): Promise<void> {
+    const t = this.ticket();
+    if (!t) return;
+    const motivo = await this.pedirMotivo({
+      titulo: `Reabrir ticket · ${t.codigo}`,
+      descricao: 'O ticket voltará para "Em andamento". Informe o motivo da reabertura.',
+      rotuloConfirmar: 'Confirmar reabertura',
+    });
+    if (!motivo) return;
+    await this.executar(() => this.tickets.reabrir(t.id, motivo, t.versao), 'Ticket reaberto.');
+  }
+
+  private pedirMotivo(dados: DadosDialogoMotivo): Promise<string | null | undefined> {
+    return firstValueFrom(this.dialogo.open<DialogoMotivo, DadosDialogoMotivo, string | null>(DialogoMotivo, { data: dados }).afterClosed());
+  }
+
+  private async executar(acao: () => Promise<Ticket>, mensagem: string): Promise<void> {
+    const atual = this.ticket();
+    if (!atual || this.executando()) {
+      return;
+    }
+    this.executando.set(true);
+    try {
+      const atualizado = await acao();
+      this.ticket.set(atualizado);
+      this.historico.set(await this.tickets.historico(atualizado.id));
+      this.avisos.open(mensagem, 'OK', { duration: 4000 });
+    } catch (erro: unknown) {
+      if (erro instanceof HttpErrorResponse && erro.status === 409) {
+        await this.carregar(atual.id);
+      }
+    } finally {
+      this.executando.set(false);
+    }
+  }
+
+  private async carregar(ticketId: string): Promise<void> {
+    const numero = ++this.chamada;
+    this.carregando.set(true);
+    this.naoEncontrado.set(false);
+    this.erroCarregamento.set(null);
+
+    if (this.auth.ehGestora() && !this.nomesCarregados) {
+      void this.carregarNomesAuxiliares();
+    }
+
+    try {
+      const ticket = await this.tickets.obter(ticketId, true);
+      if (numero !== this.chamada) return;
+      this.ticket.set(ticket);
+      const historico = await this.tickets.historico(ticketId);
+      if (numero !== this.chamada) return;
+      this.historico.set(historico);
+    } catch (erro: unknown) {
+      if (numero !== this.chamada) return;
+      this.ticket.set(null);
+      this.historico.set([]);
+      if (erro instanceof HttpErrorResponse && erro.status === 404) {
+        this.naoEncontrado.set(true);
+      } else if (erro instanceof HttpErrorResponse) {
+        this.erroCarregamento.set(mensagemDeErro(erro.status, erro.error));
+      } else {
+        this.erroCarregamento.set('Não foi possível carregar o ticket.');
+      }
+    } finally {
+      if (numero === this.chamada) {
+        this.carregando.set(false);
+      }
+    }
+  }
+
+  private async carregarNomesAuxiliares(): Promise<void> {
+    this.nomesCarregados = true;
+    try {
+      const [filiais, usuarios] = await Promise.all([this.tickets.listarFiliais(), this.tickets.listarUsuarios()]);
+      const mapa: Record<string, string> = {};
+      for (const f of filiais) mapa[f.id] = f.nome;
+      for (const u of usuarios) mapa[u.id] = u.nome;
+      this.nomesAuxiliares.set(mapa);
+    } catch {
+      // Nomes auxiliares são opcionais; os nomes do ticket atual ainda aparecem.
+    }
+  }
+}

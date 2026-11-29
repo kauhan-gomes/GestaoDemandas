@@ -22,6 +22,7 @@ function connectionStringDeTestes(): string {
 if (!process.env['E2E_PREPARADO']) {
   process.env['E2E_CONNECTION_STRING'] = connectionStringDeTestes();
   process.env['E2E_SENHA_GESTORA'] = 'Aa1-' + randomBytes(18).toString('base64url');
+  process.env['E2E_SENHA_GESTORA_DEFINITIVA'] = 'Aa1-' + randomBytes(18).toString('base64url');
   process.env['E2E_CHAVE_JWT'] = randomBytes(64).toString('base64');
   execSync('node e2e/preparar-banco.mjs', { stdio: 'inherit', env: process.env });
   process.env['E2E_PREPARADO'] = '1';

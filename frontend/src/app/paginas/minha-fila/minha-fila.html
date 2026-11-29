@@ -1,0 +1,152 @@
+<div class="cabecalho">
+  <div>
+    <h1 class="titulo">Minha fila</h1>
+    <p class="subtitulo" data-testid="resumo-fila">
+      @if (pagina().total === 0 && !carregando()) {
+        Nenhum ticket pendente no momento.
+      } @else {
+        {{ pagina().total }} {{ pagina().total === 1 ? 'ticket pendente' : 'tickets pendentes' }}
+        @if (atrasadosNaPagina() > 0) {
+          · <span class="destaque-atraso">{{ atrasadosNaPagina() }} {{ atrasadosNaPagina() === 1 ? 'atrasado' : 'atrasados' }}</span>
+        }
+      }
+    </p>
+  </div>
+  <button mat-stroked-button type="button" (click)="carregar()" [disabled]="carregando()">
+    <mat-icon aria-hidden="true">refresh</mat-icon>
+    Atualizar
+  </button>
+</div>
+
+@if (carregando()) {
+  <mat-progress-bar mode="indeterminate" class="progresso" />
+}
+
+@if (!carregando() && pagina().itens.length === 0) {
+  <mat-card appearance="outlined" class="vazio" data-testid="fila-vazia">
+    <mat-card-content>
+      <mat-icon aria-hidden="true">task_alt</mat-icon>
+      <p>Você não tem tickets abertos, em andamento ou em impedimento.</p>
+      <a mat-stroked-button routerLink="/tickets">Ver todos os meus tickets</a>
+    </mat-card-content>
+  </mat-card>
+} @else {
+  <div class="lista" data-testid="lista-minha-fila">
+    @for (t of pagina().itens; track t.id) {
+      <mat-card
+        appearance="outlined"
+        class="cartao"
+        [class.cartao-atrasado]="t.atrasado"
+        [class.cartao-impedimento]="!t.atrasado && t.status === 'EmImpedimento'"
+        [class.cartao-andamento]="!t.atrasado && t.status === 'EmAndamento'"
+        [attr.data-testid]="'fila-card-' + t.codigo"
+      >
+        <mat-card-content>
+          <div class="topo-cartao">
+            <span class="codigo-ticket">{{ t.codigo }}</span>
+            <span class="etiqueta" [class]="'etiqueta status-' + t.status">
+              @if (t.status === 'EmImpedimento') {
+                <mat-icon aria-hidden="true">pause_circle</mat-icon>
+              }
+              {{ rotuloStatus[t.status] }}
+            </span>
+            <span class="etiqueta" [class]="'etiqueta prioridade-' + t.prioridade">
+              {{ rotuloPrioridade[t.prioridade] }}
+            </span>
+            @if (t.atrasado) {
+              <span class="etiqueta etiqueta-atrasado" data-testid="selo-atrasado">
+                <mat-icon aria-hidden="true">warning</mat-icon>
+                Atrasado
+              </span>
+            }
+          </div>
+
+          <a class="titulo-ticket" [routerLink]="['/tickets', t.id]">{{ t.titulo }}</a>
+
+          <div class="metadados">
+            <span>
+              <mat-icon aria-hidden="true">event</mat-icon>
+              @if (t.prazo) {
+                Prazo: {{ t.prazo | date: 'dd/MM/yyyy HH:mm' }}
+              } @else {
+                Sem prazo definido
+              }
+            </span>
+            <span>
+              <mat-icon aria-hidden="true">repeat</mat-icon>
+              {{ rotuloPeriodicidade[t.periodicidade] }}
+            </span>
+            <span>
+              <mat-icon aria-hidden="true">store</mat-icon>
+              {{ t.filialNome }}
+            </span>
+          </div>
+        </mat-card-content>
+
+        <mat-card-actions class="acoes">
+          @if (t.status === 'Aberto') {
+            <button
+              mat-flat-button
+              type="button"
+              (click)="iniciar(t)"
+              [disabled]="ocupadoId() === t.id"
+              data-testid="acao-iniciar"
+            >
+              <mat-icon aria-hidden="true">play_arrow</mat-icon>
+              Iniciar
+            </button>
+          }
+          @if (t.status === 'EmAndamento') {
+            <button
+              mat-flat-button
+              type="button"
+              (click)="finalizar(t)"
+              [disabled]="ocupadoId() === t.id"
+              data-testid="acao-finalizar"
+            >
+              <mat-icon aria-hidden="true">check_circle</mat-icon>
+              Finalizar
+            </button>
+          }
+          @if (t.status === 'Aberto' || t.status === 'EmAndamento') {
+            <button
+              mat-stroked-button
+              type="button"
+              (click)="sinalizarImpedimento(t)"
+              [disabled]="ocupadoId() === t.id"
+              data-testid="acao-impedimento"
+            >
+              <mat-icon aria-hidden="true">pause_circle</mat-icon>
+              Impedimento
+            </button>
+          }
+          @if (t.status === 'EmImpedimento') {
+            <button
+              mat-flat-button
+              type="button"
+              (click)="retomar(t)"
+              [disabled]="ocupadoId() === t.id"
+              data-testid="acao-retomar"
+            >
+              <mat-icon aria-hidden="true">play_arrow</mat-icon>
+              Retomar
+            </button>
+          }
+          <span class="espaco"></span>
+          <a mat-button [routerLink]="['/tickets', t.id]" data-testid="acao-detalhes">Detalhes</a>
+        </mat-card-actions>
+      </mat-card>
+    }
+  </div>
+
+  @if (pagina().total > 0) {
+    <mat-paginator
+      class="paginador"
+      [length]="pagina().total"
+      [pageIndex]="paginaAtual() - 1"
+      [pageSize]="tamanhoPagina()"
+      [pageSizeOptions]="[10, 20, 50]"
+      (page)="mudarPagina($event)"
+    />
+  }
+}

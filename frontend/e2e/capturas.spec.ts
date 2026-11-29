@@ -1,6 +1,14 @@
-import { test } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
+import {
+  criarFuncionarioAtivo,
+  EMAIL_GESTORA,
+  entrarPelaTela,
+  SENHA_GESTORA_DEFINITIVA,
+  tokenDaGestora,
+  vencerPrazoNoBanco,
+} from './apoio';
 
 /**
  * Capturas de tela para documentação. Só roda quando CAPTURAS_DIR está definida
@@ -10,30 +18,97 @@ const destino = process.env['CAPTURAS_DIR'];
 
 test.skip(!destino, 'Defina CAPTURAS_DIR para gerar as capturas.');
 
-test('capturas das telas de acesso', async ({ page }) => {
+test('capturas das telas de acesso e tickets', async ({ page, request }) => {
   mkdirSync(destino!, { recursive: true });
   await page.setViewportSize({ width: 1280, height: 800 });
 
-  await page.goto('/entrar');
-  await page.getByTestId('email').fill('gestora.e2e@teste.local');
-  await page.getByTestId('senha').fill('Senha-Errada-123');
-  await page.getByTestId('botao-entrar').click();
-  await page.getByTestId('erro-login').waitFor();
-  await page.screenshot({ path: join(destino!, 'login-erro.png') });
+  const token = await tokenDaGestora(request);
+  const auth = { Authorization: `Bearer ${token}` };
 
-  await page.getByTestId('senha').fill(process.env['E2E_SENHA_GESTORA']!);
-  await page.getByTestId('botao-entrar').click();
-  await page.waitForURL(/trocar-senha/);
-  await page.getByTestId('senha-atual').fill(process.env['E2E_SENHA_GESTORA']!);
-  await page.getByTestId('nova-senha').fill('Abcdefg');
-  await page.screenshot({ path: join(destino!, 'trocar-senha.png') });
+  const filialResp = await request.post('/api/filiais', {
+    headers: auth,
+    data: {
+      nome: 'Filial Centro',
+      expedientes: [
+        { dia: 'Monday', inicio: '08:00', fim: '18:00' },
+        { dia: 'Tuesday', inicio: '08:00', fim: '18:00' },
+        { dia: 'Wednesday', inicio: '08:00', fim: '18:00' },
+        { dia: 'Thursday', inicio: '08:00', fim: '18:00' },
+        { dia: 'Friday', inicio: '08:00', fim: '18:00' },
+        { dia: 'Saturday', inicio: '08:00', fim: '12:00' },
+      ],
+    },
+  });
+  expect(filialResp.status()).toBe(201);
+  const filialId = (await filialResp.json()).id;
 
-  await page.getByTestId('nova-senha').fill('Nova-Senha-Forte-123');
-  await page.getByTestId('confirmacao').fill('Nova-Senha-Forte-123');
-  await page.getByTestId('botao-salvar-senha').click();
-  await page.getByTestId('saudacao').waitFor();
-  await page.screenshot({ path: join(destino!, 'inicio.png') });
+  const func = await criarFuncionarioAtivo(request, token, {
+    nome: 'Marina Silva',
+    email: 'marina.captura@teste.local',
+    filialId,
+  });
 
-  await page.setViewportSize({ width: 390, height: 780 });
-  await page.screenshot({ path: join(destino!, 'inicio-celular.png') });
+  const futuro = (h: number) => new Date(Date.now() + h * 3_600_000).toISOString();
+  const t1 = await (
+    await request.post('/api/tickets', {
+      headers: auth,
+      data: {
+        titulo: 'Conferir fechamento do caixa',
+        descricao: 'Validar dinheiro, cartões e Pix com o relatório do sistema.',
+        prioridade: 'Alta',
+        periodicidade: 'Diario',
+        prazo: futuro(2),
+        responsavelId: func.id,
+      },
+    })
+  ).json();
+  await vencerPrazoNoBanco(t1.id);
+
+  const t2 = await (
+    await request.post('/api/tickets', {
+      headers: auth,
+      data: {
+        titulo: 'Enviar notas fiscais para a contabilidade',
+        descricao: 'Conferir XMLs emitidos na semana e enviar pelo portal.',
+        prioridade: 'Urgente',
+        periodicidade: 'Semanal',
+        prazo: futuro(5),
+        responsavelId: func.id,
+      },
+    })
+  ).json();
+
+  await request.post('/api/tickets', {
+    headers: auth,
+    data: {
+      titulo: 'Organizar documentos do mês',
+      descricao: 'Separar comprovantes por categoria.',
+      prioridade: 'Media',
+      periodicidade: 'Mensal',
+      prazo: null,
+      responsavelId: func.id,
+    },
+  });
+
+  // Entra como funcionária para gerar histórico rico no t2 e capturar Início, Minha fila e Detalhe.
+  await entrarPelaTela(page, func.email, func.senha);
+  await page.screenshot({ path: join(destino!, 'inicio.png'), fullPage: true });
+  await page.getByRole('link', { name: 'Minha fila', exact: true }).click();
+  await page.getByTestId(`fila-card-${t2.codigo}`).getByTestId('acao-iniciar').click();
+  await page.getByTestId(`fila-card-${t2.codigo}`).getByTestId('acao-impedimento').click();
+  await page.getByTestId('dialogo-motivo-campo').fill('Portal da contabilidade em manutenção');
+  await page.getByTestId('dialogo-motivo-confirmar').click();
+  await expect(page.getByTestId(`fila-card-${t2.codigo}`)).toContainText('Em impedimento');
+  await page.screenshot({ path: join(destino!, 'minha-fila.png'), fullPage: true });
+
+  await page.goto(`/tickets/${t2.id}`);
+  await expect(page.getByTestId('historico-auditoria').getByTestId('evento-ImpedimentoSinalizado')).toBeVisible();
+  await page.screenshot({ path: join(destino!, 'ticket-detalhe.png'), fullPage: true });
+
+  // Entra como gestora para capturar a Lista de tickets com todos os filtros.
+  await page.getByTestId('botao-sair').click();
+  await entrarPelaTela(page, EMAIL_GESTORA, SENHA_GESTORA_DEFINITIVA);
+  await page.getByRole('link', { name: 'Tickets', exact: true }).click();
+  await expect(page.getByTestId('tabela-tickets')).toBeVisible();
+  await page.screenshot({ path: join(destino!, 'tickets-lista.png'), fullPage: true });
 });

@@ -12,7 +12,11 @@ export interface ItemNavegacao {
  * Itens do menu lateral. Cada etapa acrescenta as suas telas aqui
  * (só entram itens de telas que já existem — nada de link para página vazia).
  */
-export const ITENS_NAVEGACAO: readonly ItemNavegacao[] = [{ rota: '/', rotulo: 'Início', icone: 'home', papeis: [] }];
+export const ITENS_NAVEGACAO: readonly ItemNavegacao[] = [
+  { rota: '/', rotulo: 'Início', icone: 'home', papeis: [] },
+  { rota: '/minha-fila', rotulo: 'Minha fila', icone: 'inbox', papeis: ['Funcionario'] },
+  { rota: '/tickets', rotulo: 'Tickets', icone: 'confirmation_number', papeis: [] },
+];
 
 export function itensPara(papel: Papel, itens: readonly ItemNavegacao[] = ITENS_NAVEGACAO): ItemNavegacao[] {
   return itens.filter((i) => i.papeis.length === 0 || i.papeis.includes(papel));

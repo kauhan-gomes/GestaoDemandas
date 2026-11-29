@@ -1,43 +1,155 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { MatCardModule } from '@angular/material/card';
+import { MatIconModule } from '@angular/material/icon';
+import { RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth.service';
 import { rotuloDoPapel } from '../../core/navegacao';
 
-/** Página inicial: dados reais do usuário logado (as telas de trabalho chegam nas próximas etapas). */
+/** Página inicial: resumo da conta autenticada e atalhos diretos para as áreas de trabalho. */
 @Component({
   selector: 'app-inicio',
-  imports: [MatCardModule],
+  imports: [MatCardModule, MatIconModule, RouterLink],
   template: `
     @if (usuario(); as u) {
-      <h1 class="titulo" data-testid="saudacao">Olá, {{ u.nome }}</h1>
-      <mat-card appearance="outlined">
-        <mat-card-content>
-          <dl>
-            <dt>Perfil</dt>
-            <dd>{{ papel() }}</dd>
-            <dt>E-mail</dt>
-            <dd>{{ u.email }}</dd>
-          </dl>
-        </mat-card-content>
-      </mat-card>
+      <header class="cabecalho">
+        <p class="eyebrow">{{ papel() }}</p>
+        <h1 class="titulo" data-testid="saudacao">Olá, {{ u.nome }}</h1>
+        <p class="subtitulo">{{ u.email }}</p>
+      </header>
+
+      <section class="atalhos" aria-label="Acesso rápido">
+        @if (u.papel === 'Funcionario') {
+          <a class="atalho" routerLink="/minha-fila">
+            <span class="icone icone-azul"><mat-icon aria-hidden="true">inbox</mat-icon></span>
+            <div>
+              <h2>Minha fila</h2>
+              <p>Acompanhe seus tickets pendentes por prioridade e prazo, com ações rápidas.</p>
+            </div>
+            <mat-icon class="seta" aria-hidden="true">chevron_right</mat-icon>
+          </a>
+        }
+
+        <a class="atalho" routerLink="/tickets">
+          <span class="icone icone-indigo"><mat-icon aria-hidden="true">confirmation_number</mat-icon></span>
+          <div>
+            <h2>Tickets</h2>
+            <p>
+              @if (u.papel === 'Gestora') {
+                Consulte e filtre demandas de todas as filiais, status, prazos e responsáveis.
+              } @else {
+                Pesquise e filtre todo o histórico dos seus tickets, inclusive concluídos.
+              }
+            </p>
+          </div>
+          <mat-icon class="seta" aria-hidden="true">chevron_right</mat-icon>
+        </a>
+      </section>
     }
   `,
   styles: `
+    .cabecalho {
+      margin-bottom: 24px;
+    }
+    .eyebrow {
+      margin: 0 0 4px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--acento);
+    }
     .titulo {
-      font: var(--mat-sys-headline-small);
-      margin: 0 0 16px;
+      font-size: 1.85rem;
+      font-weight: 650;
+      letter-spacing: -0.025em;
+      line-height: 1.15;
+      margin: 0;
+      color: var(--texto-primario);
     }
-    dl {
+    .subtitulo {
+      margin: 6px 0 0;
+      color: var(--texto-secundario);
+      font-size: 0.92rem;
+    }
+    .atalhos {
       display: grid;
-      grid-template-columns: max-content 1fr;
-      gap: 8px 24px;
-      margin: 0;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 14px;
     }
-    dt {
-      color: var(--mat-sys-on-surface-variant);
+    .atalho {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      align-items: center;
+      gap: 14px;
+      padding: 18px 20px;
+      border-radius: 16px;
+      background: var(--superficie-cartao);
+      border: 1px solid var(--borda-sutil);
+      box-shadow: var(--sombra-cartao);
+      text-decoration: none;
+      color: inherit;
+      transition:
+        transform 180ms var(--ease-out),
+        box-shadow 180ms var(--ease-out),
+        border-color 180ms ease;
+
+      &:active {
+        transform: scale(0.985);
+      }
+
+      h2 {
+        margin: 0 0 4px;
+        font-size: 1rem;
+        font-weight: 600;
+        letter-spacing: -0.015em;
+      }
+
+      p {
+        margin: 0;
+        font-size: 0.85rem;
+        color: var(--texto-secundario);
+        line-height: 1.45;
+      }
     }
-    dd {
-      margin: 0;
+    @media (hover: hover) and (pointer: fine) {
+      .atalho:hover {
+        transform: translateY(-2px);
+        box-shadow: var(--sombra-cartao-hover);
+        border-color: var(--borda-forte);
+
+        .seta {
+          transform: translateX(3px);
+          color: var(--acento);
+        }
+      }
+    }
+    .icone {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+
+      mat-icon {
+        font-size: 22px;
+        width: 22px;
+        height: 22px;
+      }
+    }
+    .icone-azul {
+      background: rgba(0, 113, 227, 0.11);
+      color: #0071e3;
+    }
+    .icone-indigo {
+      background: rgba(88, 86, 214, 0.11);
+      color: #5856d6;
+    }
+    .seta {
+      color: var(--texto-secundario);
+      transition:
+        transform 180ms var(--ease-out),
+        color 180ms ease;
     }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
