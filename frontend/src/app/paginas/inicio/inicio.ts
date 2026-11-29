@@ -45,6 +45,15 @@ import { rotuloDoPapel } from '../../core/navegacao';
         </a>
 
         @if (u.papel === 'Gestora') {
+          <a class="atalho" routerLink="/modelos">
+            <span class="icone icone-azul"><mat-icon aria-hidden="true">event_repeat</mat-icon></span>
+            <div>
+              <h2>Modelos recorrentes</h2>
+              <p>Automatize demandas diárias, semanais e mensais com prévia das gerações.</p>
+            </div>
+            <mat-icon class="seta" aria-hidden="true">chevron_right</mat-icon>
+          </a>
+
           <a class="atalho" routerLink="/filiais">
             <span class="icone icone-verde"><mat-icon aria-hidden="true">store</mat-icon></span>
             <div>

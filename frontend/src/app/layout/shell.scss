@@ -63,15 +63,27 @@
   }
 }
 
+.area-principal {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+}
+
 .barra {
-  position: sticky;
-  top: 0;
+  flex: 0 0 auto;
   z-index: 10;
   height: 60px;
   padding: 0 20px;
   background: var(--superficie-vidro);
   backdrop-filter: blur(20px) saturate(180%);
   border-bottom: 1px solid var(--borda-sutil);
+}
+
+.rolagem {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .espaco {

@@ -61,6 +61,7 @@ export class Filiais implements OnInit {
   });
 
   readonly erroGrade = computed(() => validarGradeExpediente(this.grade()));
+  private selecaoSeq = 0;
 
   ngOnInit(): void {
     void this.carregarLista();
@@ -83,12 +84,17 @@ export class Filiais implements OnInit {
   }
 
   async selecionar(id: string): Promise<void> {
+    const seq = ++this.selecaoSeq;
     this.carregando.set(true);
     try {
       const detalhe = await this.filiaisApi.obter(id);
-      this.aplicarDetalhe(detalhe);
+      if (seq === this.selecaoSeq) {
+        this.aplicarDetalhe(detalhe);
+      }
     } finally {
-      this.carregando.set(false);
+      if (seq === this.selecaoSeq) {
+        this.carregando.set(false);
+      }
     }
   }
 
@@ -99,7 +105,10 @@ export class Filiais implements OnInit {
     try {
       const criada = await this.filiaisApi.criar(dados);
       this.avisos.open(`Filial "${criada.nome}" criada.`, 'OK', { duration: 4000 });
-      await this.carregarLista(criada.id);
+      this.selecaoSeq++;
+      this.aplicarDetalhe(criada);
+      const todas = await this.filiaisApi.listar();
+      this.lista.set(todas);
     } catch {
       // Erro exibido pelo interceptor.
     } finally {

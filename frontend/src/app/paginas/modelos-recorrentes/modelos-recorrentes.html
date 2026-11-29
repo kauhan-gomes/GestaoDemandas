@@ -1,0 +1,192 @@
+<div class="cabecalho">
+  <div>
+    <h1 class="titulo">Modelos recorrentes</h1>
+    <p class="subtitulo" data-testid="total-modelos">
+      {{ modelos().length }} {{ modelos().length === 1 ? 'modelo encontrado' : 'modelos encontrados' }}
+    </p>
+  </div>
+  <div class="acoes-topo">
+    <button
+      mat-stroked-button
+      type="button"
+      (click)="gerarAgora()"
+      [disabled]="gerando() || carregando()"
+      data-testid="botao-gerar-agora"
+    >
+      <mat-icon aria-hidden="true">bolt</mat-icon>
+      Gerar agora
+    </button>
+    <button
+      mat-flat-button
+      type="button"
+      (click)="novoModelo()"
+      [disabled]="carregando()"
+      data-testid="botao-novo-modelo"
+    >
+      <mat-icon aria-hidden="true">add</mat-icon>
+      Novo modelo
+    </button>
+  </div>
+</div>
+
+@if (ultimoResultado(); as res) {
+  <mat-card appearance="outlined" class="banner-geracao" data-testid="resultado-geracao">
+    <mat-card-content>
+      <div class="banner-linha">
+        <mat-icon aria-hidden="true">task_alt</mat-icon>
+        <span>
+          <strong>Geração executada:</strong>
+          {{ res.ticketsGerados }} {{ res.ticketsGerados === 1 ? 'ticket gerado' : 'tickets gerados' }} ·
+          {{ res.modelosAvaliados }} {{ res.modelosAvaliados === 1 ? 'modelo avaliado' : 'modelos avaliados' }}
+          @if (res.modelosIgnorados > 0) {
+            · {{ res.modelosIgnorados }} ignorado(s)
+          }
+        </span>
+      </div>
+      @if (res.avisos.length > 0) {
+        <ul class="avisos-geracao">
+          @for (a of res.avisos; track a) {
+            <li>{{ a }}</li>
+          }
+        </ul>
+      }
+    </mat-card-content>
+  </mat-card>
+}
+
+<mat-card appearance="outlined" class="card-filtros">
+  <mat-card-content>
+    <div class="filtros">
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>Filial</mat-label>
+        <mat-select [value]="filtroFilial()" (valueChange)="mudarFiltroFilial($event)" data-testid="filtro-modelo-filial">
+          <mat-option [value]="null">Todas as filiais</mat-option>
+          @for (f of filiais(); track f.id) {
+            <mat-option [value]="f.id">{{ f.nome }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>Responsável</mat-label>
+        <mat-select
+          [value]="filtroResponsavel()"
+          (valueChange)="mudarFiltroResponsavel($event)"
+          data-testid="filtro-modelo-responsavel"
+        >
+          <mat-option [value]="null">Todos os responsáveis</mat-option>
+          @for (u of funcionarios(); track u.id) {
+            <mat-option [value]="u.id">{{ u.nome }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>Situação</mat-label>
+        <mat-select [value]="filtroAtivo()" (valueChange)="mudarFiltroAtivo($event)" data-testid="filtro-modelo-ativo">
+          <mat-option value="todos">Todos</mat-option>
+          <mat-option value="ativos">Ativos</mat-option>
+          <mat-option value="pausados">Pausados</mat-option>
+        </mat-select>
+      </mat-form-field>
+    </div>
+  </mat-card-content>
+</mat-card>
+
+@if (carregando() || gerando()) {
+  <mat-progress-bar mode="indeterminate" class="progresso" />
+}
+
+@if (!carregando() && modelos().length === 0) {
+  <mat-card appearance="outlined" class="vazio" data-testid="modelos-vazia">
+    <mat-card-content>
+      <mat-icon aria-hidden="true">event_repeat</mat-icon>
+      <p>Nenhum modelo recorrente encontrado.</p>
+      <button mat-flat-button type="button" (click)="novoModelo()">Criar primeiro modelo</button>
+    </mat-card-content>
+  </mat-card>
+} @else {
+  <div class="lista" data-testid="lista-modelos">
+    @for (m of modelos(); track m.id) {
+      <mat-card
+        appearance="outlined"
+        class="cartao"
+        [class.cartao-pausado]="!m.ativo"
+        [attr.data-testid]="'modelo-card-' + m.titulo"
+      >
+        <mat-card-content>
+          <div class="topo-cartao">
+            <span class="selo" [class.selo-ativo]="m.ativo" [class.selo-pausado]="!m.ativo">
+              {{ m.ativo ? 'Ativo' : 'Pausado' }}
+            </span>
+            <span class="etiqueta" [class]="'etiqueta prioridade-' + m.prioridade">
+              {{ rotuloPrioridade[m.prioridade] }}
+            </span>
+          </div>
+
+          <h2 class="titulo-modelo">{{ m.titulo }}</h2>
+          @if (m.descricao) {
+            <p class="descricao-modelo">{{ m.descricao }}</p>
+          }
+
+          <div class="metadados">
+            <span>
+              <mat-icon aria-hidden="true">event_repeat</mat-icon>
+              {{ descreverRegra(m) }}
+            </span>
+            <span>
+              <mat-icon aria-hidden="true">schedule</mat-icon>
+              Prazo: {{ descreverPrazo(m) }}
+            </span>
+            <span>
+              <mat-icon aria-hidden="true">person</mat-icon>
+              {{ m.responsavelNome }} ({{ m.filialNome }})
+            </span>
+            <span>
+              <mat-icon aria-hidden="true">date_range</mat-icon>
+              Vigência: {{ formatarDataIso(m.dataInicio) }}
+              @if (m.dataFim) {
+                até {{ formatarDataIso(m.dataFim) }}
+              } @else {
+                em diante
+              }
+            </span>
+          </div>
+        </mat-card-content>
+
+        <mat-card-actions class="acoes">
+          <button
+            mat-stroked-button
+            type="button"
+            (click)="editar(m)"
+            [disabled]="ocupadoId() === m.id"
+            data-testid="modelo-acao-editar"
+          >
+            <mat-icon aria-hidden="true">edit</mat-icon>
+            Editar
+          </button>
+          <button
+            mat-stroked-button
+            type="button"
+            (click)="reatribuir(m)"
+            [disabled]="ocupadoId() === m.id"
+            data-testid="modelo-acao-reatribuir"
+          >
+            <mat-icon aria-hidden="true">swap_horiz</mat-icon>
+            Reatribuir
+          </button>
+          <button
+            mat-stroked-button
+            type="button"
+            (click)="alternarAtivo(m)"
+            [disabled]="ocupadoId() === m.id"
+            data-testid="modelo-acao-alternar"
+          >
+            <mat-icon aria-hidden="true">{{ m.ativo ? 'pause_circle' : 'play_circle' }}</mat-icon>
+            {{ m.ativo ? 'Pausar' : 'Ativar' }}
+          </button>
+        </mat-card-actions>
+      </mat-card>
+    }
+  </div>
+}

@@ -16,6 +16,7 @@ export const ITENS_NAVEGACAO: readonly ItemNavegacao[] = [
   { rota: '/', rotulo: 'Início', icone: 'home', papeis: [] },
   { rota: '/minha-fila', rotulo: 'Minha fila', icone: 'inbox', papeis: ['Funcionario'] },
   { rota: '/tickets', rotulo: 'Tickets', icone: 'confirmation_number', papeis: [] },
+  { rota: '/modelos', rotulo: 'Modelos', icone: 'event_repeat', papeis: ['Gestora'] },
   { rota: '/filiais', rotulo: 'Filiais', icone: 'store', papeis: ['Gestora'] },
   { rota: '/usuarios', rotulo: 'Usuários', icone: 'group', papeis: ['Gestora'] },
 ];

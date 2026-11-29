@@ -40,6 +40,12 @@ export const routes: Routes = [
         loadComponent: () => import('./paginas/ticket-detalhe/ticket-detalhe').then((m) => m.TicketDetalhe),
       },
       {
+        path: 'modelos',
+        title: 'Modelos recorrentes · Gestão de Demandas',
+        canActivate: [gestoraGuard],
+        loadComponent: () => import('./paginas/modelos-recorrentes/modelos-recorrentes').then((m) => m.ModelosRecorrentes),
+      },
+      {
         path: 'filiais',
         title: 'Filiais · Gestão de Demandas',
         canActivate: [gestoraGuard],

@@ -91,6 +91,21 @@ test('capturas das telas de acesso e tickets', async ({ page, request }) => {
     },
   });
 
+  await request.post('/api/modelos-recorrentes', {
+    headers: auth,
+    data: {
+      titulo: 'Conferência diária de estoque',
+      descricao: 'Validar saldo inicial com o sistema antes da abertura.',
+      prioridade: 'Alta',
+      frequencia: 'Diaria',
+      somenteDiasUteis: true,
+      tipoPrazo: 'FimDoExpediente',
+      prazoEmDiasUteis: false,
+      dataInicio: new Date().toISOString().slice(0, 10),
+      responsavelId: func.id,
+    },
+  });
+
   // Entra como funcionária para gerar histórico rico no t2 e capturar Início, Minha fila e Detalhe.
   await entrarPelaTela(page, func.email, func.senha);
   await page.screenshot({ path: join(destino!, 'inicio.png'), fullPage: true });
@@ -121,4 +136,8 @@ test('capturas das telas de acesso e tickets', async ({ page, request }) => {
   await page.getByRole('link', { name: 'Usuários', exact: true }).click();
   await expect(page.getByTestId('tabela-usuarios')).toBeVisible();
   await page.screenshot({ path: join(destino!, 'usuarios.png'), fullPage: true });
+
+  await page.getByRole('link', { name: 'Modelos', exact: true }).click();
+  await expect(page.getByTestId('lista-modelos')).toBeVisible();
+  await page.screenshot({ path: join(destino!, 'modelos.png'), fullPage: true });
 });

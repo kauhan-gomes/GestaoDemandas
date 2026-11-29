@@ -28,7 +28,7 @@
     </mat-nav-list>
   </mat-sidenav>
 
-  <mat-sidenav-content>
+  <mat-sidenav-content class="area-principal">
     <mat-toolbar class="barra">
       @if (telaPequena()) {
         <button mat-icon-button type="button" (click)="menu.toggle()" aria-label="Abrir menu">
@@ -47,8 +47,10 @@
       </button>
     </mat-toolbar>
 
-    <main class="conteudo">
-      <router-outlet />
-    </main>
+    <div class="rolagem">
+      <main class="conteudo">
+        <router-outlet />
+      </main>
+    </div>
   </mat-sidenav-content>
 </mat-sidenav-container>

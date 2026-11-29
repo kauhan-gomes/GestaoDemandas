@@ -3,7 +3,13 @@
     <h1 class="titulo">Filiais</h1>
     <p class="subtitulo">Gerencie unidades, horários de expediente (inclusive sábados) e datas sem expediente.</p>
   </div>
-  <button mat-flat-button type="button" (click)="novaFilial()" [disabled]="salvando()" data-testid="botao-nova-filial">
+  <button
+    mat-flat-button
+    type="button"
+    (click)="novaFilial()"
+    [disabled]="carregando() || salvando()"
+    data-testid="botao-nova-filial"
+  >
     <mat-icon aria-hidden="true">add</mat-icon>
     Nova filial
   </button>
