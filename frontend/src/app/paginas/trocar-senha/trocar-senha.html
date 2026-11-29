@@ -1,0 +1,60 @@
+<main class="pagina-acesso">
+  <mat-card class="cartao" appearance="outlined">
+    <mat-card-header>
+      <mat-icon mat-card-avatar class="logo" aria-hidden="true">lock_reset</mat-icon>
+      <mat-card-title>Defina sua senha</mat-card-title>
+      <mat-card-subtitle>
+        @if (usuario()?.deveTrocarSenha) {
+          Por segurança, troque a senha provisória antes de continuar.
+        } @else {
+          Escolha uma nova senha.
+        }
+      </mat-card-subtitle>
+    </mat-card-header>
+
+    @if (enviando()) {
+      <mat-progress-bar mode="indeterminate" aria-label="Salvando" />
+    }
+
+    <mat-card-content>
+      <form [formGroup]="form" (ngSubmit)="salvar()" novalidate>
+        <mat-form-field appearance="outline">
+          <mat-label>Senha atual</mat-label>
+          <input matInput type="password" formControlName="senhaAtual" autocomplete="current-password" required data-testid="senha-atual" />
+          @if (form.controls.senhaAtual.hasError('required')) {
+            <mat-error>Informe a senha atual.</mat-error>
+          }
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label>Nova senha</mat-label>
+          <input matInput type="password" formControlName="novaSenha" autocomplete="new-password" required data-testid="nova-senha" />
+        </mat-form-field>
+
+        <ul class="requisitos" aria-label="Requisitos da senha">
+          @for (r of requisitos(); track r.chave) {
+            <li [class.ok]="r.ok">
+              <mat-icon aria-hidden="true">{{ r.ok ? 'check_circle' : 'radio_button_unchecked' }}</mat-icon>
+              {{ r.mensagem }}
+            </li>
+          }
+        </ul>
+
+        <mat-form-field appearance="outline">
+          <mat-label>Confirme a nova senha</mat-label>
+          <input matInput type="password" formControlName="confirmacao" autocomplete="new-password" required data-testid="confirmacao" />
+        </mat-form-field>
+        @if (form.hasError('naoConferem') && form.controls.confirmacao.touched) {
+          <p class="erro" role="alert">As senhas não conferem.</p>
+        }
+
+        @if (erro(); as mensagem) {
+          <p class="erro" role="alert" data-testid="erro-troca">{{ mensagem }}</p>
+        }
+
+        <button mat-flat-button type="submit" [disabled]="enviando()" data-testid="botao-salvar-senha">Salvar nova senha</button>
+        <button mat-button type="button" (click)="sair()">Sair</button>
+      </form>
+    </mat-card-content>
+  </mat-card>
+</main>

@@ -1,0 +1,23 @@
+import { Papel } from './modelos';
+
+export interface ItemNavegacao {
+  rota: string;
+  rotulo: string;
+  icone: string;
+  /** Papéis que veem o item; vazio = todos os autenticados. */
+  papeis: readonly Papel[];
+}
+
+/**
+ * Itens do menu lateral. Cada etapa acrescenta as suas telas aqui
+ * (só entram itens de telas que já existem — nada de link para página vazia).
+ */
+export const ITENS_NAVEGACAO: readonly ItemNavegacao[] = [{ rota: '/', rotulo: 'Início', icone: 'home', papeis: [] }];
+
+export function itensPara(papel: Papel, itens: readonly ItemNavegacao[] = ITENS_NAVEGACAO): ItemNavegacao[] {
+  return itens.filter((i) => i.papeis.length === 0 || i.papeis.includes(papel));
+}
+
+export function rotuloDoPapel(papel: Papel): string {
+  return papel === 'Gestora' ? 'Gestora' : 'Funcionário';
+}

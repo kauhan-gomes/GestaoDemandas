@@ -10,7 +10,32 @@ Sistema web para controle de demandas (tickets) diárias, semanais, mensais e av
 
 - .NET SDK 10.0.404+ (fixado em `backend/global.json`)
 - PostgreSQL 17 rodando localmente (porta 5432)
-- Node.js 24 + Angular CLI (a partir da etapa do front-end)
+- Node.js 24 + npm 11 (frontend Angular 22)
+
+## Rodando localmente
+
+```powershell
+# Terminal 1 — API (https://localhost:7096; aplica migrations e cria a gestora inicial)
+cd backend
+dotnet run --project src/GestaoDemandas.Api --launch-profile https
+
+# Terminal 2 — Frontend (http://localhost:4200; /api é encaminhado para a API pelo proxy)
+cd frontend
+npm ci
+npm start
+```
+
+## Frontend
+
+```powershell
+cd frontend
+npm run lint          # angular-eslint
+npm test              # testes unitários (Vitest) — funções puras, sem mocks
+npm run build         # build de produção
+npm run e2e           # Playwright: navegador real + API real + PostgreSQL real (banco de testes)
+```
+
+O E2E limpa o banco `gestao_demandas_test`, sobe a API (porta 5299) e o Angular (porta 4299) com **segredos aleatórios gerados a cada execução** e roda os cenários no Chromium. Não há dados mockados: tudo passa pela API de verdade.
 
 ## Configuração local (uma vez)
 

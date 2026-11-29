@@ -1,0 +1,62 @@
+import { HttpErrorResponse } from '@angular/common/http';
+import { ChangeDetectionStrategy, Component, inject, input, signal } from '@angular/core';
+import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { MatButtonModule } from '@angular/material/button';
+import { MatCardModule } from '@angular/material/card';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatIconModule } from '@angular/material/icon';
+import { MatInputModule } from '@angular/material/input';
+import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { Router } from '@angular/router';
+import { AuthService } from '../../core/auth.service';
+import { mensagemDeErro } from '../../core/erros';
+
+@Component({
+  selector: 'app-entrar',
+  imports: [ReactiveFormsModule, MatCardModule, MatFormFieldModule, MatInputModule, MatButtonModule, MatIconModule, MatProgressBarModule],
+  templateUrl: './entrar.html',
+  styleUrl: './entrar.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class Entrar {
+  private readonly auth = inject(AuthService);
+  private readonly router = inject(Router);
+
+  /** Destino após o login (vem da query string ?retorno=). */
+  readonly retorno = input<string>();
+
+  readonly enviando = signal(false);
+  readonly erro = signal<string | null>(null);
+  readonly mostrarSenha = signal(false);
+
+  readonly form = inject(NonNullableFormBuilder).group({
+    email: ['', [Validators.required, Validators.email, Validators.maxLength(254)]],
+    senha: ['', [Validators.required, Validators.maxLength(128)]],
+  });
+
+  async entrar(): Promise<void> {
+    if (this.form.invalid || this.enviando()) {
+      this.form.markAllAsTouched();
+      return;
+    }
+
+    this.enviando.set(true);
+    this.erro.set(null);
+    try {
+      const { email, senha } = this.form.getRawValue();
+      const usuario = await this.auth.entrar(email.trim(), senha);
+      await this.router.navigateByUrl(usuario.deveTrocarSenha ? '/trocar-senha' : this.destinoSeguro());
+    } catch (e) {
+      this.erro.set(e instanceof HttpErrorResponse ? mensagemDeErro(e.status, e.error) : 'Não foi possível entrar.');
+      this.form.controls.senha.reset();
+    } finally {
+      this.enviando.set(false);
+    }
+  }
+
+  /** Só aceita destinos internos (evita redirecionamento aberto para outro site). */
+  private destinoSeguro(): string {
+    const destino = this.retorno();
+    return destino && destino.startsWith('/') && !destino.startsWith('//') ? destino : '/';
+  }
+}
