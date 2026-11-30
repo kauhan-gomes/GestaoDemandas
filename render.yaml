@@ -14,9 +14,7 @@ services:
       - key: Database__MigrarNaInicializacao
         value: "true"
       - key: ConnectionStrings__Default
-        fromDatabase:
-          name: gestao-demandas-db
-          property: connectionString
+        sync: false
       - key: Jwt__ChaveAssinatura
         sync: false
       - key: Seed__GestoraNome
@@ -25,9 +23,3 @@ services:
         sync: false
       - key: Seed__GestoraSenha
         sync: false
-
-databases:
-  - name: gestao-demandas-db
-    region: virginia
-    plan: free
-    databaseName: gestao_demandas
