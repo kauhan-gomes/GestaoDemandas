@@ -154,18 +154,42 @@ test('minha fila destaca atrasados primeiro e executa ciclo completo pelas açõ
   await expect(cardFluxo).toContainText('Em andamento');
 
   await cardFluxo.getByTestId('acao-finalizar').click();
+  await expect(page.getByTestId('dialogo-motivo-confirmar')).toBeDisabled();
+  await page.getByTestId('dialogo-motivo-campo').fill('Caixa conferido sem divergências e relatório salvo.');
+  await page.getByTestId('dialogo-motivo-confirmar').click();
   // Ticket concluído sai da fila de pendentes.
   await expect(cards).toHaveCount(3);
   await expect(cardFluxo).toHaveCount(0);
+
+  // Clicar na área do card abre diretamente o detalhe do ticket para ver a descrição.
+  await page.getByTestId(`fila-card-${tAtrasado.codigo}`).locator('mat-card-content').click();
+  await expect(page).toHaveURL(new RegExp(`/tickets/${tAtrasado.id}$`));
+  await expect(page.getByTestId('detalhe-descricao')).toHaveText('Validar saldo físico com o sistema.');
 });
 
-test('detalhe permite ajustar horários com motivo e exibe histórico completo de auditoria', async ({ page }) => {
+test('detalhe exibe o que foi feito, permite comentar andamento, ajustar horários e audita tudo', async ({ page }) => {
   await entrarPelaTela(page, carla.email, carla.senha);
   await page.goto(`/tickets/${tFluxo.id}`);
 
   await expect(page.getByTestId('detalhe-codigo')).toHaveText(tFluxo.codigo);
   await expect(page.getByTestId('detalhe-status')).toHaveText('Concluído');
+  await expect(page.getByTestId('detalhe-resolucao')).toHaveText(
+    'Caixa conferido sem divergências e relatório salvo.',
+  );
   await expect(page.getByTestId('lista-impedimentos')).toContainText('Aguardando comprovante do banco');
+
+  // Registra comentário de andamento e confirma persistência após recarregar.
+  await page.getByTestId('comentario-campo').fill('Comprovante enviado também por e-mail para conferência.');
+  await page.getByTestId('comentario-enviar').click();
+  await expect(page.getByTestId('lista-comentarios')).toContainText(
+    'Comprovante enviado também por e-mail para conferência.',
+  );
+  await expect(page.getByTestId('lista-comentarios')).toContainText('Carla E2E');
+
+  await page.reload();
+  await expect(page.getByTestId('lista-comentarios')).toContainText(
+    'Comprovante enviado também por e-mail para conferência.',
+  );
 
   // Ajusta o horário de início para 20 min atrás (não cai no impedimento, que aconteceu depois).
   await page.getByTestId('acao-ajustar-horarios').click();
@@ -179,7 +203,9 @@ test('detalhe permite ajustar horários com motivo e exibe histórico completo d
   await expect(historico.getByTestId('evento-Iniciado')).toBeVisible();
   await expect(historico.getByTestId('evento-ImpedimentoSinalizado')).toContainText('Aguardando comprovante do banco');
   await expect(historico.getByTestId('evento-Retomado')).toBeVisible();
-  await expect(historico.getByTestId('evento-Finalizado')).toBeVisible();
+  await expect(historico.getByTestId('evento-Finalizado')).toContainText(
+    'Caixa conferido sem divergências e relatório salvo.',
+  );
   await expect(historico.getByTestId('evento-HorariosAjustados')).toContainText('Esqueci de clicar ao começar');
 });
 
@@ -260,9 +286,12 @@ test('gestora filtra a lista com persistência na URL e busca por código', asyn
 test('gestora reabre ticket concluído e cancela ticket aberto registrando motivos na auditoria', async ({ page }) => {
   await entrarPelaTela(page, EMAIL_GESTORA, SENHA_GESTORA_DEFINITIVA);
 
-  // Reabre ticket concluído.
+  // Reabre ticket concluído e registra comentário da gestora.
   await page.goto(`/tickets/${tFluxo.id}`);
   await expect(page.getByTestId('detalhe-status')).toHaveText('Concluído');
+  await page.getByTestId('comentario-campo').fill('Favor anexar também o comprovante do Pix.');
+  await page.getByTestId('comentario-enviar').click();
+  await expect(page.getByTestId('lista-comentarios')).toContainText('Favor anexar também o comprovante do Pix.');
   await page.getByTestId('acao-reabrir').click();
   await page.getByTestId('dialogo-motivo-campo').fill('Faltou anexar o comprovante');
   await page.getByTestId('dialogo-motivo-confirmar').click();
@@ -272,7 +301,7 @@ test('gestora reabre ticket concluído e cancela ticket aberto registrando motiv
     'Faltou anexar o comprovante',
   );
 
-  // Cancela ticket aberto.
+  // Cancela ticket aberto (campo de comentário deixa de ser exibido).
   await page.goto(`/tickets/${tSemPrazo.id}`);
   await expect(page.getByTestId('detalhe-status')).toHaveText('Aberto');
   await page.getByTestId('acao-cancelar').click();
@@ -281,6 +310,7 @@ test('gestora reabre ticket concluído e cancela ticket aberto registrando motiv
 
   await expect(page.getByTestId('detalhe-status')).toHaveText('Cancelado');
   await expect(page.getByTestId('barra-acoes')).toHaveCount(0);
+  await expect(page.getByTestId('comentario-campo')).toHaveCount(0);
   await expect(page.getByTestId('historico-auditoria').getByTestId('evento-Cancelado')).toContainText(
     'Demanda substituída por novo processo',
   );

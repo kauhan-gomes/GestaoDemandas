@@ -97,8 +97,9 @@ public sealed class TicketsComandosTests(BancoDeTestes banco) : IAsyncLifetime
         var impedido = await LerAsync(await _c.Ana.PostAsJsonAsync($"/api/tickets/{ticket.Id}/impedimento", new { motivo = "Aguardando fornecedor" }, Json));
         impedido.Status.ShouldBe("EmImpedimento");
         await LerAsync(await _c.Ana.PostAsync($"/api/tickets/{ticket.Id}/retomar", null));
-        var concluido = await LerAsync(await _c.Ana.PostAsync($"/api/tickets/{ticket.Id}/finalizar", null));
+        var concluido = await LerAsync(await _c.Ana.PostAsJsonAsync($"/api/tickets/{ticket.Id}/finalizar", new { resolucao = "Caixa conferido e relatório enviado." }, Json));
         concluido.Status.ShouldBe("Concluido");
+        concluido.Resolucao.ShouldBe("Caixa conferido e relatório enviado.");
 
         var ajustado = await LerAsync(await _c.Ana.PostAsJsonAsync($"/api/tickets/{ticket.Id}/ajustar-horarios", new
         {
@@ -149,13 +150,48 @@ public sealed class TicketsComandosTests(BancoDeTestes banco) : IAsyncLifetime
     {
         var ticket = await _c.CriarTicketAsync(_c.AnaId);
 
-        using var finalizarSemIniciar = await _c.Ana.PostAsync($"/api/tickets/{ticket.Id}/finalizar", null);
+        using var finalizarSemIniciar = await _c.Ana.PostAsJsonAsync($"/api/tickets/{ticket.Id}/finalizar", new { resolucao = "Concluído sem iniciar" }, Json);
         using var impedimentoSemMotivo = await _c.Ana.PostAsJsonAsync($"/api/tickets/{ticket.Id}/impedimento", new { motivo = "" }, Json);
         using var retomarSemImpedimento = await _c.Ana.PostAsync($"/api/tickets/{ticket.Id}/retomar", null);
 
         finalizarSemIniciar.StatusCode.ShouldBe(HttpStatusCode.UnprocessableEntity);
         impedimentoSemMotivo.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
         retomarSemImpedimento.StatusCode.ShouldBe(HttpStatusCode.UnprocessableEntity);
+
+        // Finalizar exige relato do que foi feito (>= 3 caracteres).
+        await LerAsync(await _c.Ana.PostAsync($"/api/tickets/{ticket.Id}/iniciar", null));
+        using var semResolucao = await _c.Ana.PostAsJsonAsync($"/api/tickets/{ticket.Id}/finalizar", new { resolucao = "" }, Json);
+        using var resolucaoCurta = await _c.Ana.PostAsJsonAsync($"/api/tickets/{ticket.Id}/finalizar", new { resolucao = "ok" }, Json);
+        semResolucao.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        resolucaoCurta.StatusCode.ShouldBe(HttpStatusCode.UnprocessableEntity);
+    }
+
+    [Fact]
+    public async Task ResponsavelEGestoraRegistramComentariosComIsolamentoEValidacao()
+    {
+        var ticket = await _c.CriarTicketAsync(_c.AnaId);
+
+        var comAna = await LerAsync(await _c.Ana.PostAsJsonAsync($"/api/tickets/{ticket.Id}/comentarios", new { texto = "Separei os comprovantes do período." }, Json));
+        comAna.Comentarios.ShouldHaveSingleItem();
+        comAna.Comentarios[0].AutorNome.ShouldBe("Ana");
+        comAna.Comentarios[0].Texto.ShouldBe("Separei os comprovantes do período.");
+
+        var comGestora = await LerAsync(await _c.Gestora.PostAsJsonAsync($"/api/tickets/{ticket.Id}/comentarios", new { texto = "Perfeito, pode seguir para fechamento." }, Json));
+        comGestora.Comentarios.Count.ShouldBe(2);
+        comGestora.Comentarios[1].AutorNome.ShouldBe("Gestora de Teste");
+
+        // Outro funcionário não pode comentar nem ver o ticket (404).
+        using var outro = await _c.Bruno.PostAsJsonAsync($"/api/tickets/{ticket.Id}/comentarios", new { texto = "Tentativa indevida" }, Json);
+        outro.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+
+        // Texto vazio retorna 400.
+        using var vazio = await _c.Ana.PostAsJsonAsync($"/api/tickets/{ticket.Id}/comentarios", new { texto = "" }, Json);
+        vazio.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+
+        // Ticket cancelado não aceita novos comentários (422).
+        await LerAsync(await _c.Gestora.PostAsJsonAsync($"/api/tickets/{ticket.Id}/cancelar", new { motivo = "Demanda cancelada" }, Json));
+        using var aposCancelar = await _c.Gestora.PostAsJsonAsync($"/api/tickets/{ticket.Id}/comentarios", new { texto = "Comentário tardio" }, Json);
+        aposCancelar.StatusCode.ShouldBe(HttpStatusCode.UnprocessableEntity);
     }
 
     [Fact]
@@ -182,7 +218,7 @@ public sealed class TicketsComandosTests(BancoDeTestes banco) : IAsyncLifetime
 
         var outro = await _c.CriarTicketAsync(_c.AnaId, titulo: "Outro");
         await LerAsync(await _c.Ana.PostAsync($"/api/tickets/{outro.Id}/iniciar", null));
-        await LerAsync(await _c.Ana.PostAsync($"/api/tickets/{outro.Id}/finalizar", null));
+        await LerAsync(await _c.Ana.PostAsJsonAsync($"/api/tickets/{outro.Id}/finalizar", new { resolucao = "Primeira entrega concluída." }, Json));
         var reaberto = await LerAsync(await _c.Gestora.PostAsJsonAsync($"/api/tickets/{outro.Id}/reabrir", new { motivo = "Refazer conferência" }, Json));
         reaberto.Status.ShouldBe("EmAndamento");
         reaberto.FinalizadoEm.ShouldBeNull();

@@ -95,7 +95,7 @@ public sealed class TicketsListagemTests(BancoDeTestes banco) : IAsyncLifetime
         await CriarAsync(_c.AnaId, "No prazo", "Media", DateTimeOffset.UtcNow.AddDays(1));
         await CriarAsync(_c.AnaId, "Sem prazo", "Media");
         await LerAsync(await _c.Ana.PostAsync($"/api/tickets/{vencidoConcluido.Id}/iniciar", null));
-        await LerAsync(await _c.Ana.PostAsync($"/api/tickets/{vencidoConcluido.Id}/finalizar", null));
+        await LerAsync(await _c.Ana.PostAsJsonAsync($"/api/tickets/{vencidoConcluido.Id}/finalizar", new { resolucao = "Finalizado após conferência." }, Json));
         await banco.VencerPrazoAsync(vencido.Id, TimeSpan.FromHours(2));
         await banco.VencerPrazoAsync(vencidoConcluido.Id, TimeSpan.FromHours(2));
 
@@ -118,7 +118,7 @@ public sealed class TicketsListagemTests(BancoDeTestes banco) : IAsyncLifetime
         await CriarAsync(_c.BrunoId, "Do Bruno", "Urgente");
         await banco.VencerPrazoAsync(baixaAtrasada.Id, TimeSpan.FromMinutes(30));
         await LerAsync(await _c.Ana.PostAsync($"/api/tickets/{concluido.Id}/iniciar", null));
-        await LerAsync(await _c.Ana.PostAsync($"/api/tickets/{concluido.Id}/finalizar", null));
+        await LerAsync(await _c.Ana.PostAsJsonAsync($"/api/tickets/{concluido.Id}/finalizar", new { resolucao = "Atividade finalizada." }, Json));
         await LerAsync(await _c.Gestora.PostAsJsonAsync($"/api/tickets/{cancelado.Id}/cancelar", new { motivo = "Não precisa" }, Json));
         await LerAsync(await _c.Ana.PostAsJsonAsync($"/api/tickets/{altaPrazoLonge.Id}/impedimento", new { motivo = "Aguardando peça" }, Json));
 

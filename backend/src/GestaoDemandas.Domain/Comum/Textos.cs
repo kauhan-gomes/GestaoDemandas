@@ -5,6 +5,9 @@ public static class Textos
 {
     public const int TamanhoMinimoMotivo = 3;
     public const int TamanhoMaximoMotivo = 500;
+    public const int TamanhoMinimoResolucao = 3;
+    public const int TamanhoMaximoResolucao = 4000;
+    public const int TamanhoMaximoComentario = 2000;
 
     internal static string Obrigatorio(string? valor, int tamanhoMaximo, string campo)
     {
@@ -42,4 +45,15 @@ public static class Textos
             ? throw new DomainException($"O motivo deve ter ao menos {TamanhoMinimoMotivo} caracteres.")
             : texto;
     }
+
+    internal static string Resolucao(string? valor)
+    {
+        var texto = Obrigatorio(valor, TamanhoMaximoResolucao, "O relato do que foi feito");
+        return texto.Length < TamanhoMinimoResolucao
+            ? throw new DomainException($"O relato do que foi feito deve ter ao menos {TamanhoMinimoResolucao} caracteres.")
+            : texto;
+    }
+
+    internal static string Comentario(string? valor) =>
+        Obrigatorio(valor, TamanhoMaximoComentario, "O comentário");
 }

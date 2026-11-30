@@ -110,6 +110,114 @@ mat-card-header {
   color: var(--texto-primario);
 }
 
+.card-resolucao {
+  background: linear-gradient(180deg, rgba(22, 163, 74, 0.055), rgba(255, 255, 255, 0.96));
+  border-color: rgba(22, 163, 74, 0.24) !important;
+  border-left: 3.5px solid #16a34a !important;
+}
+
+.titulo-com-icone {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 7px;
+
+  mat-icon {
+    font-size: 19px;
+    width: 19px;
+    height: 19px;
+    color: #16a34a;
+  }
+}
+
+.estado-comentarios {
+  margin-bottom: 14px;
+}
+
+.lista-comentarios {
+  list-style: none;
+  margin: 0 0 16px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.comentario-item {
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--superficie-suave);
+  border: 1px solid var(--borda-sutil);
+  transition: background-color 140ms ease;
+
+  &.comentario-proprio {
+    background: rgba(0, 113, 227, 0.045);
+    border-color: rgba(0, 113, 227, 0.16);
+  }
+}
+
+.comentario-topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.comentario-autor {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+
+  strong {
+    font-size: 0.9rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    color: var(--texto-primario);
+  }
+}
+
+.etiqueta-voce {
+  font-size: 0.7rem;
+  font-weight: 600;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgba(0, 113, 227, 0.12);
+  color: var(--acento);
+}
+
+.comentario-texto {
+  margin: 0;
+  white-space: pre-wrap;
+  line-height: 1.55;
+  font-size: 0.92rem;
+  color: var(--texto-primario);
+}
+
+.form-comentario {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 12px;
+  border-top: 1px solid var(--borda-sutil);
+}
+
+.campo-comentario {
+  width: 100%;
+}
+
+.acoes-comentario {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.dica-atalho {
+  font-size: 0.78rem;
+  color: var(--texto-secundario);
+}
+
 .texto-suave {
   margin: 0;
   color: var(--texto-secundario);

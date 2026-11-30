@@ -116,8 +116,10 @@ test('kanban permite arrastar cartões entre colunas válidas e pede motivo ao s
     page.getByTestId('kanban-coluna-EmAndamento').getByTestId(`kanban-card-${ticketComPrazo.codigo}`),
   ).toBeVisible();
 
-  // Em andamento -> Concluído (Finalizar)
+  // Em andamento -> Concluído (Finalizar exige relato do que foi feito)
   await arrastarPara(page, card(), page.getByTestId('kanban-drop-Concluido'));
+  await page.getByTestId('dialogo-motivo-campo').fill('Inventário conferido e planilhas atualizadas.');
+  await page.getByTestId('dialogo-motivo-confirmar').click();
   await expect(
     page.getByTestId('kanban-coluna-Concluido').getByTestId(`kanban-card-${ticketComPrazo.codigo}`),
   ).toBeVisible();

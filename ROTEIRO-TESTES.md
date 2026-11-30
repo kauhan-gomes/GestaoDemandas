@@ -84,22 +84,27 @@ Acesse: **http://localhost:4200**
 
 ---
 
-## 6. Fluxo do Funcionário: Minha Fila, Execução, Impedimento, Ajuste de Horários e Isolamento
+## 6. Fluxo do Funcionário: Minha Fila, Descrição, Comentários, "O que foi feito", Ajuste de Horários e Isolamento
 
 1. Clique em **Sair** (canto superior direito) e entre como **Ana** (usando a senha provisória anotada no passo 3; troque a senha no primeiro acesso).
 2. Observe o menu lateral: **Filiais**, **Usuários** e **Modelos** não aparecem; aparece **Minha fila**.
 3. Tente acessar `/filiais`, `/usuarios` ou `/modelos` pela barra do navegador → redirecionado para `/`.
 4. Tente colar na URL o `/tickets/<id-do-ticket-do-Bruno>` → deve exibir **Ticket não encontrado** (isolamento 404).
-5. Em **Minha fila**, execute um ticket pelas ações rápidas:
-   - **Iniciar** → **Impedimento** (informe um motivo) → **Retomar** → **Finalizar**.
-6. Abra o detalhe do ticket concluído, clique em **Ajustar horários**, altere o horário de início para alguns minutos antes com um motivo e salve → confira toda a linha do tempo na **Auditoria** (Criado → Iniciado → Impedimento → Retomado → Finalizado → Horários ajustados).
+5. Em **Minha fila**, clique diretamente sobre o card de um ticket (ou no botão **Detalhes**) → deve abrir o detalhe exibindo a **Descrição** completa.
+6. No detalhe do ticket, execute o ciclo completo:
+   - Clique em **Iniciar** → escreva um texto em **Comentários e andamento** e clique em **Registrar comentário** (ou `Ctrl+Enter`) → recarregue a página (`F5`) e confirme que o comentário permanece salvo com seu nome e horário.
+   - Teste **Sinalizar impedimento** (informe um motivo) → **Retomar**.
+   - Clique em **Finalizar** → deve abrir o diálogo obrigatório **"O que foi feito"** (botão **Concluir ticket** fica desabilitado enquanto estiver vazio ou com menos de 3 caracteres); preencha o relato do que foi executado e confirme.
+   - Confira o card em destaque verde **"O que foi feito"** logo abaixo da **Descrição** e o registro na **Auditoria**.
+7. Ainda no detalhe do ticket concluído, clique em **Ajustar horários**, altere o horário de início para alguns minutos antes com um motivo e salve → confira toda a linha do tempo na **Auditoria** (Criado → Iniciado → Impedimento → Retomado → Finalizado → Horários ajustados).
+8. Volte como **Gestora**, abra o mesmo ticket, veja a descrição, o relato **"O que foi feito"** e adicione também um comentário de andamento da gestão.
 
 ---
 
 ## 7. Kanban, Calendário e Dashboard
 
 1. **Kanban (`/kanban`):**
-   - Como funcionária, arraste um cartão de *Aberto* → *Em andamento* → *Em impedimento* (deve abrir o diálogo pedindo motivo) → *Em andamento* → *Concluído*.
+   - Como funcionária, arraste um cartão de *Aberto* → *Em andamento* → *Em impedimento* (deve abrir o diálogo pedindo motivo) → *Em andamento* → *Concluído* (deve abrir o diálogo obrigatório **"O que foi feito"**).
    - Como gestora, filtre por filial e arraste um cartão de *Concluído* → *Em andamento* (deve abrir o diálogo de **Reabrir** pedindo motivo).
 2. **Calendário (`/calendario`):**
    - Confira os tickets com prazo aparecendo nas datas certas, alterne entre **Mês** e **Semana** e verifique os tickets sem prazo no painel lateral **Sem prazo definido**.

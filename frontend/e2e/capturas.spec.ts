@@ -119,6 +119,22 @@ test('capturas das telas de acesso e tickets', async ({ page, request }) => {
 
   await page.goto(`/tickets/${t2.id}`);
   await expect(page.getByTestId('historico-auditoria').getByTestId('evento-ImpedimentoSinalizado')).toBeVisible();
+  await page.getByTestId('comentario-campo').fill('Separei todos os XMLs da semana e validei os valores com o ERP.');
+  await page.getByTestId('comentario-enviar').click();
+  await expect(page.getByTestId('lista-comentarios')).toContainText('Separei todos os XMLs');
+
+  await request.post(`/api/tickets/${t2.id}/comentarios`, {
+    headers: auth,
+    data: { texto: 'Perfeito Marina! Assim que o portal voltar, pode finalizar o envio.' },
+  });
+
+  await page.getByTestId('acao-retomar').click();
+  await page.getByTestId('acao-finalizar').click();
+  await page
+    .getByTestId('dialogo-motivo-campo')
+    .fill('Portal restabelecido. Todos os 42 XMLs enviados com sucesso e protocolo #88412 salvo na pasta fiscal.');
+  await page.getByTestId('dialogo-motivo-confirmar').click();
+  await expect(page.getByTestId('card-resolucao')).toBeVisible();
   await page.screenshot({ path: join(destino!, 'ticket-detalhe.png'), fullPage: true });
 
   // Entra como gestora para capturar a Lista de tickets, Filiais e Usuários.
@@ -146,7 +162,7 @@ test('capturas das telas de acesso e tickets', async ({ page, request }) => {
   await page.screenshot({ path: join(destino!, 'kanban.png'), fullPage: true });
 
   await page.getByRole('link', { name: 'Calendário', exact: true }).click();
-  await expect(page.getByTestId(`calendario-evento-${t2.codigo}`)).toBeVisible();
+  await expect(page.getByTestId(`calendario-evento-${t1.codigo}`)).toBeVisible();
   await page.screenshot({ path: join(destino!, 'calendario.png'), fullPage: true });
 
   await page.getByRole('link', { name: 'Dashboard', exact: true }).click();

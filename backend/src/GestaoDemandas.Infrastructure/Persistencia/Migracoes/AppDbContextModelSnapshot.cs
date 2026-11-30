@@ -67,6 +67,42 @@ namespace GestaoDemandas.Infrastructure.Persistencia.Migracoes
                     b.ToTable("filiais", (string)null);
                 });
 
+            modelBuilder.Entity("GestaoDemandas.Domain.Tickets.ComentarioTicket", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("AutorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("autor_id");
+
+                    b.Property<DateTimeOffset>("Em")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("em");
+
+                    b.Property<string>("Texto")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("texto");
+
+                    b.Property<Guid>("TicketId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("ticket_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_ticket_comentarios");
+
+                    b.HasIndex("AutorId")
+                        .HasDatabaseName("ix_ticket_comentarios_autor_id");
+
+                    b.HasIndex("TicketId", "Em")
+                        .HasDatabaseName("ix_ticket_comentarios_ticket_id_em");
+
+                    b.ToTable("ticket_comentarios", (string)null);
+                });
+
             modelBuilder.Entity("GestaoDemandas.Domain.Tickets.EventoTicket", b =>
                 {
                     b.Property<Guid>("Id")
@@ -328,6 +364,11 @@ namespace GestaoDemandas.Infrastructure.Persistencia.Migracoes
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)")
                         .HasColumnName("prioridade");
+
+                    b.Property<string>("Resolucao")
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)")
+                        .HasColumnName("resolucao");
 
                     b.Property<Guid>("ResponsavelId")
                         .HasColumnType("uuid")
@@ -682,6 +723,23 @@ namespace GestaoDemandas.Infrastructure.Persistencia.Migracoes
                     b.Navigation("Expedientes");
                 });
 
+            modelBuilder.Entity("GestaoDemandas.Domain.Tickets.ComentarioTicket", b =>
+                {
+                    b.HasOne("GestaoDemandas.Infrastructure.Identidade.Usuario", null)
+                        .WithMany()
+                        .HasForeignKey("AutorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_ticket_comentarios_asp_net_users_autor_id");
+
+                    b.HasOne("GestaoDemandas.Domain.Tickets.Ticket", null)
+                        .WithMany("Comentarios")
+                        .HasForeignKey("TicketId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_ticket_comentarios_tickets_ticket_id");
+                });
+
             modelBuilder.Entity("GestaoDemandas.Domain.Tickets.EventoTicket", b =>
                 {
                     b.HasOne("GestaoDemandas.Domain.Tickets.Ticket", null)
@@ -793,6 +851,8 @@ namespace GestaoDemandas.Infrastructure.Persistencia.Migracoes
 
             modelBuilder.Entity("GestaoDemandas.Domain.Tickets.Ticket", b =>
                 {
+                    b.Navigation("Comentarios");
+
                     b.Navigation("Eventos");
 
                     b.Navigation("Impedimentos");

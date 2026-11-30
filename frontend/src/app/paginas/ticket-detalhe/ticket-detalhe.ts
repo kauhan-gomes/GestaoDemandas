@@ -1,11 +1,14 @@
 import { DatePipe, formatDate } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
+import { AbstractControl, FormControl, FormGroup, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatDialog } from '@angular/material/dialog';
 import { MatDividerModule } from '@angular/material/divider';
+import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
+import { MatInputModule } from '@angular/material/input';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { RouterLink } from '@angular/router';
@@ -43,16 +46,23 @@ interface EventoExibido {
   mudancas: string[];
 }
 
-/** Detalhe completo de um ticket: estado, ações permitidas (com If-Match), impedimentos e histórico de auditoria. */
+function comentarioNaoVazio(control: AbstractControl<string>): ValidationErrors | null {
+  return (control.value ?? '').trim().length > 0 ? null : { required: true };
+}
+
+/** Detalhe completo de um ticket: estado, ações permitidas (com If-Match), relato de conclusão, comentários, impedimentos e histórico. */
 @Component({
   selector: 'app-ticket-detalhe',
   imports: [
     DatePipe,
     RouterLink,
+    ReactiveFormsModule,
     MatButtonModule,
     MatCardModule,
     MatDividerModule,
+    MatFormFieldModule,
     MatIconModule,
+    MatInputModule,
     MatProgressBarModule,
   ],
   templateUrl: './ticket-detalhe.html',
@@ -78,8 +88,21 @@ export class TicketDetalhe {
   private usuariosCache: Usuario[] = [];
   readonly carregando = signal(false);
   readonly executando = signal(false);
+  readonly enviandoComentario = signal(false);
   readonly naoEncontrado = signal(false);
   readonly erroCarregamento = signal<string | null>(null);
+
+  readonly comentario = new FormControl('', {
+    nonNullable: true,
+    validators: [comentarioNaoVazio, Validators.maxLength(2000)],
+  });
+  readonly formComentario = new FormGroup({ texto: this.comentario });
+
+  readonly usuarioAtualId = computed(() => this.auth.usuario()?.id ?? null);
+  readonly podeComentar = computed(() => {
+    const t = this.ticket();
+    return Boolean(t && t.status !== 'Cancelado');
+  });
 
   readonly acoes = computed<readonly AcaoTicket[]>(() => {
     const t = this.ticket();
@@ -131,7 +154,46 @@ export class TicketDetalhe {
   async finalizar(): Promise<void> {
     const t = this.ticket();
     if (!t) return;
-    await this.executar(() => this.tickets.finalizar(t.id, t.versao), 'Ticket finalizado.');
+    const resolucao = await this.pedirMotivo({
+      titulo: `Finalizar ticket · ${t.codigo}`,
+      descricao: 'Descreva o que foi feito para concluir esta demanda.',
+      rotuloCampo: 'O que foi feito',
+      placeholder: 'Ex.: Caixa conferido, divergência ajustada e comprovante arquivado.',
+      valorInicial: t.resolucao ?? '',
+      rotuloConfirmar: 'Concluir ticket',
+      maxLength: 4000,
+      linhas: 5,
+      erroObrigatorio: 'Descreva o que foi feito.',
+    });
+    if (!resolucao) return;
+    await this.executar(() => this.tickets.finalizar(t.id, resolucao, t.versao), 'Ticket finalizado.');
+  }
+
+  async enviarComentario(): Promise<void> {
+    const t = this.ticket();
+    this.comentario.markAsTouched();
+    if (!t || this.comentario.invalid || this.enviandoComentario()) {
+      return;
+    }
+    const texto = this.comentario.value.trim();
+    this.enviandoComentario.set(true);
+    try {
+      const atualizado = await this.tickets.comentar(t.id, texto);
+      this.ticket.set(atualizado);
+      this.comentario.reset('');
+      this.avisos.open('Comentário registrado.', 'OK', { duration: 3500 });
+    } catch {
+      // Erro exibido pelo interceptor.
+    } finally {
+      this.enviandoComentario.set(false);
+    }
+  }
+
+  aoPressionarTeclaComentario(evento: KeyboardEvent): void {
+    if ((evento.ctrlKey || evento.metaKey) && evento.key === 'Enter') {
+      evento.preventDefault();
+      void this.enviarComentario();
+    }
   }
 
   async retomar(): Promise<void> {
@@ -261,6 +323,7 @@ export class TicketDetalhe {
     this.carregando.set(true);
     this.naoEncontrado.set(false);
     this.erroCarregamento.set(null);
+    this.comentario.reset('');
 
     if (this.auth.ehGestora() && !this.nomesCarregados) {
       void this.carregarNomesAuxiliares();

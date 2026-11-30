@@ -120,7 +120,7 @@ public sealed class DiaDeOperacaoTests(BancoDeTestes banco)
         await CenarioTickets.LerAsync(await f.Client.PostAsync($"/api/tickets/{primeiro.Id}/iniciar", null));
         await CenarioTickets.LerAsync(await f.Client.PostAsync($"/api/tickets/{segundo.Id}/iniciar", null));
         await CenarioTickets.LerAsync(await f.Client.PostAsJsonAsync($"/api/tickets/{segundo.Id}/impedimento", new { motivo = "Aguardando entrega" }, Json));
-        await CenarioTickets.LerAsync(await f.Client.PostAsync($"/api/tickets/{primeiro.Id}/finalizar", null));
+        await CenarioTickets.LerAsync(await f.Client.PostAsJsonAsync($"/api/tickets/{primeiro.Id}/finalizar", new { resolucao = "Atendimento concluído conforme procedimento." }, Json));
         await CenarioTickets.LerAsync(await f.Client.PostAsync($"/api/tickets/{segundo.Id}/retomar", null));
     }
 

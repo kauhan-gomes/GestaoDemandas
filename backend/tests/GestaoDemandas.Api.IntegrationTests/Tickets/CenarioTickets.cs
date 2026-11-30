@@ -8,6 +8,8 @@ namespace GestaoDemandas.Api.IntegrationTests.Tickets;
 
 public sealed record ImpedimentoResposta(string Motivo, DateTimeOffset InicioEm, DateTimeOffset? FimEm);
 
+public sealed record ComentarioResposta(Guid Id, Guid AutorId, string AutorNome, string Texto, DateTimeOffset Em);
+
 public sealed record TicketResposta(
     Guid Id,
     long Numero,
@@ -25,9 +27,11 @@ public sealed record TicketResposta(
     string ResponsavelNome,
     DateTimeOffset? IniciadoEm,
     DateTimeOffset? FinalizadoEm,
+    string? Resolucao,
     DateTimeOffset CriadoEm,
     uint Versao,
-    List<ImpedimentoResposta> Impedimentos);
+    List<ImpedimentoResposta> Impedimentos,
+    List<ComentarioResposta> Comentarios);
 
 public sealed record EventoResposta(
     string Tipo,

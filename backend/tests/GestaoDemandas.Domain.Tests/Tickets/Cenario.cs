@@ -33,10 +33,12 @@ internal static class Cenario
         return t;
     }
 
+    public const string ResolucaoPadrao = "Conferência realizada e lançada no sistema sem divergências.";
+
     public static Ticket Concluido()
     {
         var t = EmAndamento();
-        t.Finalizar(Executor, Mais(TimeSpan.FromMinutes(40)));
+        t.Finalizar(Executor, ResolucaoPadrao, Mais(TimeSpan.FromMinutes(40)));
         return t;
     }
 }

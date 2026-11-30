@@ -23,6 +23,7 @@ internal sealed class TicketConfiguracao : IEntityTypeConfiguration<Ticket>
 
         builder.Property(t => t.Titulo).HasMaxLength(DadosTicket.TamanhoMaximoTitulo).IsRequired();
         builder.Property(t => t.Descricao).HasMaxLength(DadosTicket.TamanhoMaximoDescricao);
+        builder.Property(t => t.Resolucao).HasMaxLength(Textos.TamanhoMaximoResolucao);
         builder.Property(t => t.Status).HasConversion<string>().HasMaxLength(20);
         builder.Property(t => t.Prioridade).HasConversion<string>().HasMaxLength(20);
         builder.Property(t => t.Periodicidade).HasConversion<string>().HasMaxLength(20);
@@ -50,6 +51,9 @@ internal sealed class TicketConfiguracao : IEntityTypeConfiguration<Ticket>
 
         builder.HasMany(t => t.Impedimentos).WithOne().HasForeignKey("TicketId").IsRequired().OnDelete(DeleteBehavior.Restrict);
         builder.Navigation(t => t.Impedimentos).HasField("_impedimentos").UsePropertyAccessMode(PropertyAccessMode.Field).AutoInclude();
+
+        builder.HasMany(t => t.Comentarios).WithOne().HasForeignKey("TicketId").IsRequired().OnDelete(DeleteBehavior.Restrict);
+        builder.Navigation(t => t.Comentarios).HasField("_comentarios").UsePropertyAccessMode(PropertyAccessMode.Field).AutoInclude();
     }
 }
 
@@ -78,5 +82,18 @@ internal sealed class ImpedimentoConfiguracao : IEntityTypeConfiguration<Impedim
         builder.Property(i => i.Motivo).HasMaxLength(Textos.TamanhoMaximoMotivo).IsRequired();
         builder.Ignore(i => i.EmAberto);
         builder.HasIndex("TicketId");
+    }
+}
+
+internal sealed class ComentarioTicketConfiguracao : IEntityTypeConfiguration<ComentarioTicket>
+{
+    public void Configure(EntityTypeBuilder<ComentarioTicket> builder)
+    {
+        builder.ToTable("ticket_comentarios");
+        builder.HasKey(c => c.Id);
+        builder.Property(c => c.Id).ValueGeneratedNever();
+        builder.Property(c => c.Texto).HasMaxLength(Textos.TamanhoMaximoComentario).IsRequired();
+        builder.HasOne<Usuario>().WithMany().HasForeignKey(c => c.AutorId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasIndex("TicketId", nameof(ComentarioTicket.Em));
     }
 }

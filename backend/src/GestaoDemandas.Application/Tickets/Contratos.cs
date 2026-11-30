@@ -34,6 +34,8 @@ public interface IConsultaPessoas
 
 public sealed record ImpedimentoDto(string Motivo, DateTimeOffset InicioEm, DateTimeOffset? FimEm);
 
+public sealed record ComentarioTicketDto(Guid Id, Guid AutorId, string AutorNome, string Texto, DateTimeOffset Em);
+
 public sealed record TicketDto(
     Guid Id,
     long Numero,
@@ -51,10 +53,12 @@ public sealed record TicketDto(
     string ResponsavelNome,
     DateTimeOffset? IniciadoEm,
     DateTimeOffset? FinalizadoEm,
+    string? Resolucao,
     Guid? ModeloRecorrenteId,
     DateTimeOffset CriadoEm,
     uint Versao,
-    IReadOnlyList<ImpedimentoDto> Impedimentos);
+    IReadOnlyList<ImpedimentoDto> Impedimentos,
+    IReadOnlyList<ComentarioTicketDto> Comentarios);
 
 public sealed record EventoTicketDto(
     TipoEventoTicket Tipo,

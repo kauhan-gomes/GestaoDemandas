@@ -1685,6 +1685,86 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FinalizarTicketRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FinalizarTicketRequest"
+              }
+            },
+            "application/*\u002Bjson": {
+              "schema": {
+                "$ref": "#/components/schemas/FinalizarTicketRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/TicketDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TicketDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TicketDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/tickets/{id}/comentarios": {
+      "post": {
+        "tags": [
+          "Tickets"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ComentarTicketRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ComentarTicketRequest"
+              }
+            },
+            "application/*\u002Bjson": {
+              "schema": {
+                "$ref": "#/components/schemas/ComentarTicketRequest"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "description": "OK",
@@ -2184,6 +2264,47 @@
               "string"
             ],
             "format": "uuid"
+          }
+        }
+      },
+      "ComentarioTicketDto": {
+        "required": [
+          "id",
+          "autorId",
+          "autorNome",
+          "texto",
+          "em"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "autorId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "autorNome": {
+            "type": "string"
+          },
+          "texto": {
+            "type": "string"
+          },
+          "em": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ComentarTicketRequest": {
+        "required": [
+          "texto"
+        ],
+        "type": "object",
+        "properties": {
+          "texto": {
+            "type": "string"
           }
         }
       },
@@ -2857,6 +2978,17 @@
           }
         }
       },
+      "FinalizarTicketRequest": {
+        "required": [
+          "resolucao"
+        ],
+        "type": "object",
+        "properties": {
+          "resolucao": {
+            "type": "string"
+          }
+        }
+      },
       "Frequencia": {
         "type": "integer"
       },
@@ -3305,10 +3437,12 @@
           "responsavelNome",
           "iniciadoEm",
           "finalizadoEm",
+          "resolucao",
           "modeloRecorrenteId",
           "criadoEm",
           "versao",
-          "impedimentos"
+          "impedimentos",
+          "comentarios"
         ],
         "type": "object",
         "properties": {
@@ -3383,6 +3517,12 @@
             ],
             "format": "date-time"
           },
+          "resolucao": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
           "modeloRecorrenteId": {
             "type": [
               "null",
@@ -3406,6 +3546,12 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/ImpedimentoDto"
+            }
+          },
+          "comentarios": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ComentarioTicketDto"
             }
           }
         }

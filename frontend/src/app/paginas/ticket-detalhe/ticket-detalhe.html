@@ -152,6 +152,20 @@
         </mat-card-content>
       </mat-card>
 
+      @if (t.resolucao) {
+        <mat-card appearance="outlined" class="card-resolucao" data-testid="card-resolucao">
+          <mat-card-header>
+            <mat-card-title class="titulo-com-icone">
+              <mat-icon aria-hidden="true">check_circle</mat-icon>
+              O que foi feito
+            </mat-card-title>
+          </mat-card-header>
+          <mat-card-content>
+            <p class="descricao" data-testid="detalhe-resolucao">{{ t.resolucao }}</p>
+          </mat-card-content>
+        </mat-card>
+      }
+
       @if (t.impedimentos.length > 0) {
         <mat-card appearance="outlined" data-testid="lista-impedimentos">
           <mat-card-header>
@@ -179,6 +193,78 @@
           </mat-card-content>
         </mat-card>
       }
+
+      <mat-card appearance="outlined" data-testid="card-comentarios">
+        <mat-card-header>
+          <mat-card-title>
+            Comentários e andamento
+            @if (t.comentarios.length > 0) {
+              ({{ t.comentarios.length }})
+            }
+          </mat-card-title>
+        </mat-card-header>
+        <mat-card-content>
+          @if (t.comentarios.length === 0) {
+            <p class="texto-suave estado-comentarios" data-testid="comentarios-vazio">
+              Nenhum comentário registrado ainda.
+              @if (podeComentar()) {
+                Use o campo abaixo para anotar o andamento ou observações.
+              }
+            </p>
+          } @else {
+            <ul class="lista-comentarios" data-testid="lista-comentarios">
+              @for (c of t.comentarios; track c.id) {
+                <li
+                  class="comentario-item"
+                  [class.comentario-proprio]="c.autorId === usuarioAtualId()"
+                  data-testid="comentario-item"
+                >
+                  <div class="comentario-topo">
+                    <div class="comentario-autor">
+                      <strong>{{ c.autorNome }}</strong>
+                      @if (c.autorId === usuarioAtualId()) {
+                        <span class="etiqueta-voce">Você</span>
+                      }
+                    </div>
+                    <span class="texto-suave">{{ c.em | date: 'dd/MM/yyyy HH:mm' }}</span>
+                  </div>
+                  <p class="comentario-texto">{{ c.texto }}</p>
+                </li>
+              }
+            </ul>
+          }
+
+          @if (podeComentar()) {
+            <form class="form-comentario" [formGroup]="formComentario" (ngSubmit)="enviarComentario()">
+              <mat-form-field appearance="outline" class="campo-comentario" subscriptSizing="dynamic">
+                <mat-label>Adicionar comentário de andamento</mat-label>
+                <textarea
+                  matInput
+                  rows="3"
+                  maxlength="2000"
+                  placeholder="Registre o que já foi feito, próximos passos ou observações..."
+                  [formControl]="comentario"
+                  (keydown)="aoPressionarTeclaComentario($event)"
+                  data-testid="comentario-campo"
+                ></textarea>
+                <mat-hint align="end">{{ comentario.value.trim().length }}/2000</mat-hint>
+              </mat-form-field>
+              <div class="acoes-comentario">
+                <span class="dica-atalho">Ctrl + Enter para enviar</span>
+                <button
+                  mat-flat-button
+                  type="submit"
+                  [disabled]="comentario.invalid || enviandoComentario()"
+                  data-testid="comentario-enviar"
+                >
+                  <mat-icon aria-hidden="true">send</mat-icon>
+                  Registrar comentário
+                </button>
+              </div>
+            </form>
+          }
+        </mat-card-content>
+      </mat-card>
 
       <mat-card appearance="outlined" data-testid="historico-auditoria">
         <mat-card-header>

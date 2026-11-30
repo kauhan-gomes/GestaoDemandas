@@ -84,7 +84,25 @@ export class MinhaFila implements OnInit {
   }
 
   async finalizar(ticket: TicketResumo): Promise<void> {
-    await this.executar(ticket.id, () => this.tickets.finalizar(ticket.id), `${ticket.codigo} finalizado.`);
+    const dados: DadosDialogoMotivo = {
+      titulo: `Finalizar ticket · ${ticket.codigo}`,
+      descricao: 'Descreva o que foi feito para concluir esta demanda.',
+      rotuloCampo: 'O que foi feito',
+      placeholder: 'Ex.: Caixa conferido, divergência ajustada e comprovante anexado na pasta da filial.',
+      rotuloConfirmar: 'Concluir ticket',
+      maxLength: 4000,
+      linhas: 5,
+      erroObrigatorio: 'Descreva o que foi feito.',
+    };
+    const resolucao = await firstValueFrom(this.dialogo.open(DialogoMotivo, { data: dados }).afterClosed());
+    if (!resolucao) {
+      return;
+    }
+    await this.executar(
+      ticket.id,
+      () => this.tickets.finalizar(ticket.id, resolucao),
+      `${ticket.codigo} finalizado.`,
+    );
   }
 
   async sinalizarImpedimento(ticket: TicketResumo): Promise<void> {

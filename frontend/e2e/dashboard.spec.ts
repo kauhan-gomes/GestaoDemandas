@@ -66,7 +66,10 @@ test.beforeAll(async ({ request }) => {
     data: { motivo: 'Falta energia na filial' },
   });
   await request.post(`/api/tickets/${t1.id}/retomar`, { headers: authMarcos });
-  await request.post(`/api/tickets/${t1.id}/finalizar`, { headers: authMarcos });
+  await request.post(`/api/tickets/${t1.id}/finalizar`, {
+    headers: authMarcos,
+    data: { resolucao: 'Concluído no prazo após retorno da energia.' },
+  });
 
   // Ticket 2: em impedimento e atrasado.
   const t2 = await (

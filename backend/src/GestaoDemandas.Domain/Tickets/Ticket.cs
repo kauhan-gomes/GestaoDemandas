@@ -16,6 +16,7 @@ public sealed class Ticket
 
     private readonly List<EventoTicket> _eventos = [];
     private readonly List<Impedimento> _impedimentos = [];
+    private readonly List<ComentarioTicket> _comentarios = [];
 
     /// <summary>Usado pelo EF Core para materializar a entidade.</summary>
     private Ticket()
@@ -73,6 +74,9 @@ public sealed class Ticket
 
     public DateTimeOffset? FinalizadoEm { get; private set; }
 
+    /// <summary>Relato do que foi feito registrado pelo responsável na conclusão do ticket.</summary>
+    public string? Resolucao { get; private set; }
+
     public Guid? ModeloRecorrenteId { get; private set; }
 
     public string? ChavePeriodo { get; private set; }
@@ -85,6 +89,8 @@ public sealed class Ticket
     public IReadOnlyList<EventoTicket> Eventos => _eventos;
 
     public IReadOnlyList<Impedimento> Impedimentos => _impedimentos;
+
+    public IReadOnlyList<ComentarioTicket> Comentarios => _comentarios;
 
     private bool Finalizado => Status is StatusTicket.Concluido or StatusTicket.Cancelado;
 
@@ -145,14 +151,35 @@ public sealed class Ticket
         MudarStatus(StatusTicket.EmAndamento, TipoEventoTicket.Iniciado, ator.Id, agora, null);
     }
 
-    public void Finalizar(Ator ator, DateTimeOffset agora)
+    public void Finalizar(Ator ator, string resolucao, DateTimeOffset agora)
     {
         GarantirResponsavel(ator);
         GarantirStatus("finalizar", StatusTicket.EmAndamento);
+        var relato = Textos.Resolucao(resolucao);
         GarantirOrdemCronologica(agora);
 
+        var antes = Dados(("Status", Status.ToString()), ("Resolucao", Resolucao));
+        Resolucao = relato;
         FinalizadoEm = agora;
-        MudarStatus(StatusTicket.Concluido, TipoEventoTicket.Finalizado, ator.Id, agora, null);
+        Status = StatusTicket.Concluido;
+        Registrar(TipoEventoTicket.Finalizado, ator.Id, agora, null, antes, Dados(("Status", Status.ToString()), ("Resolucao", Resolucao)));
+    }
+
+    public void Comentar(Ator ator, string texto, DateTimeOffset agora)
+    {
+        ArgumentNullException.ThrowIfNull(ator);
+        if (!ator.EhGestora && ator.Id != ResponsavelId)
+        {
+            throw new DomainException("Somente o responsável ou a gestora pode comentar neste ticket.");
+        }
+
+        if (Status == StatusTicket.Cancelado)
+        {
+            throw new DomainException("Não é possível comentar em um ticket cancelado.");
+        }
+
+        var limpo = Textos.Comentario(texto);
+        _comentarios.Add(new ComentarioTicket(ator.Id, limpo, agora));
     }
 
     public void SinalizarImpedimento(Ator ator, string motivo, DateTimeOffset agora)

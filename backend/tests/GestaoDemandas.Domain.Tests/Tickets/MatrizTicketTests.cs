@@ -159,7 +159,7 @@ public sealed class MatrizTicketTests
                 break;
             case StatusTicket.Concluido:
                 t.Iniciar(Executor, Proximo());
-                t.Finalizar(Executor, Proximo());
+                t.Finalizar(Executor, ResolucaoPadrao, Proximo());
                 break;
             case StatusTicket.Cancelado:
                 t.Cancelar(Gestora, "Demanda duplicada", Proximo());
@@ -185,7 +185,7 @@ public sealed class MatrizTicketTests
         switch (acao)
         {
             case Acao.Iniciar: t.Iniciar(ator, agora); break;
-            case Acao.Finalizar: t.Finalizar(ator, agora); break;
+            case Acao.Finalizar: t.Finalizar(ator, ResolucaoPadrao, agora); break;
             case Acao.SinalizarImpedimento: t.SinalizarImpedimento(ator, "Aguardando cliente", agora); break;
             case Acao.Retomar: t.Retomar(ator, agora); break;
             case Acao.AjustarHorarios:
@@ -202,7 +202,7 @@ public sealed class MatrizTicketTests
     }
 
     private static string Retrato(Ticket t) =>
-        string.Join('|', t.Status, t.Titulo, t.Descricao, t.Prioridade, t.Prazo?.ToString("O"), t.ResponsavelId, t.FilialId,
-            t.IniciadoEm?.ToString("O"), t.FinalizadoEm?.ToString("O"), t.Impedimentos.Count,
+        string.Join('|', t.Status, t.Titulo, t.Descricao, t.Resolucao, t.Prioridade, t.Prazo?.ToString("O"), t.ResponsavelId, t.FilialId,
+            t.IniciadoEm?.ToString("O"), t.FinalizadoEm?.ToString("O"), t.Impedimentos.Count, t.Comentarios.Count,
             string.Join(',', t.Impedimentos.Select(i => i.FimEm?.ToString("O"))));
 }

@@ -77,7 +77,7 @@ public sealed class AjusteHorariosTests
         var t = EmAndamento(); // iniciado +10
         t.SinalizarImpedimento(Executor, "Aguardando peça", Mais(TimeSpan.FromMinutes(20)));
         t.Retomar(Executor, Mais(TimeSpan.FromMinutes(30)));
-        t.Finalizar(Executor, Mais(TimeSpan.FromMinutes(40)));
+        t.Finalizar(Executor, ResolucaoPadrao, Mais(TimeSpan.FromMinutes(40)));
         var momento = Mais(TimeSpan.FromHours(1));
 
         // Início dentro do impedimento (20–30)

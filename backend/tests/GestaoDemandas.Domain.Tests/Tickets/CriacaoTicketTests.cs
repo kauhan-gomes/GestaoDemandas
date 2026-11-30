@@ -105,7 +105,7 @@ public sealed class AtrasoTicketTests
     {
         var concluido = NovoAvulso(prazo: Mais(TimeSpan.FromHours(1)));
         concluido.Iniciar(Executor, Mais(TimeSpan.FromMinutes(1)));
-        concluido.Finalizar(Executor, Mais(TimeSpan.FromMinutes(2)));
+        concluido.Finalizar(Executor, ResolucaoPadrao, Mais(TimeSpan.FromMinutes(2)));
 
         var cancelado = NovoAvulso(prazo: Mais(TimeSpan.FromHours(1)));
         cancelado.Cancelar(Gestora, "Demanda duplicada", Mais(TimeSpan.FromMinutes(1)));

@@ -21,6 +21,14 @@ export interface Impedimento {
   fimEm: string | null;
 }
 
+export interface ComentarioTicket {
+  id: string;
+  autorId: string;
+  autorNome: string;
+  texto: string;
+  em: string;
+}
+
 export interface Ticket {
   id: string;
   numero: number;
@@ -38,13 +46,18 @@ export interface Ticket {
   responsavelNome: string;
   iniciadoEm: string | null;
   finalizadoEm: string | null;
+  resolucao: string | null;
   modeloRecorrenteId: string | null;
   criadoEm: string;
   versao: number;
   impedimentos: Impedimento[];
+  comentarios: ComentarioTicket[];
 }
 
-export type TicketResumo = Omit<Ticket, 'descricao' | 'modeloRecorrenteId' | 'versao' | 'impedimentos'>;
+export type TicketResumo = Omit<
+  Ticket,
+  'descricao' | 'resolucao' | 'modeloRecorrenteId' | 'versao' | 'impedimentos' | 'comentarios'
+>;
 
 export interface Pagina<T> {
   itens: T[];
@@ -114,4 +127,5 @@ export const ROTULO_CAMPO: Record<string, string> = {
   FilialId: 'Filial',
   IniciadoEm: 'Início',
   FinalizadoEm: 'Fim',
+  Resolucao: 'O que foi feito',
 };

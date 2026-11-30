@@ -79,7 +79,7 @@ public sealed class DashboardTests(BancoDeTestes banco) : IAsyncLifetime
         (await _c.Ana.PostAsync($"/api/tickets/{t1.Id}/iniciar", null)).EnsureSuccessStatusCode();
         (await _c.Ana.PostAsJsonAsync($"/api/tickets/{t1.Id}/impedimento", new { motivo = "Falta sistema" })).EnsureSuccessStatusCode();
         (await _c.Ana.PostAsync($"/api/tickets/{t1.Id}/retomar", null)).EnsureSuccessStatusCode();
-        (await _c.Ana.PostAsync($"/api/tickets/{t1.Id}/finalizar", null)).EnsureSuccessStatusCode();
+        (await _c.Ana.PostAsJsonAsync($"/api/tickets/{t1.Id}/finalizar", new { resolucao = "Serviço concluído no prazo." })).EnsureSuccessStatusCode();
 
         // 2) Ana: em impedimento atrasado com mesmo motivo (case-insensitive).
         var t2 = await _c.CriarTicketAsync(_c.AnaId, titulo: "T2", prazo: DateTimeOffset.UtcNow.AddHours(2));
@@ -159,7 +159,7 @@ public sealed class DashboardTests(BancoDeTestes banco) : IAsyncLifetime
         ticket.Iniciar(respAtor, Br(2026, 11, 30, 16, 0));
         ticket.SinalizarImpedimento(respAtor, "Aguardando aprovação", Br(2026, 12, 1, 8, 30));
         ticket.Retomar(respAtor, Br(2026, 12, 1, 9, 0));
-        ticket.Finalizar(respAtor, Br(2026, 12, 1, 10, 0));
+        ticket.Finalizar(respAtor, "Fechamento realizado com sucesso.", Br(2026, 12, 1, 10, 0));
 
         await using (var db = banco.NovoContexto())
         {

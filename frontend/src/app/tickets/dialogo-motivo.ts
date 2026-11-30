@@ -10,16 +10,21 @@ export interface DadosDialogoMotivo {
   descricao: string;
   rotuloConfirmar: string;
   rotuloCampo?: string;
+  placeholder?: string;
+  valorInicial?: string;
+  maxLength?: number;
+  linhas?: number;
+  erroObrigatorio?: string;
 }
 
-function motivoValido(control: AbstractControl<string>): ValidationErrors | null {
+function textoObrigatorioMinimo(control: AbstractControl<string>): ValidationErrors | null {
   const limpo = (control.value ?? '').trim();
   if (limpo.length === 0) return { required: true };
   if (limpo.length < 3) return { minlength: true };
   return null;
 }
 
-/** Diálogo reutilizável para ações que exigem justificativa obrigatória (impedimento, cancelamento, reabertura). */
+/** Diálogo reutilizável para ações que exigem justificativa ou relato obrigatório (impedimento, conclusão, cancelamento, reabertura). */
 @Component({
   selector: 'app-dialogo-motivo',
   imports: [ReactiveFormsModule, MatDialogModule, MatFormFieldModule, MatInputModule, MatButtonModule],
@@ -31,14 +36,15 @@ function motivoValido(control: AbstractControl<string>): ValidationErrors | null
         <mat-label>{{ dados.rotuloCampo ?? 'Motivo' }}</mat-label>
         <textarea
           matInput
-          rows="3"
-          maxlength="500"
+          [rows]="linhas"
+          [maxLength]="maxLength"
+          [placeholder]="dados.placeholder ?? ''"
           [formControl]="motivo"
           data-testid="dialogo-motivo-campo"
         ></textarea>
-        <mat-hint align="end">{{ motivo.value.trim().length }}/500</mat-hint>
+        <mat-hint align="end">{{ motivo.value.trim().length }}/{{ maxLength }}</mat-hint>
         @if (motivo.hasError('required')) {
-          <mat-error>Informe o motivo.</mat-error>
+          <mat-error>{{ dados.erroObrigatorio ?? 'Informe o motivo.' }}</mat-error>
         } @else if (motivo.hasError('minlength')) {
           <mat-error>Escreva pelo menos 3 caracteres.</mat-error>
         }
@@ -64,7 +70,7 @@ function motivoValido(control: AbstractControl<string>): ValidationErrors | null
     }
     .campo {
       width: 100%;
-      min-width: min(420px, 75vw);
+      min-width: min(460px, 78vw);
     }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -73,7 +79,12 @@ export class DialogoMotivo {
   readonly dados = inject<DadosDialogoMotivo>(MAT_DIALOG_DATA);
   private readonly referencia = inject(MatDialogRef<DialogoMotivo, string | null>);
 
-  readonly motivo = new FormControl('', { nonNullable: true, validators: [motivoValido, Validators.maxLength(500)] });
+  readonly maxLength = this.dados.maxLength ?? 500;
+  readonly linhas = this.dados.linhas ?? 3;
+  readonly motivo = new FormControl(this.dados.valorInicial ?? '', {
+    nonNullable: true,
+    validators: [textoObrigatorioMinimo, Validators.maxLength(this.maxLength)],
+  });
 
   confirmar(): void {
     this.motivo.markAsTouched();

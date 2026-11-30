@@ -77,12 +77,21 @@
     opacity: 0;
     transform: translateY(6px);
   }
+
+  mat-card-content {
+    position: relative;
+    cursor: pointer;
+  }
 }
 
 @media (hover: hover) and (pointer: fine) {
   .cartao:hover {
     box-shadow: var(--sombra-cartao-hover);
     transform: translateY(-1px);
+  }
+
+  .cartao mat-card-content:hover .titulo-ticket {
+    color: var(--acento);
   }
 }
 
@@ -116,6 +125,12 @@
   text-decoration: none;
   margin-bottom: 10px;
   transition: color 140ms ease;
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
 
   &:hover {
     color: var(--acento);

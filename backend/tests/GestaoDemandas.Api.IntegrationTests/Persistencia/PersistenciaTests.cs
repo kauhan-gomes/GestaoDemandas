@@ -158,7 +158,8 @@ public sealed class PersistenciaTests(BancoDeTestes banco) : IAsyncLifetime
         await AlterarTicketAsync(ticket.Id, t => t.Iniciar(Executor, Agora.AddMinutes(10)));
         await AlterarTicketAsync(ticket.Id, t => t.SinalizarImpedimento(Executor, "Aguardando fornecedor", Agora.AddMinutes(20)));
         await AlterarTicketAsync(ticket.Id, t => t.Retomar(Executor, Agora.AddMinutes(30)));
-        await AlterarTicketAsync(ticket.Id, t => t.Finalizar(Executor, Agora.AddMinutes(40)));
+        await AlterarTicketAsync(ticket.Id, t => t.Comentar(Executor, "Conferindo último lote.", Agora.AddMinutes(35)));
+        await AlterarTicketAsync(ticket.Id, t => t.Finalizar(Executor, "Todos os itens conferidos e lançados.", Agora.AddMinutes(40)));
         await AlterarTicketAsync(ticket.Id, t => t.AjustarHorarios(
             Executor, Agora.AddMinutes(5), Agora.AddMinutes(45), "Horário real", Agora.AddMinutes(50)));
 
@@ -168,6 +169,8 @@ public sealed class PersistenciaTests(BancoDeTestes banco) : IAsyncLifetime
         carregado.Status.ShouldBe(StatusTicket.Concluido);
         carregado.IniciadoEm.ShouldBe(Agora.AddMinutes(5));
         carregado.FinalizadoEm.ShouldBe(Agora.AddMinutes(45));
+        carregado.Resolucao.ShouldBe("Todos os itens conferidos e lançados.");
+        carregado.Comentarios.ShouldHaveSingleItem().Texto.ShouldBe("Conferindo último lote.");
         var impedimento = carregado.Impedimentos.ShouldHaveSingleItem();
         impedimento.Motivo.ShouldBe("Aguardando fornecedor");
         impedimento.FimEm.ShouldBe(Agora.AddMinutes(30));
@@ -189,7 +192,7 @@ public sealed class PersistenciaTests(BancoDeTestes banco) : IAsyncLifetime
         await AlterarTicketAsync(ticket.Id, t => t.Iniciar(Executor, Agora.AddMinutes(10)));
 
         await Should.ThrowAsync<DomainException>(() =>
-            AlterarTicketAsync(ticket.Id, t => t.Finalizar(Executor, Agora.AddMinutes(5))));
+            AlterarTicketAsync(ticket.Id, t => t.Finalizar(Executor, "Concluído antes do início", Agora.AddMinutes(5))));
     }
 
     [Fact]

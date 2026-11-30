@@ -28,6 +28,10 @@ public sealed record ReatribuirTicketRequest([Required] Guid ResponsavelId);
 
 public sealed record MotivoRequest([Required, MaxLength(500)] string Motivo);
 
+public sealed record FinalizarTicketRequest([Required, MaxLength(4000)] string Resolucao);
+
+public sealed record ComentarTicketRequest([Required, MaxLength(2000)] string Texto);
+
 /// <summary>Parâmetros de listagem (query string). Listas aceitam repetição: ?status=Aberto&status=EmAndamento.</summary>
 public sealed class ListarTicketsQuery
 {
@@ -153,8 +157,18 @@ public sealed class TicketsController(ServicoTickets tickets, ServicoListagemTic
         DefinirETag(await tickets.IniciarAsync(User.ParaAtor(), id, VersaoEsperada(), ct));
 
     [HttpPost("{id:guid}/finalizar")]
-    public async Task<TicketDto> Finalizar(Guid id, CancellationToken ct) =>
-        DefinirETag(await tickets.FinalizarAsync(User.ParaAtor(), id, VersaoEsperada(), ct));
+    public async Task<TicketDto> Finalizar(Guid id, FinalizarTicketRequest request, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return DefinirETag(await tickets.FinalizarAsync(User.ParaAtor(), id, request.Resolucao, VersaoEsperada(), ct));
+    }
+
+    [HttpPost("{id:guid}/comentarios")]
+    public async Task<TicketDto> Comentar(Guid id, ComentarTicketRequest request, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return DefinirETag(await tickets.ComentarAsync(User.ParaAtor(), id, request.Texto, ct));
+    }
 
     [HttpPost("{id:guid}/impedimento")]
     public async Task<TicketDto> SinalizarImpedimento(Guid id, MotivoRequest request, CancellationToken ct)

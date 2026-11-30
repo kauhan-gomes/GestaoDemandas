@@ -141,7 +141,7 @@ export class Kanban implements OnInit {
     }
 
     let motivo: string | null = null;
-    if (acao === 'impedimento' || acao === 'reabrir') {
+    if (acao === 'impedimento' || acao === 'reabrir' || acao === 'finalizar') {
       const dados: DadosDialogoMotivo =
         acao === 'impedimento'
           ? {
@@ -149,11 +149,22 @@ export class Kanban implements OnInit {
               descricao: 'Explique o que está impedindo o andamento deste ticket.',
               rotuloConfirmar: 'Registrar impedimento',
             }
-          : {
-              titulo: `Reabrir ticket · ${ticket.codigo}`,
-              descricao: 'O ticket voltará para "Em andamento". Informe o motivo da reabertura.',
-              rotuloConfirmar: 'Confirmar reabertura',
-            };
+          : acao === 'finalizar'
+            ? {
+                titulo: `Finalizar ticket · ${ticket.codigo}`,
+                descricao: 'Descreva o que foi feito para concluir esta demanda.',
+                rotuloCampo: 'O que foi feito',
+                placeholder: 'Ex.: Demanda executada, conferida e registrada no sistema.',
+                rotuloConfirmar: 'Concluir ticket',
+                maxLength: 4000,
+                linhas: 5,
+                erroObrigatorio: 'Descreva o que foi feito.',
+              }
+            : {
+                titulo: `Reabrir ticket · ${ticket.codigo}`,
+                descricao: 'O ticket voltará para "Em andamento". Informe o motivo da reabertura.',
+                rotuloConfirmar: 'Confirmar reabertura',
+              };
       motivo = (await firstValueFrom(this.dialogo.open(DialogoMotivo, { data: dados }).afterClosed())) ?? null;
       if (!motivo) {
         return;
@@ -176,7 +187,7 @@ export class Kanban implements OnInit {
           this.avisos.open(`${ticket.codigo} retomado.`, 'OK', { duration: 4000 });
           break;
         case 'finalizar':
-          await this.ticketsApi.finalizar(ticket.id);
+          await this.ticketsApi.finalizar(ticket.id, motivo!);
           this.avisos.open(`${ticket.codigo} finalizado.`, 'OK', { duration: 4000 });
           break;
         case 'reabrir':

@@ -44,17 +44,49 @@ public sealed class ExecucaoTicketTests
         var t = EmAndamento();
         var fim = Mais(TimeSpan.FromMinutes(50));
 
-        t.Finalizar(Executor, fim);
+        t.Finalizar(Executor, "  Caixa conferido e fechado sem divergências.  ", fim);
 
         t.Status.ShouldBe(StatusTicket.Concluido);
         t.FinalizadoEm.ShouldBe(fim);
+        t.Resolucao.ShouldBe("Caixa conferido e fechado sem divergências.");
         t.Eventos[^1].Tipo.ShouldBe(TipoEventoTicket.Finalizado);
+        t.Eventos[^1].Antes["Resolucao"].ShouldBeNull();
+        t.Eventos[^1].Depois["Resolucao"].ShouldBe("Caixa conferido e fechado sem divergências.");
+    }
+
+    [Fact]
+    public void FinalizarExigeRelatoValidoSemAlterarTicketQuandoInvalido()
+    {
+        var t = EmAndamento();
+        var fim = Mais(TimeSpan.FromMinutes(50));
+
+        Should.Throw<DomainException>(() => t.Finalizar(Executor, "", fim));
+        Should.Throw<DomainException>(() => t.Finalizar(Executor, "   ", fim));
+        Should.Throw<DomainException>(() => t.Finalizar(Executor, "ok", fim));
+        Should.Throw<DomainException>(() => t.Finalizar(Executor, new string('a', Textos.TamanhoMaximoResolucao + 1), fim));
+
+        t.Status.ShouldBe(StatusTicket.EmAndamento);
+        t.FinalizadoEm.ShouldBeNull();
+        t.Resolucao.ShouldBeNull();
+    }
+
+    [Fact]
+    public void RefinalizarAposReaberturaAtualizaResolucaoComAuditoria()
+    {
+        var t = Concluido();
+        t.Reabrir(Gestora, "Faltou conferir o cofre", Mais(TimeSpan.FromHours(1)));
+
+        t.Finalizar(Executor, "Cofre conferido e comprovante arquivado.", Mais(TimeSpan.FromHours(2)));
+
+        t.Resolucao.ShouldBe("Cofre conferido e comprovante arquivado.");
+        t.Eventos[^1].Antes["Resolucao"].ShouldBe(ResolucaoPadrao);
+        t.Eventos[^1].Depois["Resolucao"].ShouldBe("Cofre conferido e comprovante arquivado.");
     }
 
     [Fact]
     public void NaoFinalizaTicketQueNaoFoiIniciado()
     {
-        Should.Throw<DomainException>(() => NovoAvulso().Finalizar(Executor, Agora));
+        Should.Throw<DomainException>(() => NovoAvulso().Finalizar(Executor, ResolucaoPadrao, Agora));
     }
 
     [Fact]
@@ -99,7 +131,7 @@ public sealed class ExecucaoTicketTests
         var t = EmAndamento();
         t.SinalizarImpedimento(Executor, "Aguardando cliente", Mais(TimeSpan.FromMinutes(20)));
 
-        Should.Throw<DomainException>(() => t.Finalizar(Executor, Mais(TimeSpan.FromMinutes(30))));
+        Should.Throw<DomainException>(() => t.Finalizar(Executor, ResolucaoPadrao, Mais(TimeSpan.FromMinutes(30))));
         Should.Throw<DomainException>(() => t.SinalizarImpedimento(Executor, "Outro motivo", Mais(TimeSpan.FromMinutes(30))));
     }
 
@@ -114,7 +146,41 @@ public sealed class ExecucaoTicketTests
     {
         var t = EmAndamento(); // iniciado em Agora + 10 min
 
-        Should.Throw<DomainException>(() => t.Finalizar(Executor, Mais(TimeSpan.FromMinutes(5))));
+        Should.Throw<DomainException>(() => t.Finalizar(Executor, ResolucaoPadrao, Mais(TimeSpan.FromMinutes(5))));
+    }
+
+    [Fact]
+    public void ResponsavelEGestoraPodemComentarEnquantoNaoCancelado()
+    {
+        var t = NovoAvulso();
+
+        t.Comentar(Executor, "  Iniciando conferência das notas  ", Mais(TimeSpan.FromMinutes(5)));
+        t.Comentar(Gestora, "Priorizar as notas fiscais da manhã.", Mais(TimeSpan.FromMinutes(10)));
+
+        t.Comentarios.Count.ShouldBe(2);
+        t.Comentarios[0].AutorId.ShouldBe(Executor.Id);
+        t.Comentarios[0].Texto.ShouldBe("Iniciando conferência das notas");
+        t.Comentarios[1].AutorId.ShouldBe(Gestora.Id);
+        t.Comentarios[1].Texto.ShouldBe("Priorizar as notas fiscais da manhã.");
+
+        // Concluído também permite comentário (ex.: observação pós-entrega)
+        var concluido = Concluido();
+        concluido.Comentar(Gestora, "Conferido pela gestão.", Mais(TimeSpan.FromHours(1)));
+        concluido.Comentarios.ShouldHaveSingleItem();
+    }
+
+    [Fact]
+    public void ComentarRejeitaOutroFuncionarioTicketCanceladoOuTextoInvalido()
+    {
+        var t = EmAndamento();
+
+        Should.Throw<DomainException>(() => t.Comentar(OutroExecutor, "Posso ver?", Mais(TimeSpan.FromMinutes(15))));
+        Should.Throw<DomainException>(() => t.Comentar(Executor, "   ", Mais(TimeSpan.FromMinutes(15))));
+        Should.Throw<DomainException>(() => t.Comentar(Executor, new string('x', Textos.TamanhoMaximoComentario + 1), Mais(TimeSpan.FromMinutes(15))));
+        t.Comentarios.ShouldBeEmpty();
+
+        t.Cancelar(Gestora, "Demanda duplicada", Mais(TimeSpan.FromMinutes(20)));
+        Should.Throw<DomainException>(() => t.Comentar(Gestora, "Comentário após cancelamento", Mais(TimeSpan.FromMinutes(25))));
     }
 }
 

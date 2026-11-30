@@ -79,8 +79,16 @@ public sealed class ServicoTickets(
     public Task<TicketDto> IniciarAsync(Ator ator, Guid id, uint? versao, CancellationToken ct) =>
         ExecutarAsync(ator, id, versao, (t, agora) => t.Iniciar(ator, agora), ct);
 
-    public Task<TicketDto> FinalizarAsync(Ator ator, Guid id, uint? versao, CancellationToken ct) =>
-        ExecutarAsync(ator, id, versao, (t, agora) => t.Finalizar(ator, agora), ct);
+    public Task<TicketDto> FinalizarAsync(Ator ator, Guid id, string resolucao, uint? versao, CancellationToken ct) =>
+        ExecutarAsync(ator, id, versao, (t, agora) => t.Finalizar(ator, resolucao, agora), ct);
+
+    public async Task<TicketDto> ComentarAsync(Ator ator, Guid id, string texto, CancellationToken ct)
+    {
+        var ticket = await ObterAcessivelAsync(ator, id, ct).ConfigureAwait(false);
+        ticket.Comentar(ator, texto, tempo.GetUtcNow());
+        await unidadeDeTrabalho.SalvarAsync(ct).ConfigureAwait(false);
+        return await DetalharAsync(ticket, ct).ConfigureAwait(false);
+    }
 
     public Task<TicketDto> SinalizarImpedimentoAsync(Ator ator, Guid id, string motivo, uint? versao, CancellationToken ct) =>
         ExecutarAsync(ator, id, versao, (t, agora) => t.SinalizarImpedimento(ator, motivo, agora), ct);
@@ -120,7 +128,8 @@ public sealed class ServicoTickets(
 
     private async Task<TicketDto> DetalharAsync(Ticket t, CancellationToken ct)
     {
-        var nomes = await pessoas.NomesUsuariosAsync([t.ResponsavelId], ct).ConfigureAwait(false);
+        var idsUsuarios = t.Comentarios.Select(c => c.AutorId).Append(t.ResponsavelId).Distinct().ToList();
+        var nomes = await pessoas.NomesUsuariosAsync(idsUsuarios, ct).ConfigureAwait(false);
         var filial = await pessoas.NomeFilialAsync(t.FilialId, ct).ConfigureAwait(false);
 
         return new TicketDto(
@@ -140,9 +149,19 @@ public sealed class ServicoTickets(
             nomes.GetValueOrDefault(t.ResponsavelId, string.Empty),
             t.IniciadoEm,
             t.FinalizadoEm,
+            t.Resolucao,
             t.ModeloRecorrenteId,
             t.CriadoEm,
             repositorio.Versao(t),
-            t.Impedimentos.OrderBy(i => i.InicioEm).Select(i => new ImpedimentoDto(i.Motivo, i.InicioEm, i.FimEm)).ToList());
+            t.Impedimentos.OrderBy(i => i.InicioEm).Select(i => new ImpedimentoDto(i.Motivo, i.InicioEm, i.FimEm)).ToList(),
+            t.Comentarios
+                .OrderBy(c => c.Em).ThenBy(c => c.Id)
+                .Select(c => new ComentarioTicketDto(
+                    c.Id,
+                    c.AutorId,
+                    nomes.GetValueOrDefault(c.AutorId, "Usuário desconhecido"),
+                    c.Texto,
+                    c.Em))
+                .ToList());
     }
 }

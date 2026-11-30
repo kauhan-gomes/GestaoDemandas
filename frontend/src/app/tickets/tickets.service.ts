@@ -90,9 +90,19 @@ export class TicketsService {
     );
   }
 
-  finalizar(id: string, versao?: number): Promise<Ticket> {
+  finalizar(id: string, resolucao: string, versao?: number): Promise<Ticket> {
     return firstValueFrom(
-      this.http.post<Ticket>(`/api/tickets/${encodeURIComponent(id)}/finalizar`, {}, { headers: this.ifMatch(versao) }),
+      this.http.post<Ticket>(
+        `/api/tickets/${encodeURIComponent(id)}/finalizar`,
+        { resolucao },
+        { headers: this.ifMatch(versao) },
+      ),
+    );
+  }
+
+  comentar(id: string, texto: string): Promise<Ticket> {
+    return firstValueFrom(
+      this.http.post<Ticket>(`/api/tickets/${encodeURIComponent(id)}/comentarios`, { texto }),
     );
   }
 
