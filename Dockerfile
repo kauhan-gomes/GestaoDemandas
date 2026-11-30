@@ -11,6 +11,7 @@ RUN npm run build
 # 2) Build e publicação da API .NET 10 com o Angular embutido em wwwroot
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS backend-build
 WORKDIR /src/backend
+COPY .editorconfig /src/.editorconfig
 COPY backend/Directory.Build.props backend/GestaoDemandas.slnx ./
 COPY backend/src/GestaoDemandas.Domain/GestaoDemandas.Domain.csproj src/GestaoDemandas.Domain/
 COPY backend/src/GestaoDemandas.Application/GestaoDemandas.Application.csproj src/GestaoDemandas.Application/
