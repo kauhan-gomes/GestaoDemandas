@@ -206,10 +206,11 @@ export class ModelosRecorrentes implements OnInit {
     try {
       const resultado = await this.modelosApi.gerarAgora();
       this.ultimoResultado.set(resultado);
+      const avaliados = `${resultado.modelosAvaliados} ${resultado.modelosAvaliados === 1 ? 'modelo avaliado' : 'modelos avaliados'}`;
       const texto =
         resultado.ticketsGerados === 0
-          ? `Nenhum ticket pendente para gerar (${resultado.modelosAvaliados} avaliados).`
-          : `${resultado.ticketsGerados} ${resultado.ticketsGerados === 1 ? 'ticket gerado' : 'tickets gerados'} (${resultado.modelosAvaliados} modelos avaliados).`;
+          ? `Nenhum ticket pendente para gerar (${avaliados}).`
+          : `${resultado.ticketsGerados} ${resultado.ticketsGerados === 1 ? 'ticket gerado' : 'tickets gerados'} (${avaliados}).`;
       this.avisos.open(texto, 'OK', { duration: 5000 });
     } catch {
       // Erro exibido pelo interceptor.

@@ -74,7 +74,10 @@
       <mat-card-content>
         <span class="kpi-rotulo">Total de tickets</span>
         <strong class="kpi-valor">{{ r.total }}</strong>
-        <span class="kpi-detalhe">{{ r.concluidos }} concluídos · {{ r.abertos + r.emAndamento }} ativos</span>
+        <span class="kpi-detalhe">
+          {{ r.concluidos }} {{ r.concluidos === 1 ? 'concluído' : 'concluídos' }} ·
+          {{ r.abertos + r.emAndamento }} {{ r.abertos + r.emAndamento === 1 ? 'ativo' : 'ativos' }}
+        </span>
       </mat-card-content>
     </mat-card>
 

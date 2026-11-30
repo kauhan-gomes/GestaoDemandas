@@ -37,6 +37,11 @@
     min-width: 190px;
     flex: 1 1 190px;
     max-width: 260px;
+
+    @media (max-width: 599px) {
+      max-width: none;
+      width: 100%;
+    }
   }
 }
 
