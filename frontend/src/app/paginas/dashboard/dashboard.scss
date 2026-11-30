@@ -32,7 +32,7 @@
   display: inline-flex;
   padding: 3px;
   border-radius: 10px;
-  background: rgba(15, 23, 42, 0.06);
+  background: var(--fundo-sutil);
   border: 1px solid var(--borda-sutil);
 
   button {
@@ -55,9 +55,9 @@
     }
 
     &.ativo {
-      background: var(--superficie-cartao);
+      background: var(--fundo-segmento-ativo);
       color: var(--texto-primario);
-      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.1);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.16);
     }
   }
 }
@@ -122,15 +122,15 @@
 }
 
 .kpi-alerta .kpi-valor {
-  color: #d70015;
+  color: var(--cor-perigo);
 }
 
 .kpi-aviso .kpi-valor {
-  color: #b25000;
+  color: var(--cor-aviso);
 }
 
 .kpi-positivo .kpi-valor {
-  color: #166534;
+  color: var(--cor-sucesso);
 }
 
 .kpi-destaque .kpi-valor {
@@ -272,19 +272,19 @@ mat-card-header {
 }
 
 .texto-atraso {
-  color: #d70015;
+  color: var(--cor-perigo);
   font-weight: 600;
 }
 
 .texto-aviso {
-  color: #b25000;
+  color: var(--cor-aviso);
   font-weight: 600;
 }
 
 .trilha {
   height: 8px;
   border-radius: 999px;
-  background: rgba(15, 23, 42, 0.06);
+  background: var(--fundo-sutil);
   overflow: hidden;
 }
 
@@ -295,11 +295,11 @@ mat-card-header {
 }
 
 .preenchimento-ambar {
-  background: #d97706;
+  background: var(--cor-aviso);
 }
 
 .preenchimento-verde {
-  background: #1f7a38;
+  background: var(--cor-sucesso-vivo);
 }
 
 .preenchimento-azul {

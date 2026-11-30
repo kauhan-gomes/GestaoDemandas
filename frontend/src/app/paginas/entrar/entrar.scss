@@ -1,20 +1,26 @@
 .pagina-acesso {
+  position: relative;
   min-height: 100dvh;
   display: grid;
   place-items: center;
   padding: 24px 16px;
   background:
-    radial-gradient(ellipse 80% 55% at 50% -10%, rgba(0, 113, 227, 0.1), transparent 65%),
+    radial-gradient(ellipse 80% 55% at 50% -10%, var(--acento-suave), transparent 65%),
     var(--superficie-canvas);
+}
+
+.botao-tema-acesso {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  color: var(--texto-secundario);
 }
 
 .cartao {
   width: min(420px, 100%);
   padding: 12px 10px 14px;
   border-radius: 22px !important;
-  box-shadow:
-    0 2px 6px rgba(15, 23, 42, 0.04),
-    0 20px 50px -20px rgba(15, 23, 42, 0.16) !important;
+  box-shadow: var(--sombra-modal) !important;
   transition:
     transform 260ms var(--ease-out),
     opacity 220ms ease;
@@ -59,7 +65,7 @@ form {
 .erro {
   padding: 10px 12px;
   border-radius: 10px;
-  background: rgba(215, 0, 21, 0.08);
+  background: var(--fundo-erro-suave);
   color: var(--mat-sys-error);
   font-size: 0.85rem;
   font-weight: 500;
@@ -97,7 +103,7 @@ button[type='submit'] {
     }
 
     &.ok {
-      color: #1f7a38;
+      color: var(--cor-sucesso);
       font-weight: 500;
     }
   }

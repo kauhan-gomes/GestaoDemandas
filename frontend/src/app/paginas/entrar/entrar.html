@@ -1,4 +1,15 @@
 <main class="pagina-acesso">
+  <button
+    mat-icon-button
+    type="button"
+    class="botao-tema-acesso"
+    (click)="alternarTema()"
+    [attr.aria-label]="escuro() ? 'Ativar modo claro' : 'Ativar modo escuro'"
+    data-testid="botao-tema"
+  >
+    <mat-icon>{{ escuro() ? 'light_mode' : 'dark_mode' }}</mat-icon>
+  </button>
+
   <mat-card class="cartao" appearance="outlined">
     <mat-card-header>
       <mat-icon mat-card-avatar class="logo" aria-hidden="true">assignment_turned_in</mat-icon>

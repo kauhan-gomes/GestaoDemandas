@@ -69,7 +69,7 @@
   display: flex;
   flex-direction: column;
   border-radius: 16px;
-  background: rgba(15, 23, 42, 0.035);
+  background: var(--fundo-coluna);
   border: 1px solid var(--borda-sutil);
   padding: 10px;
   min-height: 420px;
@@ -105,11 +105,11 @@
 }
 
 .ponto-EmImpedimento {
-  background: #d97706;
+  background: var(--cor-aviso);
 }
 
 .ponto-Concluido {
-  background: #1f7a38;
+  background: var(--cor-sucesso-vivo);
 }
 
 .contador {
@@ -133,7 +133,7 @@
   transition: background-color 150ms ease;
 
   &.cdk-drop-list-receiving {
-    background: rgba(0, 113, 227, 0.06);
+    background: var(--acento-suave);
   }
 }
 
@@ -166,7 +166,7 @@
   }
 
   &.cartao-atrasado {
-    border-left: 3.5px solid #d70015;
+    border-left: 3.5px solid var(--cor-perigo);
   }
 }
 
@@ -180,7 +180,7 @@
 
 .cdk-drag-preview {
   border-radius: 14px;
-  box-shadow: 0 20px 44px -14px rgba(15, 23, 42, 0.28);
+  box-shadow: var(--sombra-modal);
   transform: scale(1.02);
 }
 
@@ -191,8 +191,8 @@
 .placeholder {
   min-height: 92px;
   border-radius: 14px;
-  border: 1.5px dashed rgba(0, 113, 227, 0.45);
-  background: rgba(0, 113, 227, 0.06);
+  border: 1.5px dashed var(--acento);
+  background: var(--acento-suave);
 }
 
 .cartao-topo {

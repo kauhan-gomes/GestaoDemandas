@@ -10,6 +10,7 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { Router } from '@angular/router';
 import { AuthService } from '../../core/auth.service';
 import { mensagemDeErro } from '../../core/erros';
+import { TemaService } from '../../core/tema.service';
 
 @Component({
   selector: 'app-entrar',
@@ -21,6 +22,9 @@ import { mensagemDeErro } from '../../core/erros';
 export class Entrar {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly tema = inject(TemaService);
+
+  readonly escuro = this.tema.escuro;
 
   /** Destino após o login (vem da query string ?retorno=). */
   readonly retorno = input<string>();
@@ -52,6 +56,10 @@ export class Entrar {
     } finally {
       this.enviando.set(false);
     }
+  }
+
+  alternarTema(): void {
+    this.tema.alternar();
   }
 
   /** Só aceita destinos internos (evita redirecionamento aberto para outro site). */

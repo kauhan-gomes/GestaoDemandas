@@ -26,7 +26,7 @@
 }
 
 .destaque-atraso {
-  color: #d70015;
+  color: var(--cor-perigo);
   font-weight: 600;
 }
 
@@ -67,7 +67,7 @@
 .cartao {
   position: relative;
   overflow: hidden;
-  border-left: 3.5px solid rgba(15, 23, 42, 0.14);
+  border-left: 3.5px solid var(--borda-forte);
   transition:
     transform 180ms var(--ease-out),
     box-shadow 180ms var(--ease-out),
@@ -96,11 +96,11 @@
 }
 
 .cartao-atrasado {
-  border-left-color: #d70015;
+  border-left-color: var(--cor-perigo);
 }
 
 .cartao-impedimento {
-  border-left-color: #d97706;
+  border-left-color: var(--cor-aviso);
 }
 
 .cartao-andamento {

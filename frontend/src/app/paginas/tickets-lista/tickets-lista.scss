@@ -96,7 +96,7 @@ table {
 
 @media (hover: hover) and (pointer: fine) {
   .linha-clicavel:hover {
-    background: rgba(0, 113, 227, 0.04);
+    background: var(--fundo-hover-linha);
   }
 }
 
@@ -123,7 +123,7 @@ table {
 }
 
 .prazo-atrasado {
-  color: #d70015;
+  color: var(--cor-perigo);
   font-weight: 600;
   white-space: nowrap;
 }

@@ -51,9 +51,9 @@
 }
 
 .etiqueta-neutra {
-  background: rgba(15, 23, 42, 0.06);
-  color: var(--texto-secundario);
-  box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.08);
+  background: var(--badge-neutro-bg);
+  color: var(--badge-neutro-fg);
+  box-shadow: inset 0 0 0 1px var(--badge-neutro-borda);
 }
 
 .titulo {
@@ -111,9 +111,9 @@ mat-card-header {
 }
 
 .card-resolucao {
-  background: linear-gradient(180deg, rgba(22, 163, 74, 0.055), rgba(255, 255, 255, 0.96));
-  border-color: rgba(22, 163, 74, 0.24) !important;
-  border-left: 3.5px solid #16a34a !important;
+  background: var(--fundo-resolucao);
+  border-color: var(--borda-resolucao) !important;
+  border-left: 3.5px solid var(--cor-sucesso-vivo) !important;
 }
 
 .titulo-com-icone {
@@ -125,7 +125,7 @@ mat-card-header {
     font-size: 19px;
     width: 19px;
     height: 19px;
-    color: #16a34a;
+    color: var(--cor-sucesso-vivo);
   }
 }
 
@@ -150,8 +150,8 @@ mat-card-header {
   transition: background-color 140ms ease;
 
   &.comentario-proprio {
-    background: rgba(0, 113, 227, 0.045);
-    border-color: rgba(0, 113, 227, 0.16);
+    background: var(--fundo-comentario-proprio);
+    border-color: var(--borda-comentario-proprio);
   }
 }
 
@@ -182,7 +182,7 @@ mat-card-header {
   font-weight: 600;
   padding: 1px 7px;
   border-radius: 999px;
-  background: rgba(0, 113, 227, 0.12);
+  background: var(--acento-suave);
   color: var(--acento);
 }
 
@@ -236,9 +236,9 @@ mat-card-header {
   li {
     padding: 12px 14px;
     border-radius: 12px;
-    background: rgba(217, 119, 6, 0.06);
-    border: 1px solid rgba(217, 119, 6, 0.16);
-    border-left: 3.5px solid #d97706;
+    background: var(--fundo-impedimento);
+    border: 1px solid var(--borda-impedimento);
+    border-left: 3.5px solid var(--cor-aviso);
   }
 }
 
@@ -346,6 +346,6 @@ mat-card-header {
 }
 
 .prazo-atrasado {
-  color: #d70015;
+  color: var(--cor-perigo);
   font-weight: 600;
 }

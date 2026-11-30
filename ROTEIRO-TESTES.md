@@ -35,6 +35,7 @@ Acesse: **http://localhost:4200**
 - [ ] Defina uma senha forte acompanhando a checklist ao vivo → deve liberar a página **Início**.
 - [ ] Recarregue a página (`F5`) → deve continuar logado (sessão renovada pelo cookie HttpOnly).
 - [ ] Role páginas longas → confirme que a **barra superior fica sempre fixa** e só o conteúdo interno rola.
+- [ ] Clique no ícone de **lua/sol** na barra superior (ou na tela de login) → alterne para **Modo Escuro**, navegue por Dashboard, Kanban, Calendário e Detalhe do ticket e recarregue (`F5`) para confirmar que a preferência permanece salva.
 
 ---
 

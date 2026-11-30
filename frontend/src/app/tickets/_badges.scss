@@ -1,4 +1,4 @@
-/* Etiquetas semânticas (estilo Apple: fundos suaves translúcidos com anel capilar e números tabulares). */
+/* Etiquetas semânticas (estilo Apple: fundos suaves translúcidos com anel capilar e suporte a modo claro/escuro). */
 
 .etiqueta {
   display: inline-flex;
@@ -20,61 +20,61 @@
 }
 
 .status-Aberto {
-  background: rgba(100, 116, 139, 0.11);
-  color: #334155;
-  box-shadow: inset 0 0 0 1px rgba(100, 116, 139, 0.18);
+  background: var(--badge-aberto-bg);
+  color: var(--badge-aberto-fg);
+  box-shadow: inset 0 0 0 1px var(--badge-aberto-borda);
 }
 
 .status-EmAndamento {
-  background: rgba(0, 113, 227, 0.11);
-  color: #005bb5;
-  box-shadow: inset 0 0 0 1px rgba(0, 113, 227, 0.2);
+  background: var(--badge-andamento-bg);
+  color: var(--badge-andamento-fg);
+  box-shadow: inset 0 0 0 1px var(--badge-andamento-borda);
 }
 
 .status-EmImpedimento {
-  background: rgba(217, 119, 6, 0.13);
-  color: #9a4700;
-  box-shadow: inset 0 0 0 1px rgba(217, 119, 6, 0.24);
+  background: var(--badge-impedimento-bg);
+  color: var(--badge-impedimento-fg);
+  box-shadow: inset 0 0 0 1px var(--badge-impedimento-borda);
 }
 
 .status-Concluido {
-  background: rgba(31, 122, 56, 0.12);
-  color: #166534;
-  box-shadow: inset 0 0 0 1px rgba(31, 122, 56, 0.22);
+  background: var(--badge-concluido-bg);
+  color: var(--badge-concluido-fg);
+  box-shadow: inset 0 0 0 1px var(--badge-concluido-borda);
 }
 
 .status-Cancelado {
-  background: rgba(15, 23, 42, 0.06);
-  color: #52525b;
-  box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.1);
+  background: var(--badge-neutro-bg);
+  color: var(--badge-neutro-fg);
+  box-shadow: inset 0 0 0 1px var(--badge-neutro-borda);
 }
 
 .prioridade-Urgente {
-  background: rgba(215, 0, 21, 0.11);
-  color: #b00012;
-  box-shadow: inset 0 0 0 1px rgba(215, 0, 21, 0.2);
+  background: var(--badge-urgente-bg);
+  color: var(--badge-urgente-fg);
+  box-shadow: inset 0 0 0 1px var(--badge-urgente-borda);
 }
 
 .prioridade-Alta {
-  background: rgba(234, 88, 12, 0.11);
-  color: #b44308;
-  box-shadow: inset 0 0 0 1px rgba(234, 88, 12, 0.2);
+  background: var(--badge-alta-bg);
+  color: var(--badge-alta-fg);
+  box-shadow: inset 0 0 0 1px var(--badge-alta-borda);
 }
 
 .prioridade-Media {
-  background: rgba(2, 132, 199, 0.11);
-  color: #0369a1;
-  box-shadow: inset 0 0 0 1px rgba(2, 132, 199, 0.2);
+  background: var(--badge-media-bg);
+  color: var(--badge-media-fg);
+  box-shadow: inset 0 0 0 1px var(--badge-media-borda);
 }
 
 .prioridade-Baixa {
-  background: rgba(15, 23, 42, 0.06);
-  color: #52525b;
-  box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.1);
+  background: var(--badge-neutro-bg);
+  color: var(--badge-neutro-fg);
+  box-shadow: inset 0 0 0 1px var(--badge-neutro-borda);
 }
 
 .etiqueta-atrasado {
-  background: #d70015;
+  background: var(--cor-perigo);
   color: #ffffff;
   box-shadow: 0 1px 3px rgba(215, 0, 21, 0.28);
 }

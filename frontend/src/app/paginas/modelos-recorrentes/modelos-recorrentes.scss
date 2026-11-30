@@ -32,7 +32,7 @@
 
 .banner-geracao {
   margin-bottom: 16px;
-  border-left: 3.5px solid #1f7a38;
+  border-left: 3.5px solid var(--cor-sucesso-vivo);
 }
 
 .banner-linha {
@@ -42,7 +42,7 @@
   font-size: 0.9rem;
 
   mat-icon {
-    color: #1f7a38;
+    color: var(--cor-sucesso-vivo);
   }
 }
 
@@ -50,7 +50,7 @@
   margin: 8px 0 0;
   padding-left: 20px;
   font-size: 0.84rem;
-  color: #9a4700;
+  color: var(--cor-aviso);
 }
 
 .card-filtros {
@@ -103,7 +103,7 @@
     box-shadow 180ms var(--ease-out);
 
   &.cartao-pausado {
-    border-left-color: rgba(15, 23, 42, 0.22);
+    border-left-color: var(--borda-forte);
     opacity: 0.84;
   }
 }
@@ -133,13 +133,13 @@
 }
 
 .selo-ativo {
-  background: rgba(31, 122, 56, 0.12);
-  color: #166534;
+  background: var(--badge-concluido-bg);
+  color: var(--badge-concluido-fg);
 }
 
 .selo-pausado {
-  background: rgba(15, 23, 42, 0.08);
-  color: #52525b;
+  background: var(--badge-neutro-bg);
+  color: var(--badge-neutro-fg);
 }
 
 .titulo-modelo {

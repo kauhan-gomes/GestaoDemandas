@@ -90,6 +90,15 @@
   flex: 1;
 }
 
+.botao-tema {
+  margin-right: 6px;
+  color: var(--texto-secundario);
+
+  &:hover {
+    color: var(--texto-primario);
+  }
+}
+
 .usuario {
   display: flex;
   flex-direction: column;

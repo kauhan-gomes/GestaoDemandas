@@ -36,7 +36,7 @@
   display: inline-flex;
   padding: 3px;
   border-radius: 10px;
-  background: rgba(15, 23, 42, 0.06);
+  background: var(--fundo-sutil);
   border: 1px solid var(--borda-sutil);
 
   button {
@@ -59,9 +59,9 @@
     }
 
     &.ativo {
-      background: var(--superficie-cartao);
+      background: var(--fundo-segmento-ativo);
       color: var(--texto-primario);
-      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.1);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.16);
     }
   }
 }
@@ -197,8 +197,8 @@
   border-radius: 6px;
   font-size: 0.74rem;
   text-decoration: none;
-  background: rgba(100, 116, 139, 0.12);
-  color: #1e293b;
+  background: var(--badge-aberto-bg);
+  color: var(--badge-aberto-fg);
   overflow: hidden;
   transition:
     filter 140ms ease,
@@ -209,22 +209,22 @@
   }
 
   &.pill-andamento {
-    background: rgba(0, 113, 227, 0.12);
-    color: #005bb5;
+    background: var(--badge-andamento-bg);
+    color: var(--badge-andamento-fg);
   }
 
   &.pill-impedimento {
-    background: rgba(217, 119, 6, 0.14);
-    color: #9a4700;
+    background: var(--badge-impedimento-bg);
+    color: var(--badge-impedimento-fg);
   }
 
   &.pill-concluido {
-    background: rgba(31, 122, 56, 0.12);
-    color: #166534;
+    background: var(--badge-concluido-bg);
+    color: var(--badge-concluido-fg);
   }
 
   &.pill-atrasado {
-    background: #d70015;
+    background: var(--cor-perigo);
     color: #ffffff;
   }
 }

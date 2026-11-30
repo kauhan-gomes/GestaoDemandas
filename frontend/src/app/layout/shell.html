@@ -36,13 +36,24 @@
         </button>
       }
       <span class="espaco"></span>
+      <button
+        mat-icon-button
+        type="button"
+        class="botao-tema"
+        (click)="alternarTema()"
+        [matTooltip]="escuro() ? 'Ativar modo claro' : 'Ativar modo escuro'"
+        [attr.aria-label]="escuro() ? 'Ativar modo claro' : 'Ativar modo escuro'"
+        data-testid="botao-tema"
+      >
+        <mat-icon>{{ escuro() ? 'light_mode' : 'dark_mode' }}</mat-icon>
+      </button>
       @if (usuario(); as u) {
         <div class="usuario" data-testid="usuario-logado">
           <span class="nome">{{ u.nome }}</span>
           <span class="papel" data-testid="papel">{{ papel() }}</span>
         </div>
       }
-      <button mat-icon-button type="button" (click)="sair()" aria-label="Sair" data-testid="botao-sair">
+      <button mat-icon-button type="button" (click)="sair()" matTooltip="Sair" aria-label="Sair" data-testid="botao-sair">
         <mat-icon>logout</mat-icon>
       </button>
     </mat-toolbar>

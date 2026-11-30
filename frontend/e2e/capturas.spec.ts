@@ -168,4 +168,13 @@ test('capturas das telas de acesso e tickets', async ({ page, request }) => {
   await page.getByRole('link', { name: 'Dashboard', exact: true }).click();
   await expect(page.getByTestId('kpi-total')).toBeVisible();
   await page.screenshot({ path: join(destino!, 'dashboard.png'), fullPage: true });
+
+  // Alterna para o modo escuro e captura Dashboard + Detalhe do ticket.
+  await page.getByTestId('botao-tema').click();
+  await expect(page.locator('html')).toHaveAttribute('data-tema', 'escuro');
+  await page.screenshot({ path: join(destino!, 'dashboard-dark.png'), fullPage: true });
+
+  await page.goto(`/tickets/${t2.id}`);
+  await expect(page.getByTestId('card-resolucao')).toBeVisible();
+  await page.screenshot({ path: join(destino!, 'ticket-detalhe-dark.png'), fullPage: true });
 });

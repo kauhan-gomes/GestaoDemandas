@@ -14,6 +14,7 @@ import { provideRouter, withComponentInputBinding } from '@angular/router';
 import { routes } from './app.routes';
 import { AuthService } from './core/auth.service';
 import { autenticacaoInterceptor, avisoDeErroInterceptor } from './core/interceptors';
+import { TemaService } from './core/tema.service';
 
 registerLocaleData(localePt);
 
@@ -22,8 +23,9 @@ export const appConfig: ApplicationConfig = {
     provideBrowserGlobalErrorListeners(),
     provideRouter(routes, withComponentInputBinding()),
     provideHttpClient(withFetch(), withInterceptors([autenticacaoInterceptor, avisoDeErroInterceptor])),
-    // Ao abrir o app: ícones Material Symbols (servidos localmente) e restauração da sessão pelo cookie de refresh.
+    // Ao abrir o app: aplica o tema (claro/escuro), ícones locais e restauração da sessão pelo cookie de refresh.
     provideAppInitializer(() => {
+      inject(TemaService).inicializar();
       inject(MatIconRegistry).setDefaultFontSetClass('material-symbols-outlined');
       return inject(AuthService).restaurarSessao();
     }),

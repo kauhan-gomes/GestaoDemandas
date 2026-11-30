@@ -140,7 +140,7 @@
         <div class="donut-layout">
           <div class="donut-caixa">
             <svg viewBox="0 0 110 110" class="donut-svg" role="img" aria-label="Distribuição de tickets por status">
-              <circle cx="55" cy="55" r="42" fill="none" stroke="rgba(15,23,42,0.06)" stroke-width="14" />
+              <circle cx="55" cy="55" r="42" fill="none" stroke="var(--fundo-sutil)" stroke-width="14" />
               @for (s of segmentosDonut(); track s.chave) {
                 @if (s.quantidade > 0) {
                   <circle
