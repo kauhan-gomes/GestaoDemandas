@@ -177,4 +177,8 @@ test('capturas das telas de acesso e tickets', async ({ page, request }) => {
   await page.goto(`/tickets/${t2.id}`);
   await expect(page.getByTestId('card-resolucao')).toBeVisible();
   await page.screenshot({ path: join(destino!, 'ticket-detalhe-dark.png'), fullPage: true });
+
+  await page.getByRole('link', { name: 'Calendário', exact: true }).click();
+  await expect(page.getByTestId(`calendario-evento-${t1.codigo}`)).toBeVisible();
+  await page.screenshot({ path: join(destino!, 'calendario-dark.png'), fullPage: true });
 });

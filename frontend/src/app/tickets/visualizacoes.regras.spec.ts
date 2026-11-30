@@ -4,6 +4,9 @@ import {
   agruparPorColuna,
   agruparTicketsPorDia,
   chaveDataLocal,
+  classificarDiaCalendario,
+  configuracaoDeFilial,
+  EXPEDIENTE_PADRAO_CALENDARIO,
   gerarGradeMensal,
   gerarGradeSemanal,
   podeArrastarNoKanban,
@@ -117,5 +120,39 @@ describe('regras do Calendário', () => {
 
     expect(Object.keys(agrupado)).toEqual([chave]);
     expect(agrupado[chave].map((t) => t.id)).toEqual(['manha', 'tarde']);
+  });
+
+  it('destaca dias úteis no padrão Seg–Sex e respeita sábado útil e feriados da filial', () => {
+    // 2026-12-14 = segunda (0), 2026-12-19 = sábado (5), 2026-12-20 = domingo (6), 2026-12-25 = sexta (4)
+    expect(classificarDiaCalendario({ chave: '2026-12-14', diaSemanaIndice: 0 }, EXPEDIENTE_PADRAO_CALENDARIO)).toEqual({
+      diaUtil: true,
+      feriado: null,
+    });
+    expect(classificarDiaCalendario({ chave: '2026-12-19', diaSemanaIndice: 5 }, EXPEDIENTE_PADRAO_CALENDARIO)).toEqual({
+      diaUtil: false,
+      feriado: null,
+    });
+
+    const configFilial = configuracaoDeFilial({
+      expedientes: [
+        { dia: 'Monday', inicio: '08:00', fim: '18:00' },
+        { dia: 'Friday', inicio: '08:00', fim: '18:00' },
+        { dia: 'Saturday', inicio: '08:00', fim: '12:00' },
+      ],
+      datasSemExpediente: [{ data: '2026-12-25', descricao: 'Natal' }],
+    });
+
+    expect(classificarDiaCalendario({ chave: '2026-12-19', diaSemanaIndice: 5 }, configFilial)).toEqual({
+      diaUtil: true,
+      feriado: null,
+    });
+    expect(classificarDiaCalendario({ chave: '2026-12-20', diaSemanaIndice: 6 }, configFilial)).toEqual({
+      diaUtil: false,
+      feriado: null,
+    });
+    expect(classificarDiaCalendario({ chave: '2026-12-25', diaSemanaIndice: 4 }, configFilial)).toEqual({
+      diaUtil: false,
+      feriado: 'Natal',
+    });
   });
 });

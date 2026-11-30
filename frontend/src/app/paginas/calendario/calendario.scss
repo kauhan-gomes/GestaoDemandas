@@ -124,6 +124,23 @@
     letter-spacing: 0.04em;
     text-transform: uppercase;
     color: var(--texto-secundario);
+    border-right: 1px solid var(--borda-sutil);
+
+    &:last-child {
+      border-right: 0;
+    }
+
+    &.cabecalho-util {
+      background: var(--calendario-dia-util-topo);
+      color: var(--texto-primario);
+      box-shadow: inset 0 -2px 0 var(--acento);
+    }
+
+    &.cabecalho-nao-util {
+      background: var(--calendario-nao-util-bg);
+      color: var(--texto-secundario);
+      opacity: 0.85;
+    }
   }
 }
 
@@ -141,22 +158,42 @@
   flex-direction: column;
   gap: 4px;
   min-width: 0;
+  background: var(--calendario-dia-util-bg);
 
   &:nth-child(7n) {
     border-right: 0;
   }
 
-  &.fora-mes {
-    background: var(--superficie-suave);
+  &.dia-util .numero-dia {
+    font-weight: 650;
+    color: var(--texto-primario);
+  }
+
+  &.dia-nao-util {
+    background: var(--calendario-nao-util-bg);
 
     .numero-dia {
-      opacity: 0.45;
+      font-weight: 500;
+      color: var(--texto-secundario);
+    }
+  }
+
+  &.fora-mes {
+    background: var(--calendario-fora-mes-bg);
+
+    &.dia-nao-util {
+      background: var(--calendario-nao-util-bg);
+    }
+
+    .numero-dia {
+      opacity: 0.42;
     }
   }
 
   &.hoje .numero-dia {
     background: var(--acento);
     color: #ffffff;
+    opacity: 1;
   }
 }
 
@@ -166,7 +203,69 @@
 
 .topo-dia {
   display: flex;
+  align-items: center;
   justify-content: flex-end;
+  gap: 6px;
+}
+
+.selo-feriado {
+  margin-right: auto;
+  font-size: 0.68rem;
+  font-weight: 600;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--badge-impedimento-bg);
+  color: var(--badge-impedimento-fg);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: calc(100% - 34px);
+}
+
+.legenda-calendario {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  background: var(--superficie-suave);
+  border-top: 1px solid var(--borda-sutil);
+  font-size: 0.78rem;
+  color: var(--texto-secundario);
+}
+
+.legenda-itens {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+}
+
+.legenda-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.amostra {
+  width: 12px;
+  height: 12px;
+  border-radius: 4px;
+  border: 1px solid var(--borda-forte);
+}
+
+.amostra-util {
+  background: var(--calendario-dia-util-bg);
+  box-shadow: inset 0 2px 0 var(--acento);
+}
+
+.amostra-nao-util {
+  background: var(--calendario-nao-util-bg);
+}
+
+.legenda-expediente {
+  font-weight: 500;
 }
 
 .numero-dia {

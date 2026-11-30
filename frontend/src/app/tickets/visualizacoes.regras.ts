@@ -1,3 +1,4 @@
+import { DiaSemana, FilialDetalhe } from '../admin/admin.modelos';
 import { Usuario } from '../core/modelos';
 import { StatusTicket, TicketResumo } from './tickets.modelos';
 
@@ -73,11 +74,69 @@ export interface CelulaCalendario {
   chave: string;
   data: Date;
   dia: number;
+  /** Índice na semana começando na segunda-feira (0 = Seg ... 6 = Dom). */
+  diaSemanaIndice: number;
   doMesAtual: boolean;
   ehHoje: boolean;
 }
 
+export interface ConfiguracaoExpedienteCalendario {
+  diasUteisSemana: ReadonlySet<number>;
+  feriadosPorChave: Readonly<Record<string, string>>;
+}
+
+export interface ClassificacaoDiaCalendario {
+  diaUtil: boolean;
+  feriado: string | null;
+}
+
 export const CABECALHO_SEMANA: readonly string[] = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'];
+
+const INDICE_POR_DIA_SEMANA: Record<DiaSemana, number> = {
+  Monday: 0,
+  Tuesday: 1,
+  Wednesday: 2,
+  Thursday: 3,
+  Friday: 4,
+  Saturday: 5,
+  Sunday: 6,
+};
+
+/** Padrão comercial (Seg–Sex) usado quando não há uma filial específica filtrada. */
+export const EXPEDIENTE_PADRAO_CALENDARIO: ConfiguracaoExpedienteCalendario = {
+  diasUteisSemana: new Set([0, 1, 2, 3, 4]),
+  feriadosPorChave: {},
+};
+
+/** Constrói a configuração de dias úteis e feriados a partir do detalhe de uma filial. */
+export function configuracaoDeFilial(
+  filial: Pick<FilialDetalhe, 'expedientes' | 'datasSemExpediente'> | null,
+): ConfiguracaoExpedienteCalendario {
+  if (!filial) {
+    return EXPEDIENTE_PADRAO_CALENDARIO;
+  }
+  const diasUteisSemana = new Set(filial.expedientes.map((e) => INDICE_POR_DIA_SEMANA[e.dia]));
+  const feriadosPorChave: Record<string, string> = {};
+  for (const d of filial.datasSemExpediente) {
+    feriadosPorChave[d.data] = d.descricao;
+  }
+  return { diasUteisSemana, feriadosPorChave };
+}
+
+/** Classifica um dia do calendário como útil, não útil ou feriado segundo o expediente ativo. */
+export function classificarDiaCalendario(
+  celula: Pick<CelulaCalendario, 'chave' | 'diaSemanaIndice'>,
+  config: ConfiguracaoExpedienteCalendario,
+): ClassificacaoDiaCalendario {
+  const feriado = config.feriadosPorChave[celula.chave] ?? null;
+  if (feriado !== null) {
+    return { diaUtil: false, feriado };
+  }
+  return {
+    diaUtil: config.diasUteisSemana.has(celula.diaSemanaIndice),
+    feriado: null,
+  };
+}
 
 /** Chave yyyy-MM-dd na data local do navegador. */
 export function chaveDataLocal(data: Date): string {
@@ -111,6 +170,7 @@ export function gerarGradeMensal(ano: number, mesZero: number, hoje = new Date()
       chave,
       data: copia,
       dia: copia.getDate(),
+      diaSemanaIndice: indiceSegunda(copia),
       doMesAtual: copia.getMonth() === mesZero,
       ehHoje: chave === chaveHoje,
     });
@@ -134,6 +194,7 @@ export function gerarGradeSemanal(referencia: Date, hoje = new Date()): CelulaCa
       chave,
       data: copia,
       dia: copia.getDate(),
+      diaSemanaIndice: indiceSegunda(copia),
       doMesAtual: true,
       ehHoje: chave === chaveHoje,
     });

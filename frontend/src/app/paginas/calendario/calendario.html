@@ -84,20 +84,32 @@
   <mat-card appearance="outlined" class="card-grade">
     <div class="cabecalho-semana">
       @for (dia of cabecalhoSemana; track dia) {
-        <div>{{ dia }}</div>
+        <div
+          [class.cabecalho-util]="ehDiaUtilNaSemana($index)"
+          [class.cabecalho-nao-util]="!ehDiaUtilNaSemana($index)"
+        >
+          {{ dia }}
+        </div>
       }
     </div>
 
     <div class="grade-dias" [class.modo-semana]="modo() === 'semana'" data-testid="grade-calendario">
-      @for (celula of celulas(); track celula.chave) {
+      @for (celula of celulasClassificadas(); track celula.chave) {
         @let eventos = ticketsDoDia(celula.chave);
         <div
           class="celula-dia"
+          [class.dia-util]="celula.diaUtil"
+          [class.dia-nao-util]="!celula.diaUtil"
+          [class.dia-feriado]="celula.feriado !== null"
           [class.fora-mes]="!celula.doMesAtual"
           [class.hoje]="celula.ehHoje"
+          [attr.data-dia-util]="celula.diaUtil ? 'true' : 'false'"
           [attr.data-testid]="'calendario-dia-' + celula.chave"
         >
           <div class="topo-dia">
+            @if (celula.feriado) {
+              <span class="selo-feriado" [title]="celula.feriado">{{ celula.feriado }}</span>
+            }
             <span class="numero-dia">{{ celula.dia }}</span>
           </div>
 
@@ -120,6 +132,22 @@
           </div>
         </div>
       }
+    </div>
+
+    <div class="legenda-calendario" data-testid="calendario-legenda">
+      <div class="legenda-itens">
+        <span class="legenda-item">
+          <span class="amostra amostra-util" aria-hidden="true"></span>
+          Dia útil
+        </span>
+        <span class="legenda-item">
+          <span class="amostra amostra-nao-util" aria-hidden="true"></span>
+          Sem expediente
+        </span>
+      </div>
+      <span class="legenda-expediente">
+        Expediente: {{ filialExpediente()?.nome ?? 'Padrão (Seg–Sex)' }}
+      </span>
     </div>
   </mat-card>
 

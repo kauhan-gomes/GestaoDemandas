@@ -37,6 +37,10 @@
   --borda-impedimento: rgba(217, 119, 6, 0.16);
   --fundo-comentario-proprio: rgba(0, 113, 227, 0.045);
   --borda-comentario-proprio: rgba(0, 113, 227, 0.16);
+  --calendario-dia-util-bg: #ffffff;
+  --calendario-dia-util-topo: rgba(0, 113, 227, 0.055);
+  --calendario-nao-util-bg: #f1f2f6;
+  --calendario-fora-mes-bg: #f7f7fa;
 
   /* Badges semânticos (claro). */
   --badge-aberto-bg: rgba(100, 116, 139, 0.11);
@@ -126,6 +130,10 @@ html[data-tema='escuro'] {
   --borda-impedimento: rgba(255, 159, 10, 0.28);
   --fundo-comentario-proprio: rgba(10, 132, 255, 0.12);
   --borda-comentario-proprio: rgba(10, 132, 255, 0.28);
+  --calendario-dia-util-bg: #1c1e24;
+  --calendario-dia-util-topo: rgba(10, 132, 255, 0.11);
+  --calendario-nao-util-bg: #111216;
+  --calendario-fora-mes-bg: #14151a;
 
   --badge-aberto-bg: rgba(148, 163, 184, 0.16);
   --badge-aberto-fg: #cbd5e1;

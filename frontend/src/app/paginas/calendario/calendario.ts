@@ -8,6 +8,8 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSelectModule } from '@angular/material/select';
 import { RouterLink } from '@angular/router';
+import { FilialDetalhe } from '../../admin/admin.modelos';
+import { FiliaisService } from '../../admin/filiais.service';
 import { AuthService } from '../../core/auth.service';
 import { Usuario } from '../../core/modelos';
 import {
@@ -22,6 +24,8 @@ import {
   agruparTicketsPorDia,
   CABECALHO_SEMANA,
   CelulaCalendario,
+  classificarDiaCalendario,
+  configuracaoDeFilial,
   gerarGradeMensal,
   gerarGradeSemanal,
 } from '../../tickets/visualizacoes.regras';
@@ -63,6 +67,7 @@ const MESES_PT = [
 })
 export class Calendario implements OnInit {
   private readonly ticketsApi = inject(TicketsService);
+  private readonly filiaisApi = inject(FiliaisService);
   private readonly auth = inject(AuthService);
 
   readonly ehGestora = this.auth.ehGestora;
@@ -74,6 +79,7 @@ export class Calendario implements OnInit {
   readonly referencia = signal<Date>(new Date());
   readonly filiais = signal<FilialResumo[]>([]);
   readonly funcionarios = signal<Usuario[]>([]);
+  readonly filialExpediente = signal<FilialDetalhe | null>(null);
 
   readonly filtroFilial = signal<string | null>(null);
   readonly filtroResponsavel = signal<string | null>(null);
@@ -83,9 +89,16 @@ export class Calendario implements OnInit {
   readonly ticketsSemPrazo = signal<TicketResumo[]>([]);
   readonly carregando = signal(false);
 
+  readonly configExpediente = computed(() => configuracaoDeFilial(this.filialExpediente()));
+
   readonly celulas = computed<CelulaCalendario[]>(() => {
     const ref = this.referencia();
     return this.modo() === 'mes' ? gerarGradeMensal(ref.getFullYear(), ref.getMonth()) : gerarGradeSemanal(ref);
+  });
+
+  readonly celulasClassificadas = computed(() => {
+    const config = this.configExpediente();
+    return this.celulas().map((c) => ({ ...c, ...classificarDiaCalendario(c, config) }));
   });
 
   readonly porDia = computed(() => agruparTicketsPorDia(this.ticketsComPrazo()));
@@ -103,6 +116,8 @@ export class Calendario implements OnInit {
   });
 
   private chamada = 0;
+  private expedienteSeq = 0;
+  private readonly filiaisCache = new Map<string, FilialDetalhe>();
 
   ngOnInit(): void {
     if (this.ehGestora()) {
@@ -135,13 +150,19 @@ export class Calendario implements OnInit {
     void this.carregar();
   }
 
+  ehDiaUtilNaSemana(indice: number): boolean {
+    return this.configExpediente().diasUteisSemana.has(indice);
+  }
+
   mudarFilial(id: string | null): void {
     this.filtroFilial.set(id);
+    void this.atualizarExpedienteFilial();
     void this.carregar();
   }
 
   mudarResponsavel(id: string | null): void {
     this.filtroResponsavel.set(id);
+    void this.atualizarExpedienteFilial();
     void this.carregar();
   }
 
@@ -192,6 +213,39 @@ export class Calendario implements OnInit {
     } finally {
       if (seq === this.chamada) {
         this.carregando.set(false);
+      }
+    }
+  }
+
+  private async atualizarExpedienteFilial(): Promise<void> {
+    if (!this.ehGestora()) {
+      return;
+    }
+    const respId = this.filtroResponsavel();
+    const filialDoResp = respId ? (this.funcionarios().find((u) => u.id === respId)?.filialId ?? null) : null;
+    const filialId = this.filtroFilial() ?? filialDoResp;
+
+    const seq = ++this.expedienteSeq;
+    if (!filialId) {
+      this.filialExpediente.set(null);
+      return;
+    }
+
+    const emCache = this.filiaisCache.get(filialId);
+    if (emCache) {
+      this.filialExpediente.set(emCache);
+      return;
+    }
+
+    try {
+      const detalhe = await this.filiaisApi.obter(filialId);
+      this.filiaisCache.set(filialId, detalhe);
+      if (seq === this.expedienteSeq) {
+        this.filialExpediente.set(detalhe);
+      }
+    } catch {
+      if (seq === this.expedienteSeq) {
+        this.filialExpediente.set(null);
       }
     }
   }
