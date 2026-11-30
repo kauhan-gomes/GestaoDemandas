@@ -5,6 +5,7 @@ services:
     name: gestao-demandas
     runtime: docker
     dockerfilePath: ./Dockerfile
+    region: virginia
     plan: free
     healthCheckPath: /health
     envVars:
@@ -27,5 +28,6 @@ services:
 
 databases:
   - name: gestao-demandas-db
+    region: virginia
     plan: free
     databaseName: gestao_demandas
