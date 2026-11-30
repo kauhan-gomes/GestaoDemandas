@@ -101,6 +101,10 @@ if (temSpa)
     app.UseStaticFiles();
 }
 
+// UseRouting explícito após UseStaticFiles garante que arquivos reais em wwwroot (.js, .css, fontes)
+// sejam servidos com seu MIME type antes de qualquer endpoint (incluindo o fallback da SPA).
+app.UseRouting();
+
 app.UseAuthentication();
 app.UseAuthorization();
 app.UseRateLimiter();

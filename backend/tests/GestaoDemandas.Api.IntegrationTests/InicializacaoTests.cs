@@ -41,4 +41,40 @@ public sealed class InicializacaoTests(BancoDeTestes banco)
 
         erro.Message.ShouldContain("ConnectionStrings:Default");
     }
+
+    [Fact]
+    public async Task ComSpaEmWwwrootServeJsCssComMimeCorretoEFallbackSomenteForaDeApi()
+    {
+        var webRoot = Path.Combine(Path.GetTempPath(), $"gd-spa-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(webRoot);
+        try
+        {
+            await File.WriteAllTextAsync(Path.Combine(webRoot, "index.html"), "<!doctype html><app-root></app-root>");
+            await File.WriteAllTextAsync(Path.Combine(webRoot, "main-TEST.js"), "console.log('ok');");
+            await File.WriteAllTextAsync(Path.Combine(webRoot, "styles-TEST.css"), "body { color: black; }");
+
+            await using var factory = new ApiFactory(banco).WithWebHostBuilder(b => b.UseWebRoot(webRoot));
+            using var client = factory.CreateClient();
+
+            using var js = await client.GetAsync(new Uri("/main-TEST.js", UriKind.Relative));
+            js.StatusCode.ShouldBe(HttpStatusCode.OK);
+            js.Content.Headers.ContentType!.MediaType.ShouldBeOneOf("text/javascript", "application/javascript");
+
+            using var css = await client.GetAsync(new Uri("/styles-TEST.css", UriKind.Relative));
+            css.StatusCode.ShouldBe(HttpStatusCode.OK);
+            css.Content.Headers.ContentType!.MediaType.ShouldBe("text/css");
+
+            using var rotaSpa = await client.GetAsync(new Uri("/dashboard", UriKind.Relative));
+            rotaSpa.StatusCode.ShouldBe(HttpStatusCode.OK);
+            rotaSpa.Content.Headers.ContentType!.MediaType.ShouldBe("text/html");
+            (await rotaSpa.Content.ReadAsStringAsync()).ShouldContain("<app-root>");
+
+            using var rotaApi = await client.GetAsync(new Uri("/api/nao-existe", UriKind.Relative));
+            rotaApi.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+        }
+        finally
+        {
+            Directory.Delete(webRoot, recursive: true);
+        }
+    }
 }
