@@ -19,6 +19,14 @@ test('alterna entre modo claro e escuro na barra superior e mantém a preferênc
   await expect(raiz).toHaveAttribute('data-tema', 'escuro');
   await expect(page.getByTestId('botao-tema')).toHaveAttribute('aria-label', 'Ativar modo claro');
 
+  // Dispara um aviso (snackbar) em modo escuro e garante que o texto permanece claro e legível.
+  await page.getByRole('link', { name: 'Modelos', exact: true }).click();
+  await page.getByTestId('botao-gerar-agora').click();
+  const labelAviso = page.locator('.mdc-snackbar__label').first();
+  await expect(labelAviso).toBeVisible();
+  const corTextoAviso = await labelAviso.evaluate((el) => getComputedStyle(el).color);
+  expect(corTextoAviso).toBe('rgb(245, 245, 247)');
+
   // Volta para modo claro.
   await page.getByTestId('botao-tema').click();
   await expect(raiz).toHaveAttribute('data-tema', 'claro');
