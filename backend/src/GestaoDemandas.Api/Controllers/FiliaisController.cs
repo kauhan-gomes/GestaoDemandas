@@ -26,17 +26,22 @@ public sealed record DataSemExpedienteRequest(
 
 [ApiController]
 [Route("api/filiais")]
-[Authorize(Policy = Politicas.Gestora)]
 public sealed class FiliaisController(ServicoFiliais filiais) : ControllerBase
 {
+    [HttpGet("minha")]
+    public Task<FilialDto> ObterMinha(CancellationToken ct) => filiais.ObterMinhaAsync(User.ParaAtor(), ct);
+
     [HttpGet]
+    [Authorize(Policy = Politicas.Gestora)]
     public Task<IReadOnlyList<FilialResumoDto>> Listar([FromQuery] bool? ativa, CancellationToken ct) =>
         filiais.ListarAsync(ativa, ct);
 
     [HttpGet("{id:guid}")]
+    [Authorize(Policy = Politicas.Gestora)]
     public Task<FilialDto> Obter(Guid id, CancellationToken ct) => filiais.ObterAsync(id, ct);
 
     [HttpPost]
+    [Authorize(Policy = Politicas.Gestora)]
     public async Task<CreatedAtActionResult> Criar(CriarFilialRequest request, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(request);
@@ -46,6 +51,7 @@ public sealed class FiliaisController(ServicoFiliais filiais) : ControllerBase
     }
 
     [HttpPut("{id:guid}")]
+    [Authorize(Policy = Politicas.Gestora)]
     public Task<FilialDto> Renomear(Guid id, RenomearFilialRequest request, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(request);
@@ -53,6 +59,7 @@ public sealed class FiliaisController(ServicoFiliais filiais) : ControllerBase
     }
 
     [HttpPut("{id:guid}/expediente")]
+    [Authorize(Policy = Politicas.Gestora)]
     public Task<FilialDto> DefinirExpediente(Guid id, ExpedienteFilialRequest request, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(request);
@@ -60,6 +67,7 @@ public sealed class FiliaisController(ServicoFiliais filiais) : ControllerBase
     }
 
     [HttpPost("{id:guid}/datas-sem-expediente")]
+    [Authorize(Policy = Politicas.Gestora)]
     public Task<FilialDto> AdicionarDataSemExpediente(Guid id, DataSemExpedienteRequest request, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(request);
@@ -67,10 +75,12 @@ public sealed class FiliaisController(ServicoFiliais filiais) : ControllerBase
     }
 
     [HttpDelete("{id:guid}/datas-sem-expediente/{data}")]
+    [Authorize(Policy = Politicas.Gestora)]
     public Task<FilialDto> RemoverDataSemExpediente(Guid id, DateOnly data, CancellationToken ct) =>
         filiais.RemoverDataSemExpedienteAsync(User.ParaAtor(), id, data, ct);
 
     [HttpPost("{id:guid}/desativar")]
+    [Authorize(Policy = Politicas.Gestora)]
     public async Task<NoContentResult> Desativar(Guid id, CancellationToken ct)
     {
         await filiais.DesativarAsync(User.ParaAtor(), id, ct);
@@ -78,6 +88,7 @@ public sealed class FiliaisController(ServicoFiliais filiais) : ControllerBase
     }
 
     [HttpPost("{id:guid}/ativar")]
+    [Authorize(Policy = Politicas.Gestora)]
     public async Task<NoContentResult> Ativar(Guid id, CancellationToken ct)
     {
         await filiais.AtivarAsync(User.ParaAtor(), id, ct);

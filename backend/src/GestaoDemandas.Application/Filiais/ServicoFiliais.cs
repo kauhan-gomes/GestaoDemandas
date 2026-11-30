@@ -1,4 +1,5 @@
 using GestaoDemandas.Application.Comum;
+using GestaoDemandas.Application.Tickets;
 using GestaoDemandas.Domain.Calendario;
 using GestaoDemandas.Domain.Comum;
 using GestaoDemandas.Domain.Filiais;
@@ -6,7 +7,11 @@ using GestaoDemandas.Domain.Filiais;
 namespace GestaoDemandas.Application.Filiais;
 
 /// <summary>Casos de uso de filiais: cadastro, expediente semanal e datas sem expediente.</summary>
-public sealed class ServicoFiliais(IRepositorioFiliais repositorio, IUnidadeDeTrabalho unidadeDeTrabalho, TimeProvider tempo)
+public sealed class ServicoFiliais(
+    IRepositorioFiliais repositorio,
+    IConsultaPessoas pessoas,
+    IUnidadeDeTrabalho unidadeDeTrabalho,
+    TimeProvider tempo)
 {
     public const string FusoPadrao = "America/Sao_Paulo";
 
@@ -17,6 +22,16 @@ public sealed class ServicoFiliais(IRepositorioFiliais repositorio, IUnidadeDeTr
 
     public async Task<FilialDto> ObterAsync(Guid id, CancellationToken ct) =>
         ParaDto(await ObterEntidadeAsync(id, ct).ConfigureAwait(false));
+
+    /// <summary>Retorna o expediente e feriados da filial vinculada ao usuário autenticado.</summary>
+    public async Task<FilialDto> ObterMinhaAsync(Ator ator, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(ator);
+        var info = await pessoas.ResponsavelAsync(ator.Id, ct).ConfigureAwait(false);
+        return info?.FilialId is { } filialId
+            ? ParaDto(await ObterEntidadeAsync(filialId, ct).ConfigureAwait(false))
+            : throw new NaoEncontradoException("Usuário sem filial vinculada.");
+    }
 
     public async Task<FilialDto> CriarAsync(Ator autor, NovaFilial dados, CancellationToken ct)
     {

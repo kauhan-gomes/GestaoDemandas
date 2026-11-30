@@ -203,9 +203,21 @@ public sealed class FiliaisTests(BancoDeTestes banco) : IAsyncLifetime
         funcionario.ComToken((await funcionario.PrimeiroAcessoAsync("caio@teste.local", senha, ApiFactory.GerarSenhaForte())).TokenAcesso);
 
         using var listar = await funcionario.GetAsync("/api/filiais");
+        using var obterPorId = await funcionario.GetAsync($"/api/filiais/{filial.Id}");
         using var criar = await funcionario.PostAsJsonAsync("/api/filiais", new { nome = "Filial X", expedientes = SegundaASabado() }, Json);
 
         listar.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        obterPorId.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
         criar.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+
+        // Porém pode consultar o expediente e feriados da própria filial para o calendário.
+        var minha = await funcionario.GetFromJsonAsync<FilialResposta>("/api/filiais/minha", Json);
+        minha.ShouldNotBeNull();
+        minha.Id.ShouldBe(filial.Id);
+        minha.Expedientes!.ShouldContain(e => e.Dia == "Saturday");
+
+        // Gestora sem filial vinculada recebe 404.
+        using var minhaGestora = await _gestora.GetAsync("/api/filiais/minha");
+        minhaGestora.StatusCode.ShouldBe(HttpStatusCode.NotFound);
     }
 }

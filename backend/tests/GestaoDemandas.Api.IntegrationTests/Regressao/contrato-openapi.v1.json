@@ -236,6 +236,35 @@
         }
       }
     },
+    "/api/filiais/minha": {
+      "get": {
+        "tags": [
+          "Filiais"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/FilialDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FilialDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FilialDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/filiais": {
       "get": {
         "tags": [

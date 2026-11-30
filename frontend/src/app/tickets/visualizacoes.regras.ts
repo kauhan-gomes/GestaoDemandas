@@ -123,6 +123,41 @@ export function configuracaoDeFilial(
   return { diasUteisSemana, feriadosPorChave };
 }
 
+/**
+ * Combina o expediente de várias filiais ativas (usado na visão "Todas as filiais"):
+ * - 0 filiais → padrão Seg–Sex;
+ * - 1 filial → expediente e feriados exatos daquela filial;
+ * - 2+ filiais → união dos dias úteis da semana e interseção dos feriados comuns a todas.
+ */
+export function combinarExpedientesFiliais(
+  filiais: readonly Pick<FilialDetalhe, 'expedientes' | 'datasSemExpediente'>[],
+): ConfiguracaoExpedienteCalendario {
+  if (filiais.length === 0) {
+    return EXPEDIENTE_PADRAO_CALENDARIO;
+  }
+  if (filiais.length === 1) {
+    return configuracaoDeFilial(filiais[0]);
+  }
+
+  const diasUteisSemana = new Set<number>();
+  for (const f of filiais) {
+    for (const e of f.expedientes) {
+      diasUteisSemana.add(INDICE_POR_DIA_SEMANA[e.dia]);
+    }
+  }
+
+  const feriadosComuns: Record<string, string> = {};
+  const primeira = filiais[0];
+  for (const d of primeira.datasSemExpediente) {
+    const todasTem = filiais.every((f) => f.datasSemExpediente.some((x) => x.data === d.data));
+    if (todasTem) {
+      feriadosComuns[d.data] = d.descricao;
+    }
+  }
+
+  return { diasUteisSemana, feriadosPorChave: feriadosComuns };
+}
+
 /** Classifica um dia do calendário como útil, não útil ou feriado segundo o expediente ativo. */
 export function classificarDiaCalendario(
   celula: Pick<CelulaCalendario, 'chave' | 'diaSemanaIndice'>,

@@ -56,6 +56,7 @@ public sealed class MatrizAutorizacaoTests(BancoDeTestes banco) : IAsyncLifetime
             new("POST", $"{u}/redefinir-senha", new { novaSenha = ApiFactory.GerarSenhaForte() }, SoGestora: true),
             new("POST", $"{u}/desativar", null, SoGestora: true),
             new("POST", $"{u}/ativar", null, SoGestora: true),
+            new("GET", "/api/filiais/minha", null, SoGestora: false),
             new("GET", "/api/filiais", null, SoGestora: true),
             new("GET", f, null, SoGestora: true),
             new("POST", "/api/filiais", new { nome = $"Filial {Guid.NewGuid():N}", expedientes = new[] { new { dia = "Monday", inicio = "08:00", fim = "18:00" } } }, SoGestora: true),

@@ -42,6 +42,7 @@ test.beforeAll(async ({ request }) => {
         { dia: 'Wednesday', inicio: '08:00', fim: '18:00' },
         { dia: 'Thursday', inicio: '08:00', fim: '18:00' },
         { dia: 'Friday', inicio: '08:00', fim: '18:00' },
+        { dia: 'Saturday', inicio: '08:00', fim: '12:00' },
       ],
     },
   });
@@ -152,15 +153,15 @@ test('calendário exibe tickets com prazo na grade mensal/semanal e tickets sem 
 
   await expect(page.getByTestId(`calendario-evento-${ticketComPrazo.codigo}`)).toBeVisible();
   await expect(page.getByTestId('painel-sem-prazo').getByTestId(`sem-prazo-${ticketSemPrazo.codigo}`)).toBeVisible();
-  await expect(page.getByTestId('calendario-legenda')).toContainText('Dia útil');
+  await expect(page.getByTestId('calendario-legenda')).toContainText('Filial Visões E2E');
 
-  // Alterna para visão semanal e verifica destaque de dias úteis (Seg–Sex úteis, Sáb–Dom sem expediente), evento e navegação.
+  // Alterna para visão semanal e verifica destaque real da filial da funcionária (Seg–Sáb úteis, Dom sem expediente).
   await page.getByTestId('calendario-modo-semana').click();
   const celulasSemana = page.locator('[data-testid^="calendario-dia-"]');
   await expect(celulasSemana).toHaveCount(7);
   await expect(celulasSemana.nth(0)).toHaveAttribute('data-dia-util', 'true');
   await expect(celulasSemana.nth(4)).toHaveAttribute('data-dia-util', 'true');
-  await expect(celulasSemana.nth(5)).toHaveAttribute('data-dia-util', 'false');
+  await expect(celulasSemana.nth(5)).toHaveAttribute('data-dia-util', 'true');
   await expect(celulasSemana.nth(6)).toHaveAttribute('data-dia-util', 'false');
   await expect(page.getByTestId(`calendario-evento-${ticketComPrazo.codigo}`)).toBeVisible();
 

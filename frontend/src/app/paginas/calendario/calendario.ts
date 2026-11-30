@@ -25,7 +25,10 @@ import {
   CABECALHO_SEMANA,
   CelulaCalendario,
   classificarDiaCalendario,
+  combinarExpedientesFiliais,
+  ConfiguracaoExpedienteCalendario,
   configuracaoDeFilial,
+  EXPEDIENTE_PADRAO_CALENDARIO,
   gerarGradeMensal,
   gerarGradeSemanal,
 } from '../../tickets/visualizacoes.regras';
@@ -79,7 +82,8 @@ export class Calendario implements OnInit {
   readonly referencia = signal<Date>(new Date());
   readonly filiais = signal<FilialResumo[]>([]);
   readonly funcionarios = signal<Usuario[]>([]);
-  readonly filialExpediente = signal<FilialDetalhe | null>(null);
+  readonly configExpediente = signal<ConfiguracaoExpedienteCalendario>(EXPEDIENTE_PADRAO_CALENDARIO);
+  readonly rotuloExpediente = signal<string>('Padrão (Seg–Sex)');
 
   readonly filtroFilial = signal<string | null>(null);
   readonly filtroResponsavel = signal<string | null>(null);
@@ -88,8 +92,6 @@ export class Calendario implements OnInit {
   readonly ticketsComPrazo = signal<TicketResumo[]>([]);
   readonly ticketsSemPrazo = signal<TicketResumo[]>([]);
   readonly carregando = signal(false);
-
-  readonly configExpediente = computed(() => configuracaoDeFilial(this.filialExpediente()));
 
   readonly celulas = computed<CelulaCalendario[]>(() => {
     const ref = this.referencia();
@@ -122,6 +124,8 @@ export class Calendario implements OnInit {
   ngOnInit(): void {
     if (this.ehGestora()) {
       void this.carregarOpcoes();
+    } else {
+      void this.carregarMinhaFilial();
     }
     void this.carregar();
   }
@@ -217,6 +221,16 @@ export class Calendario implements OnInit {
     }
   }
 
+  private async carregarMinhaFilial(): Promise<void> {
+    try {
+      const minha = await this.filiaisApi.obterMinha();
+      this.configExpediente.set(configuracaoDeFilial(minha));
+      this.rotuloExpediente.set(minha.nome);
+    } catch {
+      // Usuário sem filial vinculada mantém o padrão comercial (Seg–Sex).
+    }
+  }
+
   private async atualizarExpedienteFilial(): Promise<void> {
     if (!this.ehGestora()) {
       return;
@@ -227,27 +241,48 @@ export class Calendario implements OnInit {
 
     const seq = ++this.expedienteSeq;
     if (!filialId) {
-      this.filialExpediente.set(null);
-      return;
-    }
-
-    const emCache = this.filiaisCache.get(filialId);
-    if (emCache) {
-      this.filialExpediente.set(emCache);
+      const ativas = this.filiais().filter((f) => f.ativa);
+      if (ativas.length === 0) {
+        this.configExpediente.set(EXPEDIENTE_PADRAO_CALENDARIO);
+        this.rotuloExpediente.set('Padrão (Seg–Sex)');
+        return;
+      }
+      try {
+        const detalhes = await Promise.all(ativas.map((f) => this.obterFilialEmCache(f.id)));
+        if (seq !== this.expedienteSeq) return;
+        this.configExpediente.set(combinarExpedientesFiliais(detalhes));
+        this.rotuloExpediente.set(detalhes.length === 1 ? detalhes[0].nome : 'Todas as filiais ativas');
+      } catch {
+        if (seq === this.expedienteSeq) {
+          this.configExpediente.set(EXPEDIENTE_PADRAO_CALENDARIO);
+          this.rotuloExpediente.set('Padrão (Seg–Sex)');
+        }
+      }
       return;
     }
 
     try {
-      const detalhe = await this.filiaisApi.obter(filialId);
-      this.filiaisCache.set(filialId, detalhe);
+      const detalhe = await this.obterFilialEmCache(filialId);
       if (seq === this.expedienteSeq) {
-        this.filialExpediente.set(detalhe);
+        this.configExpediente.set(configuracaoDeFilial(detalhe));
+        this.rotuloExpediente.set(detalhe.nome);
       }
     } catch {
       if (seq === this.expedienteSeq) {
-        this.filialExpediente.set(null);
+        this.configExpediente.set(EXPEDIENTE_PADRAO_CALENDARIO);
+        this.rotuloExpediente.set('Padrão (Seg–Sex)');
       }
     }
+  }
+
+  private async obterFilialEmCache(id: string): Promise<FilialDetalhe> {
+    const emCache = this.filiaisCache.get(id);
+    if (emCache) {
+      return emCache;
+    }
+    const detalhe = await this.filiaisApi.obter(id);
+    this.filiaisCache.set(id, detalhe);
+    return detalhe;
   }
 
   private async carregarOpcoes(): Promise<void> {
@@ -255,6 +290,7 @@ export class Calendario implements OnInit {
       const [filiais, usuarios] = await Promise.all([this.ticketsApi.listarFiliais(), this.ticketsApi.listarUsuarios()]);
       this.filiais.set(filiais);
       this.funcionarios.set(usuarios.filter((u) => u.papel === 'Funcionario'));
+      await this.atualizarExpedienteFilial();
     } catch {
       // Filtros auxiliares são opcionais.
     }

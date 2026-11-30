@@ -5,6 +5,7 @@ import {
   agruparTicketsPorDia,
   chaveDataLocal,
   classificarDiaCalendario,
+  combinarExpedientesFiliais,
   configuracaoDeFilial,
   EXPEDIENTE_PADRAO_CALENDARIO,
   gerarGradeMensal,
@@ -154,5 +155,26 @@ describe('regras do Calendário', () => {
       diaUtil: false,
       feriado: 'Natal',
     });
+
+    // Combinação de múltiplas filiais: união dos dias úteis (inclui sábado) e interseção de feriados comuns.
+    const combinada = combinarExpedientesFiliais([
+      {
+        expedientes: [
+          { dia: 'Monday', inicio: '08:00', fim: '18:00' },
+          { dia: 'Saturday', inicio: '08:00', fim: '12:00' },
+        ],
+        datasSemExpediente: [
+          { data: '2026-12-25', descricao: 'Natal' },
+          { data: '2026-11-20', descricao: 'Feriado local A' },
+        ],
+      },
+      {
+        expedientes: [{ dia: 'Monday', inicio: '08:00', fim: '18:00' }],
+        datasSemExpediente: [{ data: '2026-12-25', descricao: 'Natal' }],
+      },
+    ]);
+    expect(combinada.diasUteisSemana.has(5)).toBe(true); // sábado útil em uma das filiais
+    expect(combinada.feriadosPorChave['2026-12-25']).toBe('Natal');
+    expect(combinada.feriadosPorChave['2026-11-20']).toBeUndefined();
   });
 });

@@ -1,12 +1,18 @@
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpContext, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
+import { SILENCIAR_ERRO } from '../core/auth.service';
 import { Expediente, FilialDetalhe, FilialResumo, NovaFilial } from './admin.modelos';
 
-/** Cliente HTTP de filiais (endpoints exclusivos da gestora). */
+/** Cliente HTTP de filiais (gestão pela gestora + consulta da própria filial pelo funcionário). */
 @Injectable({ providedIn: 'root' })
 export class FiliaisService {
   private readonly http = inject(HttpClient);
+
+  obterMinha(): Promise<FilialDetalhe> {
+    const context = new HttpContext().set(SILENCIAR_ERRO, true);
+    return firstValueFrom(this.http.get<FilialDetalhe>('/api/filiais/minha', { context }));
+  }
 
   listar(ativa?: boolean): Promise<FilialResumo[]> {
     const params = ativa === undefined ? undefined : new HttpParams().set('ativa', String(ativa));
