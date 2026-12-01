@@ -12,6 +12,7 @@ import { map } from 'rxjs';
 import { AuthService } from '../core/auth.service';
 import { itensPara, rotuloDoPapel } from '../core/navegacao';
 import { TemaService } from '../core/tema.service';
+import { Marca } from './marca';
 
 /** Estrutura das telas autenticadas: barra superior fixa + menu lateral filtrado pelo papel. */
 @Component({
@@ -26,6 +27,7 @@ import { TemaService } from '../core/tema.service';
     MatListModule,
     MatIconModule,
     MatButtonModule,
+    Marca,
   ],
   templateUrl: './shell.html',
   styleUrl: './shell.scss',

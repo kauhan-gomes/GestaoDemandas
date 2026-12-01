@@ -11,10 +11,11 @@ import { Router } from '@angular/router';
 import { AuthService } from '../../core/auth.service';
 import { mensagemDeErro } from '../../core/erros';
 import { TemaService } from '../../core/tema.service';
+import { Marca } from '../../layout/marca';
 
 @Component({
   selector: 'app-entrar',
-  imports: [ReactiveFormsModule, MatCardModule, MatFormFieldModule, MatInputModule, MatButtonModule, MatIconModule, MatProgressBarModule],
+  imports: [ReactiveFormsModule, MatCardModule, MatFormFieldModule, MatInputModule, MatButtonModule, MatIconModule, MatProgressBarModule, Marca],
   templateUrl: './entrar.html',
   styleUrl: './entrar.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

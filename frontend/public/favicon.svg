@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Gestão de Demandas">
+  <defs>
+    <linearGradient id="gd-bg" x1="10%" y1="4%" x2="90%" y2="96%">
+      <stop offset="0%" stop-color="#38acff" />
+      <stop offset="50%" stop-color="#147ef7" />
+      <stop offset="100%" stop-color="#0050c8" />
+    </linearGradient>
+    <linearGradient id="gd-rim" x1="50%" y1="0%" x2="50%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.36" />
+      <stop offset="35%" stop-color="#ffffff" stop-opacity="0.08" />
+      <stop offset="100%" stop-color="#001a4d" stop-opacity="0.22" />
+    </linearGradient>
+    <filter id="gd-shadow" x="-15%" y="-15%" width="130%" height="135%">
+      <feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#002b73" flood-opacity="0.28" />
+    </filter>
+  </defs>
+
+  <rect width="512" height="512" rx="116" fill="url(#gd-bg)" />
+  <rect x="3" y="3" width="506" height="506" rx="113" fill="none" stroke="url(#gd-rim)" stroke-width="5" />
+
+  <g transform="translate(248 264) rotate(-45) scale(1.16)" filter="url(#gd-shadow)">
+    <!-- Moldura geométrica do ticket com recorte lateral único -->
+    <path
+      d="M 108 -44
+         L 108 -68
+         A 26 26 0 0 0 82 -94
+         L -82 -94
+         A 26 26 0 0 0 -108 -68
+         L -108 -30
+         A 30 30 0 0 1 -108 30
+         L -108 68
+         A 26 26 0 0 0 -82 94
+         L 82 94
+         A 26 26 0 0 0 108 68
+         L 108 56"
+      fill="none"
+      stroke="#ffffff"
+      stroke-width="32"
+      stroke-linecap="butt"
+      stroke-linejoin="round"
+    />
+    <!-- Check dinâmico cruzando a borda superior direita -->
+    <path
+      d="M -40 -62 L -40 12 L 150 12"
+      fill="none"
+      stroke="#ffffff"
+      stroke-width="32"
+      stroke-linecap="butt"
+      stroke-linejoin="miter"
+    />
+  </g>
+</svg>

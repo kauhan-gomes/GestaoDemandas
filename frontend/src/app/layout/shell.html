@@ -6,10 +6,15 @@
     class="menu"
     aria-label="Menu principal"
   >
-    <div class="marca">
-      <mat-icon aria-hidden="true">assignment_turned_in</mat-icon>
-      <span>Gestão de Demandas</span>
-    </div>
+    <a
+      class="marca"
+      routerLink="/"
+      (click)="telaPequena() && menu.close()"
+      aria-label="Início — Gestão de Demandas"
+      data-testid="marca-sidebar"
+    >
+      <app-marca tamanho="md" />
+    </a>
     <mat-nav-list>
       @for (item of itens(); track item.rota) {
         <a
@@ -34,6 +39,9 @@
         <button mat-icon-button type="button" (click)="menu.toggle()" aria-label="Abrir menu">
           <mat-icon>menu</mat-icon>
         </button>
+        <a class="marca-barra" routerLink="/" aria-label="Início — Gestão de Demandas">
+          <app-marca tamanho="sm" [mostrarTexto]="false" />
+        </a>
       }
       <span class="espaco"></span>
       <button

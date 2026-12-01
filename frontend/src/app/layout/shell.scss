@@ -42,25 +42,16 @@
 .marca {
   display: flex;
   align-items: center;
-  gap: 10px;
   padding: 16px 18px 14px;
-  font-size: 0.98rem;
-  font-weight: 650;
-  letter-spacing: -0.02em;
-  color: var(--texto-primario);
+  text-decoration: none;
+  color: inherit;
+}
 
-  mat-icon {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 32px;
-    height: 32px;
-    font-size: 19px;
-    border-radius: 9px;
-    background: linear-gradient(180deg, #1a85ff 0%, #0066d6 100%);
-    color: #ffffff;
-    box-shadow: 0 2px 6px rgba(0, 113, 227, 0.28);
-  }
+.marca-barra {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 4px;
+  text-decoration: none;
 }
 
 .area-principal {

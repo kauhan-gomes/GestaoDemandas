@@ -11,11 +11,9 @@
   </button>
 
   <mat-card class="cartao" appearance="outlined">
-    <mat-card-header>
-      <mat-icon mat-card-avatar class="logo" aria-hidden="true">assignment_turned_in</mat-icon>
-      <mat-card-title>Gestão de Demandas</mat-card-title>
-      <mat-card-subtitle>Entre com seu e-mail e senha</mat-card-subtitle>
-    </mat-card-header>
+    <header class="cabecalho-acesso">
+      <app-marca tamanho="lg" subtitulo="Entre com seu e-mail e senha" data-testid="marca-login" />
+    </header>
 
     @if (enviando()) {
       <mat-progress-bar mode="indeterminate" aria-label="Entrando" />
