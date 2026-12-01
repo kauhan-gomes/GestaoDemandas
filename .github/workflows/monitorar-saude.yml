@@ -1,0 +1,32 @@
+name: Monitorar saúde (produção)
+
+on:
+  schedule:
+    # Seg–Sex: 07:00–18:48 (horário de Brasília, UTC-3 -> 10:00–21:48 UTC)
+    - cron: '*/12 10-21 * * 1-5'
+    # Sábado: 07:00–12:48 (horário de Brasília, UTC-3 -> 10:00–15:48 UTC)
+    - cron: '*/12 10-15 * * 6'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: monitorar-saude
+  cancel-in-progress: true
+
+jobs:
+  verificar-health:
+    name: Verificar /health
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Consultar /health em produção
+        env:
+          HEALTH_URL: https://gestao-demandas-un65.onrender.com/health
+        run: |
+          resposta=$(curl --fail --silent --show-error --max-time 60 --retry 2 --retry-delay 10 "$HEALTH_URL")
+          echo "Resposta: $resposta"
+          if [ "$resposta" != "Healthy" ]; then
+            echo "Erro: resposta inesperada do /health." >&2
+            exit 1
+          fi
