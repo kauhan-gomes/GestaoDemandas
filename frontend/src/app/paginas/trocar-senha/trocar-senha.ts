@@ -8,14 +8,25 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
-import { Router } from '@angular/router';
+import { MatSnackBar } from '@angular/material/snack-bar';
+import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth.service';
 import { errosPorCampo, mensagemDeErro } from '../../core/erros';
 import { camposIguais, problemasDaSenha, senhaForte } from '../../core/senha';
+import { TemaService } from '../../core/tema.service';
 
 @Component({
   selector: 'app-trocar-senha',
-  imports: [ReactiveFormsModule, MatCardModule, MatFormFieldModule, MatInputModule, MatButtonModule, MatIconModule, MatProgressBarModule],
+  imports: [
+    ReactiveFormsModule,
+    RouterLink,
+    MatCardModule,
+    MatFormFieldModule,
+    MatInputModule,
+    MatButtonModule,
+    MatIconModule,
+    MatProgressBarModule,
+  ],
   templateUrl: './trocar-senha.html',
   styleUrl: '../entrar/entrar.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -23,8 +34,11 @@ import { camposIguais, problemasDaSenha, senhaForte } from '../../core/senha';
 export class TrocarSenha {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly avisos = inject(MatSnackBar);
+  private readonly tema = inject(TemaService);
 
   readonly usuario = this.auth.usuario;
+  readonly escuro = this.tema.escuro;
   readonly enviando = signal(false);
   readonly erro = signal<string | null>(null);
 
@@ -56,6 +70,7 @@ export class TrocarSenha {
     try {
       const { senhaAtual, novaSenha } = this.form.getRawValue();
       await this.auth.trocarSenha(senhaAtual, novaSenha);
+      this.avisos.open('Senha atualizada com sucesso.', 'OK', { duration: 4000 });
       await this.router.navigateByUrl('/');
     } catch (e) {
       if (e instanceof HttpErrorResponse) {
@@ -67,6 +82,10 @@ export class TrocarSenha {
     } finally {
       this.enviando.set(false);
     }
+  }
+
+  alternarTema(): void {
+    this.tema.alternar();
   }
 
   sair(): Promise<void> {

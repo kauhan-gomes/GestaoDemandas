@@ -1,4 +1,5 @@
 @use '@angular/material' as mat;
+@use './app/tickets/badges';
 
 :root {
   --font-sistema: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display', 'Segoe UI', Roboto, system-ui, sans-serif;
@@ -310,6 +311,74 @@ html[data-tema='escuro'] .mat-mdc-tooltip .mdc-tooltip__surface {
   --mdc-outlined-text-field-container-shape: 12px;
   --mdc-outlined-text-field-outline-color: var(--borda-forte);
   --mdc-outlined-text-field-hover-outline-color: var(--texto-secundario);
+}
+
+/* Primitivas compartilhadas de layout de página e controle segmentado (DRY). */
+.cabecalho {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.titulo {
+  font-size: 1.75rem;
+  font-weight: 650;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+  margin: 0;
+}
+
+.subtitulo {
+  margin: 6px 0 0;
+  font-size: 0.9rem;
+  color: var(--texto-secundario);
+}
+
+.card-filtros {
+  margin-bottom: 16px;
+}
+
+.progresso {
+  margin-bottom: 12px;
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.segmentado {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--fundo-sutil);
+  border: 1px solid var(--borda-sutil);
+
+  button {
+    border: 0;
+    border-radius: 8px;
+    padding: 6px 13px;
+    font-family: inherit;
+    font-size: 0.85rem;
+    font-weight: 550;
+    background: transparent;
+    color: var(--texto-secundario);
+    cursor: pointer;
+    transition:
+      background-color 150ms ease,
+      color 150ms ease,
+      transform 140ms var(--ease-out);
+
+    &:active {
+      transform: scale(0.97);
+    }
+
+    &.ativo {
+      background: var(--fundo-segmento-ativo);
+      color: var(--texto-primario);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.16);
+    }
+  }
 }
 
 /* Acessibilidade: transparência reduzida, alto contraste e movimento reduzido. */

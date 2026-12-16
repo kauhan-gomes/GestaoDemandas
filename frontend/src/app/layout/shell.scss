@@ -81,13 +81,17 @@
   flex: 1;
 }
 
-.botao-tema {
-  margin-right: 6px;
+.botao-tema,
+.botao-acao-barra {
   color: var(--texto-secundario);
 
   &:hover {
     color: var(--texto-primario);
   }
+}
+
+.botao-tema {
+  margin-right: 6px;
 }
 
 .usuario {

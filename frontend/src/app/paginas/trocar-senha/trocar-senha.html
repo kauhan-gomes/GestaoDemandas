@@ -1,13 +1,24 @@
 <main class="pagina-acesso">
+  <button
+    mat-icon-button
+    type="button"
+    class="botao-tema-acesso"
+    (click)="alternarTema()"
+    [attr.aria-label]="escuro() ? 'Ativar modo claro' : 'Ativar modo escuro'"
+    data-testid="botao-tema"
+  >
+    <mat-icon>{{ escuro() ? 'light_mode' : 'dark_mode' }}</mat-icon>
+  </button>
+
   <mat-card class="cartao" appearance="outlined">
     <mat-card-header>
       <mat-icon mat-card-avatar class="logo" aria-hidden="true">lock_reset</mat-icon>
-      <mat-card-title>Defina sua senha</mat-card-title>
+      <mat-card-title>{{ usuario()?.deveTrocarSenha ? 'Defina sua senha' : 'Alterar senha' }}</mat-card-title>
       <mat-card-subtitle>
         @if (usuario()?.deveTrocarSenha) {
           Por segurança, troque a senha provisória antes de continuar.
         } @else {
-          Escolha uma nova senha.
+          Escolha uma nova senha para sua conta.
         }
       </mat-card-subtitle>
     </mat-card-header>
@@ -53,7 +64,11 @@
         }
 
         <button mat-flat-button type="submit" [disabled]="enviando()" data-testid="botao-salvar-senha">Salvar nova senha</button>
-        <button mat-button type="button" (click)="sair()">Sair</button>
+        @if (usuario()?.deveTrocarSenha) {
+          <button mat-button type="button" (click)="sair()">Sair</button>
+        } @else {
+          <a mat-button routerLink="/" data-testid="botao-voltar-senha">Voltar</a>
+        }
       </form>
     </mat-card-content>
   </mat-card>

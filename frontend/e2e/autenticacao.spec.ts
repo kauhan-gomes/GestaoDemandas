@@ -170,4 +170,11 @@ test('funcionário criado pela gestora faz o primeiro acesso e vê o perfil Func
 
   await expect(page.getByTestId('saudacao')).toHaveText('Olá, Ana E2E');
   await expect(page.getByTestId('papel')).toHaveText('Funcionário');
+
+  // Troca voluntária: acessa /trocar-senha pela barra superior e pode voltar sem sair.
+  await page.getByTestId('botao-trocar-senha').click();
+  await expect(page).toHaveURL(/\/trocar-senha$/);
+  await expect(page.getByTestId('botao-voltar-senha')).toBeVisible();
+  await page.getByTestId('botao-voltar-senha').click();
+  await expect(page).toHaveURL('/');
 });

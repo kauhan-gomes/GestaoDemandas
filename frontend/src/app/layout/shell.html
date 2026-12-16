@@ -61,6 +61,16 @@
           <span class="papel" data-testid="papel">{{ papel() }}</span>
         </div>
       }
+      <a
+        mat-icon-button
+        routerLink="/trocar-senha"
+        class="botao-acao-barra"
+        matTooltip="Alterar senha"
+        aria-label="Alterar senha"
+        data-testid="botao-trocar-senha"
+      >
+        <mat-icon>key</mat-icon>
+      </a>
       <button mat-icon-button type="button" (click)="sair()" matTooltip="Sair" aria-label="Sair" data-testid="botao-sair">
         <mat-icon>logout</mat-icon>
       </button>
