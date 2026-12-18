@@ -50,6 +50,7 @@ public sealed class MatrizAutorizacaoTests(BancoDeTestes banco) : IAsyncLifetime
         [
             new("GET", "/api/auth/eu", null, SoGestora: false, AceitaSenhaProvisoria: true),
             new("GET", "/api/usuarios", null, SoGestora: true),
+            new("GET", "/api/usuarios/carga", null, SoGestora: true),
             new("GET", u, null, SoGestora: true),
             new("POST", "/api/usuarios", new { nome = "X", email = "x@teste.local", papel = "Funcionario", filialId = _c.FilialId, senhaInicial = ApiFactory.GerarSenhaForte() }, SoGestora: true),
             new("PUT", u, new { nome = "Bruno", filialId = _c.FilialId }, SoGestora: true),
@@ -83,6 +84,8 @@ public sealed class MatrizAutorizacaoTests(BancoDeTestes banco) : IAsyncLifetime
             new("DELETE", $"{t}/checklist/{Guid.NewGuid()}", null, SoGestora: true),
             new("POST", $"{t}/impedimento", new { motivo = "Teste de autorização" }, SoGestora: false),
             new("POST", $"{t}/retomar", null, SoGestora: false),
+            new("POST", $"{t}/pausar", null, SoGestora: false),
+            new("POST", $"{t}/retomar-pausa", null, SoGestora: false),
             new("POST", $"{t}/ajustar-horarios", new { inicio = DateTimeOffset.UtcNow.AddMinutes(-5), motivo = "Teste de autorização" }, SoGestora: false),
             new("GET", "/api/modelos-recorrentes", null, SoGestora: true),
             new("GET", $"/api/modelos-recorrentes/{Guid.NewGuid()}", null, SoGestora: true),

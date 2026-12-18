@@ -117,6 +117,9 @@
               <span class="etiqueta" [class]="'etiqueta prioridade-' + t.prioridade">
                 {{ rotuloPrioridade[t.prioridade] }}
               </span>
+              @if (t.emPausa) {
+                <span class="etiqueta status-EmImpedimento" data-testid="kanban-selo-pausado">Pausado</span>
+              }
               @if (t.atrasado) {
                 <span class="etiqueta etiqueta-atrasado">Atrasado</span>
               }
@@ -137,6 +140,18 @@
                 <span data-testid="kanban-checklist-resumo">
                   <mat-icon aria-hidden="true">checklist</mat-icon>
                   {{ t.checklistConcluidos ?? 0 }}/{{ t.checklistTotal }}
+                </span>
+              }
+              @if (t.iniciadoEm && !t.finalizadoEm) {
+                <span data-testid="kanban-cronometro">
+                  <mat-icon aria-hidden="true">{{ t.emPausa ? 'pause' : 'timer' }}</mat-icon>
+                  {{ formatarDuracao(minutosAoVivo(t)) }}
+                </span>
+              }
+              @if (t.tempoEstimadoMinutos) {
+                <span data-testid="kanban-estimativa">
+                  <mat-icon aria-hidden="true">hourglass_bottom</mat-icon>
+                  {{ formatarDuracao(t.tempoEstimadoMinutos) }}
                 </span>
               }
               @if (ehGestora()) {

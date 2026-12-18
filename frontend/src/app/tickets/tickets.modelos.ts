@@ -13,7 +13,14 @@ export type TipoEvento =
   | 'Finalizado'
   | 'HorariosAjustados'
   | 'Cancelado'
-  | 'Reaberto';
+  | 'Reaberto'
+  | 'Pausado';
+
+export interface PausaExecucao {
+  inicioEm: string;
+  fimEm: string | null;
+  observacao: string | null;
+}
 
 export interface Impedimento {
   motivo: string;
@@ -61,11 +68,25 @@ export interface Ticket {
   impedimentos: Impedimento[];
   comentarios: ComentarioTicket[];
   checklist: ItemChecklist[];
+  emPausa?: boolean;
+  tempoEstimadoMinutos?: number | null;
+  minutosPausadosAcumulados?: number;
+  pausaAtualInicioEm?: string | null;
+  pausas?: PausaExecucao[];
+}
+
+export interface CargaUsuario {
+  usuarioId: string;
+  emExecucao: number;
+  pausados: number;
+  naFila: number;
+  atrasados: number;
+  minutosEstimadosPendentes: number;
 }
 
 export type TicketResumo = Omit<
   Ticket,
-  'descricao' | 'resolucao' | 'modeloRecorrenteId' | 'versao' | 'impedimentos' | 'comentarios' | 'checklist'
+  'descricao' | 'resolucao' | 'modeloRecorrenteId' | 'versao' | 'impedimentos' | 'comentarios' | 'checklist' | 'pausas'
 > & {
   checklistTotal?: number;
   checklistConcluidos?: number;
@@ -126,6 +147,7 @@ export const ROTULO_EVENTO: Record<TipoEvento, string> = {
   HorariosAjustados: 'Horários ajustados',
   Cancelado: 'Ticket cancelado',
   Reaberto: 'Ticket reaberto',
+  Pausado: 'Execução pausada',
 };
 
 export const ROTULO_CAMPO: Record<string, string> = {
@@ -140,4 +162,6 @@ export const ROTULO_CAMPO: Record<string, string> = {
   IniciadoEm: 'Início',
   FinalizadoEm: 'Fim',
   Resolucao: 'O que foi feito',
+  TempoEstimadoMinutos: 'Tempo estimado (min)',
+  EmPausa: 'Pausa',
 };

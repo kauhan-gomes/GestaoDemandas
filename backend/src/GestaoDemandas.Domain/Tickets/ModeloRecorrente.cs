@@ -31,6 +31,7 @@ public sealed class ModeloRecorrente
         DataInicio = dados.DataInicio;
         DataFim = dados.DataFim;
         Checklist = dados.Checklist;
+        TempoEstimadoMinutos = dados.TempoEstimadoMinutos;
         FilialId = filialId;
         ResponsavelId = responsavelId;
         CriadoPorId = criadoPorId;
@@ -55,6 +56,8 @@ public sealed class ModeloRecorrente
     public DateOnly? DataFim { get; private set; }
 
     public IReadOnlyList<string> Checklist { get; private set; }
+
+    public int? TempoEstimadoMinutos { get; private set; }
 
     public Guid FilialId { get; private set; }
 
@@ -90,6 +93,7 @@ public sealed class ModeloRecorrente
         DataInicio = dados.DataInicio;
         DataFim = dados.DataFim;
         Checklist = dados.Checklist;
+        TempoEstimadoMinutos = dados.TempoEstimadoMinutos;
     }
 
     public void Reatribuir(Ator autor, Guid responsavelId, Guid filialId)

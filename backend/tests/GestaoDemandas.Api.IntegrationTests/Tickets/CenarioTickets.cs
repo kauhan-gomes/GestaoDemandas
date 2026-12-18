@@ -34,7 +34,11 @@ public sealed record TicketResposta(
     uint Versao,
     List<ImpedimentoResposta> Impedimentos,
     List<ComentarioResposta> Comentarios,
-    List<ItemChecklistResposta> Checklist);
+    List<ItemChecklistResposta> Checklist,
+    bool EmPausa = false,
+    int? TempoEstimadoMinutos = null,
+    int MinutosPausadosAcumulados = 0,
+    DateTimeOffset? PausaAtualInicioEm = null);
 
 public sealed record EventoResposta(
     string Tipo,

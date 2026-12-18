@@ -119,9 +119,15 @@
 
     <mat-card appearance="outlined" class="kpi" data-testid="kpi-tempo-corrido">
       <mat-card-content>
-        <span class="kpi-rotulo">Tempo médio corrido</span>
-        <strong class="kpi-valor">{{ formatarDuracao(r.tempoMedioCorridoMinutos) }}</strong>
-        <span class="kpi-detalhe">Do início até a conclusão</span>
+        <span class="kpi-rotulo">Tempo médio estimado</span>
+        <strong class="kpi-valor">{{ formatarDuracao(r.tempoMedioEstimadoMinutos ?? null) }}</strong>
+        <span class="kpi-detalhe">
+          @if ((r.tempoEstimadoTotalMinutos ?? 0) > 0) {
+            Carga prevista: {{ formatarDuracao(r.tempoEstimadoTotalMinutos ?? 0) }}
+          } @else {
+            Corrido médio: {{ formatarDuracao(r.tempoMedioCorridoMinutos) }}
+          }
+        </span>
       </mat-card-content>
     </mat-card>
 
@@ -129,7 +135,12 @@
       <mat-card-content>
         <span class="kpi-rotulo">Tempo útil líquido</span>
         <strong class="kpi-valor">{{ formatarDuracao(r.tempoMedioUtilLiquidoMinutos) }}</strong>
-        <span class="kpi-detalhe">Expediente menos impedimentos</span>
+        <span class="kpi-detalhe">
+          Expediente menos pausas e impedimentos
+          @if (r.tempoMedioCorridoMinutos !== null) {
+            · Corrido: {{ formatarDuracao(r.tempoMedioCorridoMinutos) }}
+          }
+        </span>
       </mat-card-content>
     </mat-card>
   </section>
@@ -223,6 +234,12 @@
                     <strong>{{ g.nome }}</strong>
                     <span class="grupo-numeros">
                       {{ g.concluidos }}/{{ g.total }} concluídos
+                      @if ((g.emAndamento ?? 0) > 0) {
+                        · {{ g.emAndamento }} em andamento
+                      }
+                      @if ((g.minutosEstimadosPendentes ?? 0) > 0) {
+                        · {{ formatarDuracao(g.minutosEstimadosPendentes ?? 0) }} prev.
+                      }
                       @if (g.atrasados > 0) {
                         · <span class="texto-atraso">{{ g.atrasados }} atrasado(s)</span>
                       }
@@ -256,6 +273,12 @@
                     <strong>{{ g.nome }}</strong>
                     <span class="grupo-numeros">
                       {{ g.concluidos }}/{{ g.total }} concluídos
+                      @if ((g.emAndamento ?? 0) > 0) {
+                        · {{ g.emAndamento }} em andamento
+                      }
+                      @if ((g.minutosEstimadosPendentes ?? 0) > 0) {
+                        · {{ formatarDuracao(g.minutosEstimadosPendentes ?? 0) }} prev.
+                      }
                       @if (g.atrasados > 0) {
                         · <span class="texto-atraso">{{ g.atrasados }} atrasado(s)</span>
                       }

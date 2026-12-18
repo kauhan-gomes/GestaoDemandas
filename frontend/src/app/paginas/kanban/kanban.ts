@@ -15,7 +15,9 @@ import { RouterLink } from '@angular/router';
 import { debounceTime, firstValueFrom } from 'rxjs';
 import { AuthService } from '../../core/auth.service';
 import { Usuario } from '../../core/modelos';
+import { RelogioService } from '../../core/relogio.service';
 import { TempoRealService } from '../../core/tempo-real.service';
+import { formatarDuracaoMinutos } from '../../dashboard/dashboard.regras';
 import { DadosDialogoMotivo, DialogoMotivo } from '../../tickets/dialogo-motivo';
 import {
   PRIORIDADES,
@@ -24,7 +26,7 @@ import {
   ROTULO_STATUS,
   TicketResumo,
 } from '../../tickets/tickets.modelos';
-import { FILTRO_VAZIO } from '../../tickets/tickets.regras';
+import { calcularMinutosExecucaoAoVivo, FILTRO_VAZIO } from '../../tickets/tickets.regras';
 import { FilialResumo, TicketsService } from '../../tickets/tickets.service';
 import {
   agruparPorColuna,
@@ -62,6 +64,7 @@ export class Kanban implements OnInit {
   private readonly dialogo = inject(MatDialog);
   private readonly avisos = inject(MatSnackBar);
   private readonly tempoReal = inject(TempoRealService);
+  private readonly relogio = inject(RelogioService);
   private readonly destroyRef = inject(DestroyRef);
 
   readonly ehGestora = this.auth.ehGestora;
@@ -69,6 +72,7 @@ export class Kanban implements OnInit {
   readonly prioridades = PRIORIDADES;
   readonly rotuloStatus = ROTULO_STATUS;
   readonly rotuloPrioridade = ROTULO_PRIORIDADE;
+  readonly formatarDuracao = formatarDuracaoMinutos;
 
   readonly itens = signal<TicketResumo[]>([]);
   readonly total = signal(0);
@@ -112,6 +116,10 @@ export class Kanban implements OnInit {
   podeArrastar(ticket: TicketResumo): boolean {
     const u = this.auth.usuario();
     return Boolean(u && podeArrastarNoKanban(ticket, u));
+  }
+
+  minutosAoVivo(ticket: TicketResumo): number | null {
+    return calcularMinutosExecucaoAoVivo(ticket, this.relogio.agoraMs());
   }
 
   mudarFilial(id: string | null): void {

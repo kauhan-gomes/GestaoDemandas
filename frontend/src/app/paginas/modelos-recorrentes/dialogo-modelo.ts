@@ -89,7 +89,12 @@ export type ResultadoDialogoModelo = CriarModelo | ConfiguracaoModelo;
                 <mat-label>Responsável</mat-label>
                 <mat-select formControlName="responsavelId" data-testid="modelo-responsavel">
                   @for (r of responsaveis; track r.id) {
-                    <mat-option [value]="r.id">{{ r.nome }} — {{ r.filialNome }}</mat-option>
+                    <mat-option [value]="r.id">
+                      {{ r.nome }} — {{ r.filialNome }}
+                      @if (r.resumoCarga) {
+                        · ({{ r.resumoCarga }})
+                      }
+                    </mat-option>
                   }
                 </mat-select>
                 @if (form.controls.responsavelId.hasError('required')) {
@@ -173,6 +178,42 @@ export type ResultadoDialogoModelo = CriarModelo | ConfiguracaoModelo;
               <mat-label>Fim da vigência (opcional)</mat-label>
               <input matInput type="date" formControlName="dataFim" data-testid="modelo-data-fim" />
             </mat-form-field>
+          </div>
+
+          <mat-form-field appearance="outline">
+            <mat-label>Tempo estimado por ocorrência em minutos (opcional)</mat-label>
+            <input
+              matInput
+              type="number"
+              min="5"
+              max="2400"
+              placeholder="Ex.: 30"
+              formControlName="tempoEstimadoMinutos"
+              data-testid="modelo-tempo-estimado"
+            />
+            <mat-hint>Herdado por cada ticket gerado (5 a 2400 min).</mat-hint>
+            @if (form.controls.tempoEstimadoMinutos.invalid) {
+              <mat-error>Informe entre 5 e 2400 minutos.</mat-error>
+            }
+          </mat-form-field>
+
+          <div class="atalhos-tempo" aria-label="Atalhos de tempo estimado">
+            <span class="rotulo-atalho">Atalhos:</span>
+            @for (op of atalhosEstimativa; track op.minutos) {
+              <button
+                type="button"
+                class="pilula-tempo"
+                [class.ativa]="form.controls.tempoEstimadoMinutos.value === op.minutos"
+                (click)="definirEstimativa(op.minutos)"
+              >
+                {{ op.rotulo }}
+              </button>
+            }
+            @if (form.controls.tempoEstimadoMinutos.value !== null) {
+              <button type="button" class="pilula-tempo pilula-limpar" (click)="definirEstimativa(null)">
+                Limpar
+              </button>
+            }
           </div>
 
           <app-editor-checklist [(itens)]="checklist" />
@@ -270,6 +311,38 @@ export type ResultadoDialogoModelo = CriarModelo | ConfiguracaoModelo;
     }
     .check {
       margin: -4px 0 12px;
+    }
+    .atalhos-tempo {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      margin: -2px 0 8px;
+    }
+    .rotulo-atalho {
+      font-size: 0.78rem;
+      color: var(--texto-secundario);
+      margin-right: 2px;
+    }
+    .pilula-tempo {
+      border: 1px solid var(--borda-sutil);
+      background: var(--superficie-suave);
+      color: var(--texto-primario);
+      border-radius: 999px;
+      padding: 3px 10px;
+      font-size: 0.76rem;
+      font-weight: 500;
+      cursor: pointer;
+
+      &.ativa {
+        background: var(--acento-suave);
+        border-color: var(--acento);
+        color: var(--acento);
+        font-weight: 600;
+      }
+    }
+    .pilula-limpar {
+      color: var(--texto-secundario);
     }
     .responsavel-fixo {
       display: flex;
@@ -401,6 +474,13 @@ export class DialogoModelo implements OnInit {
   readonly carregandoPrevia = signal(false);
   readonly erroPrevia = signal<string | null>(null);
   readonly checklist = signal<string[]>([...(this.dados.modelo?.checklist ?? [])]);
+  readonly atalhosEstimativa = [
+    { minutos: 15, rotulo: '15 min' },
+    { minutos: 30, rotulo: '30 min' },
+    { minutos: 60, rotulo: '1 h' },
+    { minutos: 120, rotulo: '2 h' },
+    { minutos: 240, rotulo: '4 h' },
+  ];
 
   private chamadaPrevia = 0;
 
@@ -433,7 +513,14 @@ export class DialogoModelo implements OnInit {
       validators: [Validators.required],
     }),
     dataFim: new FormControl(this.dados.modelo?.dataFim ?? '', { nonNullable: true }),
+    tempoEstimadoMinutos: new FormControl<number | null>(this.dados.modelo?.tempoEstimadoMinutos ?? null, {
+      validators: [Validators.min(5), Validators.max(2400)],
+    }),
   });
+
+  definirEstimativa(minutos: number | null): void {
+    this.form.controls.tempoEstimadoMinutos.setValue(minutos);
+  }
 
   ngOnInit(): void {
     this.aoMudarFrequencia();

@@ -39,7 +39,7 @@ import {
   StatusTicket,
   TicketResumo,
 } from '../../tickets/tickets.modelos';
-import { FILTRO_VAZIO, filtroDaUrl, FiltroLista, filtroParaUrl } from '../../tickets/tickets.regras';
+import { FILTRO_VAZIO, filtroDaUrl, FiltroLista, filtroParaUrl, formatarCargaResponsavel } from '../../tickets/tickets.regras';
 import { FilialResumo, NovoTicket, TicketsService } from '../../tickets/tickets.service';
 
 const PAGINA_VAZIA: Pagina<TicketResumo> = { itens: [], pagina: 1, tamanhoPagina: 20, total: 0, totalPaginas: 0 };
@@ -203,10 +203,17 @@ export class TicketsLista implements OnInit {
     if (this.filiais().length === 0 || this.funcionarios().length === 0) {
       await this.carregarOpcoes();
     }
+    const cargas = await this.tickets.listarCargaUsuarios().catch(() => []);
+    const mapaCarga = new Map(cargas.map((c) => [c.usuarioId, c]));
     const filiaisAtivas = new Map(this.filiais().filter((f) => f.ativa).map((f) => [f.id, f.nome]));
     const responsaveis: ResponsavelOpcao[] = this.funcionarios()
       .filter((u) => u.ativo && u.filialId && filiaisAtivas.has(u.filialId))
-      .map((u) => ({ id: u.id, nome: u.nome, filialNome: filiaisAtivas.get(u.filialId!)! }));
+      .map((u) => ({
+        id: u.id,
+        nome: u.nome,
+        filialNome: filiaisAtivas.get(u.filialId!)!,
+        resumoCarga: formatarCargaResponsavel(mapaCarga.get(u.id)),
+      }));
 
     if (responsaveis.length === 0) {
       this.avisos.open('Cadastre ao menos uma filial ativa e um funcionário ativo antes de criar tickets.', 'OK', {

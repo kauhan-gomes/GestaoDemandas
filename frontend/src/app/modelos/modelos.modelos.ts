@@ -19,6 +19,7 @@ export interface ConfiguracaoModelo {
   dataInicio: string;
   dataFim: string | null;
   checklist?: string[];
+  tempoEstimadoMinutos?: number | null;
 }
 
 export interface CriarModelo extends ConfiguracaoModelo {

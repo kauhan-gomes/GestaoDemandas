@@ -53,6 +53,12 @@
             <span class="etiqueta" [class]="'etiqueta prioridade-' + t.prioridade">
               {{ rotuloPrioridade[t.prioridade] }}
             </span>
+            @if (t.emPausa) {
+              <span class="etiqueta status-EmImpedimento" data-testid="selo-pausado">
+                <mat-icon aria-hidden="true">pause</mat-icon>
+                Pausado
+              </span>
+            }
             @if (t.atrasado) {
               <span class="etiqueta etiqueta-atrasado" data-testid="selo-atrasado">
                 <mat-icon aria-hidden="true">warning</mat-icon>
@@ -86,6 +92,18 @@
                 {{ t.checklistConcluidos ?? 0 }}/{{ t.checklistTotal }}
               </span>
             }
+            @if (t.iniciadoEm && !t.finalizadoEm) {
+              <span data-testid="fila-cronometro">
+                <mat-icon aria-hidden="true">{{ t.emPausa ? 'pause' : 'timer' }}</mat-icon>
+                {{ t.emPausa ? 'Pausado · ' : 'Em execução · ' }}{{ formatarDuracao(minutosAoVivo(t)) }}
+              </span>
+            }
+            @if (t.tempoEstimadoMinutos) {
+              <span data-testid="fila-estimativa">
+                <mat-icon aria-hidden="true">hourglass_bottom</mat-icon>
+                Previsto: {{ formatarDuracao(t.tempoEstimadoMinutos) }}
+              </span>
+            }
           </div>
         </mat-card-content>
 
@@ -113,6 +131,29 @@
               <mat-icon aria-hidden="true">check_circle</mat-icon>
               Finalizar
             </button>
+            @if (t.emPausa) {
+              <button
+                mat-stroked-button
+                type="button"
+                (click)="retomarPausa(t)"
+                [disabled]="ocupadoId() === t.id"
+                data-testid="acao-retomar-pausa"
+              >
+                <mat-icon aria-hidden="true">play_arrow</mat-icon>
+                Retomar foco
+              </button>
+            } @else {
+              <button
+                mat-stroked-button
+                type="button"
+                (click)="pausar(t)"
+                [disabled]="ocupadoId() === t.id"
+                data-testid="acao-pausar"
+              >
+                <mat-icon aria-hidden="true">pause</mat-icon>
+                Pausar
+              </button>
+            }
           }
           @if (t.status === 'Aberto' || t.status === 'EmAndamento') {
             <button

@@ -48,9 +48,19 @@ public sealed class ServicoDashboard(IConsultaDashboard consulta, TimeProvider t
         var totalMinutosCorridos = 0.0;
         var totalMinutosUteis = 0.0;
         var amostrasExecucao = 0;
+        var tempoEstimadoTotalMinutos = 0;
+        var totalEstimadoAmostras = 0.0;
+        var amostrasEstimadas = 0;
 
         foreach (var t in dados.Tickets)
         {
+            if (t.Status != StatusTicket.Cancelado && t.TempoEstimadoMinutos is { } est && est > 0)
+            {
+                tempoEstimadoTotalMinutos += est;
+                totalEstimadoAmostras += est;
+                amostrasEstimadas++;
+            }
+
             switch (t.Status)
             {
                 case StatusTicket.Aberto: abertos++; break;
@@ -83,10 +93,11 @@ public sealed class ServicoDashboard(IConsultaDashboard consulta, TimeProvider t
 
                     if (dados.CalendariosFiliais.TryGetValue(t.FilialId, out var calendario))
                     {
-                        var intervalosImpedimento = t.Impedimentos
+                        var intervalosDescontados = t.Impedimentos
                             .Select(i => (i.InicioEm, i.FimEm ?? fim))
+                            .Concat((t.Pausas ?? []).Select(p => (p.InicioEm, p.FimEm ?? fim)))
                             .ToList();
-                        var liquido = CalculadoraTempoExecucao.CalcularTempoUtilLiquido(inicio, fim, calendario, intervalosImpedimento);
+                        var liquido = CalculadoraTempoExecucao.CalcularTempoUtilLiquido(inicio, fim, calendario, intervalosDescontados);
                         totalMinutosUteis += liquido.TotalMinutes;
                     }
                     else
@@ -107,6 +118,10 @@ public sealed class ServicoDashboard(IConsultaDashboard consulta, TimeProvider t
 
         double? mediaUtil = amostrasExecucao > 0
             ? Math.Round(totalMinutosUteis / amostrasExecucao, 1, MidpointRounding.AwayFromZero)
+            : null;
+
+        double? mediaEstimada = amostrasEstimadas > 0
+            ? Math.Round(totalEstimadoAmostras / amostrasEstimadas, 1, MidpointRounding.AwayFromZero)
             : null;
 
         var topMotivos = dados.Tickets
@@ -142,7 +157,9 @@ public sealed class ServicoDashboard(IConsultaDashboard consulta, TimeProvider t
             mediaUtil,
             topMotivos,
             porFilial,
-            porResponsavel);
+            porResponsavel,
+            tempoEstimadoTotalMinutos,
+            mediaEstimada);
     }
 
     private static bool EstaAtrasado(TicketDashboardBruto t, DateTimeOffset agora) =>
@@ -161,7 +178,10 @@ public sealed class ServicoDashboard(IConsultaDashboard consulta, TimeProvider t
                 g.Count(),
                 g.Count(t => t.Status == StatusTicket.Concluido),
                 g.Count(t => EstaAtrasado(t, agora)),
-                g.Count(t => t.Status == StatusTicket.EmImpedimento)))
+                g.Count(t => t.Status == StatusTicket.EmImpedimento),
+                g.Count(t => t.Status == StatusTicket.EmAndamento),
+                g.Where(t => t.Status is not (StatusTicket.Concluido or StatusTicket.Cancelado))
+                    .Sum(t => t.TempoEstimadoMinutos ?? 0)))
             .OrderByDescending(r => r.Atrasados)
             .ThenByDescending(r => r.Total)
             .ThenBy(r => r.Nome, StringComparer.OrdinalIgnoreCase)

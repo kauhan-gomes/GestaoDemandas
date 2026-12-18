@@ -18,6 +18,7 @@ export interface ValoresFormularioModelo {
   dataInicio: string;
   dataFim: string;
   checklist?: string[];
+  tempoEstimadoMinutos?: number | null;
 }
 
 /** Data de hoje no fuso local formatada como yyyy-MM-dd (para <input type="date">). */
@@ -47,6 +48,10 @@ export function montarConfiguracao(valores: ValoresFormularioModelo): Configurac
     dataInicio: valores.dataInicio,
     dataFim: valores.dataFim.trim() || null,
     checklist: valores.checklist ?? [],
+    tempoEstimadoMinutos:
+      typeof valores.tempoEstimadoMinutos === 'number' && Number.isFinite(valores.tempoEstimadoMinutos) && valores.tempoEstimadoMinutos > 0
+        ? Math.round(valores.tempoEstimadoMinutos)
+        : null,
   };
 }
 

@@ -37,6 +37,18 @@
         {{ rotuloPrioridade[t.prioridade] }}
       </span>
       <span class="etiqueta etiqueta-neutra">{{ rotuloPeriodicidade[t.periodicidade] }}</span>
+      @if (t.emPausa) {
+        <span class="etiqueta status-EmImpedimento" data-testid="detalhe-pausado">
+          <mat-icon aria-hidden="true">pause</mat-icon>
+          Pausado
+        </span>
+      }
+      @if (t.iniciadoEm && !t.finalizadoEm) {
+        <span class="etiqueta etiqueta-neutra" data-testid="detalhe-cronometro">
+          <mat-icon aria-hidden="true">timer</mat-icon>
+          {{ formatarDuracao(minutosExecucaoAtiva()) }} em execução
+        </span>
+      }
       @if (t.atrasado) {
         <span class="etiqueta etiqueta-atrasado" data-testid="detalhe-atrasado">
           <mat-icon aria-hidden="true">warning</mat-icon>
@@ -58,6 +70,18 @@
           <button mat-flat-button type="button" (click)="finalizar()" [disabled]="executando()" data-testid="acao-finalizar">
             <mat-icon aria-hidden="true">check_circle</mat-icon>
             Finalizar
+          </button>
+        }
+        @if (temAcao('pausar')) {
+          <button mat-stroked-button type="button" (click)="pausar()" [disabled]="executando()" data-testid="acao-pausar">
+            <mat-icon aria-hidden="true">pause</mat-icon>
+            Pausar execução
+          </button>
+        }
+        @if (temAcao('retomarPausa')) {
+          <button mat-stroked-button type="button" (click)="retomarPausa()" [disabled]="executando()" data-testid="acao-retomar-pausa">
+            <mat-icon aria-hidden="true">play_arrow</mat-icon>
+            Retomar foco
           </button>
         }
         @if (temAcao('retomar')) {
@@ -395,6 +419,25 @@
                 Indefinido
               }
             </dd>
+
+            <dt>Tempo estimado</dt>
+            <dd data-testid="detalhe-tempo-estimado">
+              @if (t.tempoEstimadoMinutos) {
+                {{ formatarDuracao(t.tempoEstimadoMinutos) }}
+              } @else {
+                Não estimado
+              }
+            </dd>
+
+            @if (t.iniciadoEm) {
+              <dt>Tempo ativo</dt>
+              <dd data-testid="detalhe-tempo-ativo">
+                {{ formatarDuracao(minutosExecucaoAtiva()) }}
+                @if (t.emPausa) {
+                  (pausado)
+                }
+              </dd>
+            }
 
             <mat-divider class="divisor" />
 

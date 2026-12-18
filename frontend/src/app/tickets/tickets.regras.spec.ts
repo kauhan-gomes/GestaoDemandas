@@ -3,11 +3,13 @@ import { STATUS, StatusTicket } from './tickets.modelos';
 import {
   acoesDisponiveis,
   AcaoTicket,
+  calcularMinutosExecucaoAoVivo,
   descreverMudancas,
   FILTRO_VAZIO,
   filtroDaUrl,
   filtroParaApi,
   filtroParaUrl,
+  formatarCargaResponsavel,
   isoParaLocal,
   localParaIso,
 } from './tickets.regras';
@@ -23,7 +25,10 @@ function ticket(status: StatusTicket, iniciado = status !== 'Aberto') {
 describe('acoesDisponiveis (espelho das regras do domínio)', () => {
   const esperado: Record<StatusTicket, { responsavel: AcaoTicket[]; gestora: AcaoTicket[] }> = {
     Aberto: { responsavel: ['iniciar', 'impedimento'], gestora: ['editar', 'reatribuir', 'cancelar'] },
-    EmAndamento: { responsavel: ['finalizar', 'impedimento', 'ajustarHorarios'], gestora: ['editar', 'reatribuir', 'cancelar'] },
+    EmAndamento: {
+      responsavel: ['pausar', 'finalizar', 'impedimento', 'ajustarHorarios'],
+      gestora: ['editar', 'reatribuir', 'cancelar'],
+    },
     EmImpedimento: { responsavel: ['retomar', 'ajustarHorarios'], gestora: ['editar', 'reatribuir', 'cancelar'] },
     Concluido: { responsavel: ['ajustarHorarios'], gestora: ['reabrir'] },
     Cancelado: { responsavel: [], gestora: [] },
@@ -37,6 +42,48 @@ describe('acoesDisponiveis (espelho das regras do domínio)', () => {
 
   it('impedimento antes de iniciar não permite ajustar horários', () => {
     expect(acoesDisponiveis(ticket('EmImpedimento', false), RESPONSAVEL)).toEqual(['retomar']);
+  });
+
+  it('em andamento pausado oferece retomarPausa em vez de pausar', () => {
+    expect(acoesDisponiveis({ ...ticket('EmAndamento'), emPausa: true }, RESPONSAVEL)).toEqual([
+      'retomarPausa',
+      'finalizar',
+      'impedimento',
+      'ajustarHorarios',
+    ]);
+  });
+});
+
+describe('cronômetro ao vivo e resumo de lotação', () => {
+  it('calcula minutos ativos descontando pausas encerradas e pausa aberta', () => {
+    const inicio = Date.parse('2026-12-15T12:00:00Z');
+    const pausaAtual = '2026-12-15T12:50:00Z';
+    const agora = Date.parse('2026-12-15T13:10:00Z'); // 70 min corridos, 20 min pausa aberta, 15 min acumulados = 35 min ativos
+
+    expect(
+      calcularMinutosExecucaoAoVivo(
+        {
+          iniciadoEm: new Date(inicio).toISOString(),
+          minutosPausadosAcumulados: 15,
+          pausaAtualInicioEm: pausaAtual,
+        },
+        agora,
+      ),
+    ).toBe(35);
+  });
+
+  it('formata resumo de lotação do responsável', () => {
+    expect(formatarCargaResponsavel(null)).toBe('Livre');
+    expect(
+      formatarCargaResponsavel({
+        usuarioId: 'u1',
+        emExecucao: 1,
+        pausados: 1,
+        naFila: 2,
+        atrasados: 1,
+        minutosEstimadosPendentes: 90,
+      }),
+    ).toBe('1 em execução · 1 pausado · 2 na fila · 1h 30min prev. · 1 atrasado');
   });
 });
 

@@ -39,7 +39,11 @@ public sealed record TicketResumoDto(
     DateTimeOffset? FinalizadoEm,
     DateTimeOffset CriadoEm,
     int ChecklistTotal = 0,
-    int ChecklistConcluidos = 0);
+    int ChecklistConcluidos = 0,
+    bool EmPausa = false,
+    int? TempoEstimadoMinutos = null,
+    int MinutosPausadosAcumulados = 0,
+    DateTimeOffset? PausaAtualInicioEm = null);
 
 public sealed record Pagina<T>(IReadOnlyList<T> Itens, int NumeroPagina, int TamanhoPagina, int Total)
 {

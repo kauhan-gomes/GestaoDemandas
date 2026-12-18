@@ -11,7 +11,9 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { RouterLink } from '@angular/router';
 import { debounceTime, firstValueFrom } from 'rxjs';
 import { PaginadorPtBr } from '../../core/paginador-pt';
+import { RelogioService } from '../../core/relogio.service';
 import { TempoRealService } from '../../core/tempo-real.service';
+import { formatarDuracaoMinutos } from '../../dashboard/dashboard.regras';
 import { DadosDialogoMotivo, DialogoMotivo } from '../../tickets/dialogo-motivo';
 import {
   Pagina,
@@ -20,6 +22,7 @@ import {
   ROTULO_STATUS,
   TicketResumo,
 } from '../../tickets/tickets.modelos';
+import { calcularMinutosExecucaoAoVivo } from '../../tickets/tickets.regras';
 import { TicketsService } from '../../tickets/tickets.service';
 
 const PAGINA_VAZIA: Pagina<TicketResumo> = { itens: [], pagina: 1, tamanhoPagina: 20, total: 0, totalPaginas: 0 };
@@ -46,11 +49,13 @@ export class MinhaFila implements OnInit {
   private readonly dialogo = inject(MatDialog);
   private readonly avisos = inject(MatSnackBar);
   private readonly tempoReal = inject(TempoRealService);
+  private readonly relogio = inject(RelogioService);
   private readonly destroyRef = inject(DestroyRef);
 
   readonly rotuloStatus = ROTULO_STATUS;
   readonly rotuloPrioridade = ROTULO_PRIORIDADE;
   readonly rotuloPeriodicidade = ROTULO_PERIODICIDADE;
+  readonly formatarDuracao = formatarDuracaoMinutos;
 
   readonly pagina = signal<Pagina<TicketResumo>>(PAGINA_VAZIA);
   readonly carregando = signal(false);
@@ -92,6 +97,18 @@ export class MinhaFila implements OnInit {
 
   async retomar(ticket: TicketResumo): Promise<void> {
     await this.executar(ticket.id, () => this.tickets.retomar(ticket.id), `${ticket.codigo} retomado.`);
+  }
+
+  async pausar(ticket: TicketResumo): Promise<void> {
+    await this.executar(ticket.id, () => this.tickets.pausar(ticket.id), `Execução de ${ticket.codigo} pausada.`);
+  }
+
+  async retomarPausa(ticket: TicketResumo): Promise<void> {
+    await this.executar(ticket.id, () => this.tickets.retomarPausa(ticket.id), `Execução de ${ticket.codigo} retomada.`);
+  }
+
+  minutosAoVivo(ticket: TicketResumo): number | null {
+    return calcularMinutosExecucaoAoVivo(ticket, this.relogio.agoraMs());
   }
 
   async finalizar(ticket: TicketResumo): Promise<void> {

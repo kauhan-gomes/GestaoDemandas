@@ -39,19 +39,33 @@ internal sealed class ConsultaTickets(AppDbContext db) : IConsultaTickets
                 x.t.IniciadoEm,
                 x.t.FinalizadoEm,
                 x.t.CriadoEm,
+                x.t.TempoEstimadoMinutos,
                 ChecklistTotal = x.t.Checklist.Count,
                 ChecklistConcluidos = x.t.Checklist.Count(i => i.Concluido),
+                Pausas = x.t.Pausas.Select(p => new { p.InicioEm, p.FimEm }).ToList(),
+                Impedimentos = x.t.Impedimentos.Select(i => new { i.InicioEm, i.FimEm }).ToList(),
             })
             .ToListAsync(ct)
             .ConfigureAwait(false);
 
         // O Join pode reordenar no SQL: reaplica a ordem da página em memória (no máximo 100 itens).
         var itens = linhas
-            .Select(l => new TicketResumoDto(
-                l.Id, l.Numero, CodigoTicket.De(l.Numero), l.Titulo, l.Status, l.Prioridade, l.Periodicidade, l.Prazo,
-                l.Prazo is { } prazo && prazo < agora && l.Status is not (StatusTicket.Concluido or StatusTicket.Cancelado),
-                l.FilialId, l.FilialNome, l.ResponsavelId, l.ResponsavelNome, l.IniciadoEm, l.FinalizadoEm, l.CriadoEm,
-                l.ChecklistTotal, l.ChecklistConcluidos))
+            .Select(l =>
+            {
+                var emPausa = l.Status == StatusTicket.EmAndamento && l.Pausas.Any(p => p.FimEm is null);
+                var minutosPausados = CalcularMinutosAcumulados(l.IniciadoEm, l.Pausas.Select(p => (p.InicioEm, p.FimEm)), l.Impedimentos.Select(i => (i.InicioEm, i.FimEm)));
+                var pausaAtualInicio = l.Status == StatusTicket.EmAndamento
+                    ? l.Pausas.FirstOrDefault(p => p.FimEm is null)?.InicioEm
+                    : l.Status == StatusTicket.EmImpedimento && l.IniciadoEm is not null
+                        ? l.Impedimentos.FirstOrDefault(i => i.FimEm is null)?.InicioEm
+                        : null;
+
+                return new TicketResumoDto(
+                    l.Id, l.Numero, CodigoTicket.De(l.Numero), l.Titulo, l.Status, l.Prioridade, l.Periodicidade, l.Prazo,
+                    l.Prazo is { } prazo && prazo < agora && l.Status is not (StatusTicket.Concluido or StatusTicket.Cancelado),
+                    l.FilialId, l.FilialNome, l.ResponsavelId, l.ResponsavelNome, l.IniciadoEm, l.FinalizadoEm, l.CriadoEm,
+                    l.ChecklistTotal, l.ChecklistConcluidos, emPausa, l.TempoEstimadoMinutos, minutosPausados, pausaAtualInicio);
+            })
             .OrderBy(i => i.Atrasado ? 0 : 1)
             .ThenByDescending(i => (int)i.Prioridade)
             .ThenBy(i => i.Prazo is null ? 1 : 0)
@@ -124,6 +138,32 @@ internal sealed class ConsultaTickets(AppDbContext db) : IConsultaTickets
 
         var padrao = $"%{Escapar(busca)}%";
         return consulta.Where(t => EF.Functions.ILike(t.Titulo, padrao, @"\"));
+    }
+
+    private static int CalcularMinutosAcumulados(
+        DateTimeOffset? iniciadoEm,
+        IEnumerable<(DateTimeOffset Inicio, DateTimeOffset? Fim)> pausas,
+        IEnumerable<(DateTimeOffset Inicio, DateTimeOffset? Fim)> impedimentos)
+    {
+        if (iniciadoEm is not { } inicio)
+        {
+            return 0;
+        }
+
+        var totalSegundos = 0.0;
+        foreach (var (ini, fimOpt) in pausas.Concat(impedimentos))
+        {
+            if (fimOpt is { } fim && fim > inicio)
+            {
+                var de = ini > inicio ? ini : inicio;
+                if (fim > de)
+                {
+                    totalSegundos += (fim - de).TotalSeconds;
+                }
+            }
+        }
+
+        return (int)Math.Round(totalSegundos / 60.0, MidpointRounding.AwayFromZero);
     }
 
     private static string Escapar(string texto) =>

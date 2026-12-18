@@ -43,7 +43,12 @@ internal sealed class ConsultaDashboard(AppDbContext db) : IConsultaDashboard
                 t.Impedimentos
                     .OrderBy(i => i.InicioEm)
                     .Select(i => new ImpedimentoBruto(i.Motivo, i.InicioEm, i.FimEm))
-                    .ToList()))
+                    .ToList(),
+                t.Pausas
+                    .OrderBy(p => p.InicioEm)
+                    .Select(p => new PausaBruta(p.InicioEm, p.FimEm))
+                    .ToList(),
+                t.TempoEstimadoMinutos))
             .ToListAsync(ct)
             .ConfigureAwait(false);
 

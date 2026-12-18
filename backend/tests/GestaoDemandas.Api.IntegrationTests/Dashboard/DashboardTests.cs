@@ -151,12 +151,14 @@ public sealed class DashboardTests(BancoDeTestes banco) : IAsyncLifetime
         var respAtor = new Ator(respId, Papel.Funcionario);
 
         var ticket = Ticket.CriarAvulso(
-            new DadosTicket("Fechamento noturno", null, Prioridade.Alta, Periodicidade.Avulso, Br(2026, 12, 1, 11, 0)),
+            new DadosTicket("Fechamento noturno", null, Prioridade.Alta, Periodicidade.Avulso, Br(2026, 12, 1, 11, 0), tempoEstimadoMinutos: 180),
             filial.Id,
             respId,
             gestoraAtor,
             Br(2026, 11, 30, 15, 0));
         ticket.Iniciar(respAtor, Br(2026, 11, 30, 16, 0));
+        ticket.Pausar(respAtor, Br(2026, 11, 30, 17, 0));
+        ticket.RetomarPausa(respAtor, Br(2026, 11, 30, 17, 30));
         ticket.SinalizarImpedimento(respAtor, "Aguardando aprovação", Br(2026, 12, 1, 8, 30));
         ticket.Retomar(respAtor, Br(2026, 12, 1, 9, 0));
         ticket.Finalizar(respAtor, "Fechamento realizado com sucesso.", Br(2026, 12, 1, 10, 0));
@@ -175,7 +177,9 @@ public sealed class DashboardTests(BancoDeTestes banco) : IAsyncLifetime
         dto.Concluidos.ShouldBe(1);
         dto.PercentualNoPrazo.ShouldBe(100.0);
         dto.TempoMedioCorridoMinutos.ShouldBe(1080.0);
-        dto.TempoMedioUtilLiquidoMinutos.ShouldBe(210.0);
+        dto.TempoMedioUtilLiquidoMinutos.ShouldBe(180.0);
+        dto.TempoEstimadoTotalMinutos.ShouldBe(180);
+        dto.TempoMedioEstimadoMinutos.ShouldBe(180.0);
     }
 
     [Fact]

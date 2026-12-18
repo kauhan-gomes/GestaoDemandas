@@ -10,6 +10,8 @@ export interface ResumoPorGrupo {
   concluidos: number;
   atrasados: number;
   emImpedimento: number;
+  emAndamento?: number;
+  minutosEstimadosPendentes?: number;
 }
 
 export interface DashboardResumo {
@@ -25,6 +27,8 @@ export interface DashboardResumo {
   percentualNoPrazo: number | null;
   tempoMedioCorridoMinutos: number | null;
   tempoMedioUtilLiquidoMinutos: number | null;
+  tempoEstimadoTotalMinutos?: number;
+  tempoMedioEstimadoMinutos?: number | null;
   topMotivosImpedimento: MotivoImpedimentoResumo[];
   porFilial: ResumoPorGrupo[];
   porResponsavel: ResumoPorGrupo[];

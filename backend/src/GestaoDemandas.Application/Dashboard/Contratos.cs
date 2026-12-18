@@ -7,6 +7,8 @@ public sealed record FiltroDashboard(DateTimeOffset? De, DateTimeOffset? Ate, Gu
 
 public sealed record ImpedimentoBruto(string Motivo, DateTimeOffset InicioEm, DateTimeOffset? FimEm);
 
+public sealed record PausaBruta(DateTimeOffset InicioEm, DateTimeOffset? FimEm);
+
 public sealed record TicketDashboardBruto(
     StatusTicket Status,
     DateTimeOffset? Prazo,
@@ -14,7 +16,9 @@ public sealed record TicketDashboardBruto(
     DateTimeOffset? FinalizadoEm,
     Guid FilialId,
     Guid ResponsavelId,
-    IReadOnlyList<ImpedimentoBruto> Impedimentos);
+    IReadOnlyList<ImpedimentoBruto> Impedimentos,
+    IReadOnlyList<PausaBruta>? Pausas = null,
+    int? TempoEstimadoMinutos = null);
 
 public sealed record DadosDashboardBrutos(
     IReadOnlyList<TicketDashboardBruto> Tickets,
@@ -29,7 +33,15 @@ public interface IConsultaDashboard
 
 public sealed record MotivoImpedimentoResumoDto(string Motivo, int Quantidade);
 
-public sealed record ResumoPorGrupoDto(Guid Id, string Nome, int Total, int Concluidos, int Atrasados, int EmImpedimento);
+public sealed record ResumoPorGrupoDto(
+    Guid Id,
+    string Nome,
+    int Total,
+    int Concluidos,
+    int Atrasados,
+    int EmImpedimento,
+    int EmAndamento = 0,
+    int MinutosEstimadosPendentes = 0);
 
 public sealed record DashboardDto(
     int Total,
@@ -46,4 +58,6 @@ public sealed record DashboardDto(
     double? TempoMedioUtilLiquidoMinutos,
     IReadOnlyList<MotivoImpedimentoResumoDto> TopMotivosImpedimento,
     IReadOnlyList<ResumoPorGrupoDto> PorFilial,
-    IReadOnlyList<ResumoPorGrupoDto> PorResponsavel);
+    IReadOnlyList<ResumoPorGrupoDto> PorResponsavel,
+    int TempoEstimadoTotalMinutos = 0,
+    double? TempoMedioEstimadoMinutos = null);

@@ -27,7 +27,9 @@ internal sealed class TicketConfiguracao : IEntityTypeConfiguration<Ticket>
         builder.Property(t => t.Status).HasConversion<string>().HasMaxLength(20);
         builder.Property(t => t.Prioridade).HasConversion<string>().HasMaxLength(20);
         builder.Property(t => t.Periodicidade).HasConversion<string>().HasMaxLength(20);
+        builder.Property(t => t.TempoEstimadoMinutos);
         builder.Property(t => t.ChavePeriodo).HasMaxLength(10);
+        builder.Ignore(t => t.EmPausa);
         builder.UsarConcorrenciaOtimista();
 
         builder.HasOne<Filial>().WithMany().HasForeignKey(t => t.FilialId).OnDelete(DeleteBehavior.Restrict);
@@ -51,6 +53,9 @@ internal sealed class TicketConfiguracao : IEntityTypeConfiguration<Ticket>
 
         builder.HasMany(t => t.Impedimentos).WithOne().HasForeignKey("TicketId").IsRequired().OnDelete(DeleteBehavior.Restrict);
         builder.Navigation(t => t.Impedimentos).HasField("_impedimentos").UsePropertyAccessMode(PropertyAccessMode.Field).AutoInclude();
+
+        builder.HasMany(t => t.Pausas).WithOne().HasForeignKey("TicketId").IsRequired().OnDelete(DeleteBehavior.Cascade);
+        builder.Navigation(t => t.Pausas).HasField("_pausas").UsePropertyAccessMode(PropertyAccessMode.Field).AutoInclude();
 
         builder.HasMany(t => t.Comentarios).WithOne().HasForeignKey("TicketId").IsRequired().OnDelete(DeleteBehavior.Restrict);
         builder.Navigation(t => t.Comentarios).HasField("_comentarios").UsePropertyAccessMode(PropertyAccessMode.Field).AutoInclude();
@@ -84,6 +89,19 @@ internal sealed class ImpedimentoConfiguracao : IEntityTypeConfiguration<Impedim
         builder.Property(i => i.Id).ValueGeneratedNever();
         builder.Property(i => i.Motivo).HasMaxLength(Textos.TamanhoMaximoMotivo).IsRequired();
         builder.Ignore(i => i.EmAberto);
+        builder.HasIndex("TicketId");
+    }
+}
+
+internal sealed class PausaExecucaoConfiguracao : IEntityTypeConfiguration<PausaExecucao>
+{
+    public void Configure(EntityTypeBuilder<PausaExecucao> builder)
+    {
+        builder.ToTable("ticket_pausas");
+        builder.HasKey(p => p.Id);
+        builder.Property(p => p.Id).ValueGeneratedNever();
+        builder.Property(p => p.Observacao).HasMaxLength(Textos.TamanhoMaximoMotivo);
+        builder.Ignore(p => p.EmAberto);
         builder.HasIndex("TicketId");
     }
 }

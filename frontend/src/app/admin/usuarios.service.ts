@@ -1,7 +1,9 @@
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpContext, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
+import { SILENCIAR_ERRO } from '../core/auth.service';
 import { Usuario } from '../core/modelos';
+import { CargaUsuario } from '../tickets/tickets.modelos';
 import { AlteracaoUsuario, NovoUsuario } from './admin.modelos';
 
 /** Cliente HTTP de gestão de usuários (endpoints exclusivos da gestora). */
@@ -14,6 +16,11 @@ export class UsuariosService {
     if (filtro?.filialId) params = params.set('filialId', filtro.filialId);
     if (filtro?.ativo !== undefined) params = params.set('ativo', String(filtro.ativo));
     return firstValueFrom(this.http.get<Usuario[]>('/api/usuarios', { params }));
+  }
+
+  listarCarga(): Promise<CargaUsuario[]> {
+    const context = new HttpContext().set(SILENCIAR_ERRO, true);
+    return firstValueFrom(this.http.get<CargaUsuario[]>('/api/usuarios/carga', { context }));
   }
 
   criar(dados: NovoUsuario): Promise<Usuario> {

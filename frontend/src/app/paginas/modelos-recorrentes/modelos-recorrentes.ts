@@ -20,9 +20,11 @@ import {
 } from '../../modelos/modelos.modelos';
 import { descreverPrazo, descreverRegra } from '../../modelos/modelos.regras';
 import { ModelosService } from '../../modelos/modelos.service';
+import { formatarDuracaoMinutos } from '../../dashboard/dashboard.regras';
 import { DadosDialogoReatribuir, DialogoReatribuir } from '../../tickets/dialogo-reatribuir';
 import { ResponsavelOpcao } from '../../tickets/dialogo-ticket';
 import { ROTULO_PRIORIDADE } from '../../tickets/tickets.modelos';
+import { formatarCargaResponsavel } from '../../tickets/tickets.regras';
 import { DadosDialogoModelo, DialogoModelo, ResultadoDialogoModelo } from './dialogo-modelo';
 
 /** Gestão de modelos recorrentes (gestora): cadastro com prévia ao vivo, pausar/ativar, reatribuir e "Gerar agora". */
@@ -50,6 +52,7 @@ export class ModelosRecorrentes implements OnInit {
   readonly rotuloPrioridade = ROTULO_PRIORIDADE;
   readonly descreverRegra = descreverRegra;
   readonly descreverPrazo = descreverPrazo;
+  readonly formatarDuracao = formatarDuracaoMinutos;
 
   readonly modelos = signal<ModeloRecorrente[]>([]);
   readonly filiais = signal<FilialResumo[]>([]);
@@ -225,10 +228,17 @@ export class ModelosRecorrentes implements OnInit {
       this.filiais.set(filiais);
       this.funcionarios.set(usuarios.filter((u) => u.papel === 'Funcionario'));
     }
+    const cargas = await this.usuariosApi.listarCarga().catch(() => []);
+    const mapaCarga = new Map(cargas.map((c) => [c.usuarioId, c]));
     const filiaisAtivas = new Map(this.filiais().filter((f) => f.ativa).map((f) => [f.id, f.nome]));
     return this.funcionarios()
       .filter((u) => u.ativo && u.filialId && filiaisAtivas.has(u.filialId))
-      .map((u) => ({ id: u.id, nome: u.nome, filialNome: filiaisAtivas.get(u.filialId!)! }));
+      .map((u) => ({
+        id: u.id,
+        nome: u.nome,
+        filialNome: filiaisAtivas.get(u.filialId!)!,
+        resumoCarga: formatarCargaResponsavel(mapaCarga.get(u.id)),
+      }));
   }
 
   private listarFiltrado(): Promise<ModeloRecorrente[]> {

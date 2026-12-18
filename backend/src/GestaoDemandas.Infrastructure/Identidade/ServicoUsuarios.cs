@@ -1,6 +1,7 @@
 using GestaoDemandas.Application.Comum;
 using GestaoDemandas.Application.Usuarios;
 using GestaoDemandas.Domain.Comum;
+using GestaoDemandas.Domain.Tickets;
 using GestaoDemandas.Infrastructure.Persistencia;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -27,6 +28,78 @@ internal sealed class ServicoUsuarios(UserManager<Usuario> usuarios, AppDbContex
             .Select(u => new UsuarioDto(u.Id, u.Nome, u.Email ?? string.Empty, u.Papel, u.FilialId, u.Ativo, u.DeveTrocarSenha))
             .ToListAsync(ct)
             .ConfigureAwait(false);
+    }
+
+    public async Task<IReadOnlyList<CargaUsuarioDto>> ListarCargaAsync(CancellationToken ct)
+    {
+        var agora = tempo.GetUtcNow();
+        var idsAtivos = await db.Users.AsNoTracking()
+            .Where(u => u.Ativo && u.Papel == Papel.Funcionario)
+            .Select(u => u.Id)
+            .ToListAsync(ct)
+            .ConfigureAwait(false);
+
+        if (idsAtivos.Count == 0)
+        {
+            return [];
+        }
+
+        var ticketsAbertos = await db.Tickets.AsNoTracking()
+            .Where(t => idsAtivos.Contains(t.ResponsavelId) && t.Status != StatusTicket.Concluido && t.Status != StatusTicket.Cancelado)
+            .Select(t => new
+            {
+                t.ResponsavelId,
+                t.Status,
+                t.Prazo,
+                t.TempoEstimadoMinutos,
+                TemPausaAberta = t.Pausas.Any(p => p.FimEm == null),
+            })
+            .ToListAsync(ct)
+            .ConfigureAwait(false);
+
+        var porUsuario = ticketsAbertos.ToLookup(t => t.ResponsavelId);
+        return idsAtivos
+            .Select(id =>
+            {
+                var lista = porUsuario[id];
+                var emExecucao = 0;
+                var pausados = 0;
+                var naFila = 0;
+                var atrasados = 0;
+                var estimados = 0;
+
+                foreach (var t in lista)
+                {
+                    if (t.Status == StatusTicket.EmAndamento)
+                    {
+                        if (t.TemPausaAberta)
+                        {
+                            pausados++;
+                        }
+                        else
+                        {
+                            emExecucao++;
+                        }
+                    }
+                    else
+                    {
+                        naFila++;
+                    }
+
+                    if (t.Prazo is { } prazo && prazo < agora)
+                    {
+                        atrasados++;
+                    }
+
+                    if (t.TempoEstimadoMinutos is { } min && min > 0)
+                    {
+                        estimados += min;
+                    }
+                }
+
+                return new CargaUsuarioDto(id, emExecucao, pausados, naFila, atrasados, estimados);
+            })
+            .ToList();
     }
 
     public async Task<UsuarioDto> ObterAsync(Guid id, CancellationToken ct) =>

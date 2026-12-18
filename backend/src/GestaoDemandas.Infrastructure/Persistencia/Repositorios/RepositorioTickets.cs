@@ -26,6 +26,16 @@ internal sealed class RepositorioTickets(AppDbContext db) : IRepositorioTickets
             .ToListAsync(ct)
             .ConfigureAwait(false))
         .ToHashSet(StringComparer.Ordinal);
+
+    public async Task<IReadOnlyList<Ticket>> EmExecucaoAtivaDoResponsavelAsync(Guid responsavelId, Guid excetoTicketId, CancellationToken ct)
+    {
+        var candidatos = await db.Tickets.AsSplitQuery()
+            .Where(t => t.ResponsavelId == responsavelId && t.Id != excetoTicketId && t.Status == StatusTicket.EmAndamento)
+            .ToListAsync(ct)
+            .ConfigureAwait(false);
+
+        return candidatos.Where(t => !t.EmPausa).ToList();
+    }
 }
 
 internal sealed class ConsultaPessoas(AppDbContext db) : IConsultaPessoas

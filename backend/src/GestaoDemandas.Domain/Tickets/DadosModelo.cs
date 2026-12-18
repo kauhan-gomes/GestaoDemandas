@@ -15,7 +15,8 @@ public sealed record DadosModelo
         RegraPrazo regraPrazo,
         DateOnly dataInicio,
         DateOnly? dataFim,
-        IEnumerable<string>? checklist = null)
+        IEnumerable<string>? checklist = null,
+        int? tempoEstimadoMinutos = null)
     {
         ArgumentNullException.ThrowIfNull(regra);
         ArgumentNullException.ThrowIfNull(regraPrazo);
@@ -30,6 +31,8 @@ public sealed record DadosModelo
             throw new DomainException("A data final da vigência deve ser igual ou posterior à inicial.");
         }
 
+        DadosTicket.ValidarTempoEstimado(tempoEstimadoMinutos);
+
         Titulo = Textos.Obrigatorio(titulo, DadosTicket.TamanhoMaximoTitulo, "O título");
         Descricao = Textos.Opcional(descricao, DadosTicket.TamanhoMaximoDescricao, "A descrição");
         Prioridade = prioridade;
@@ -38,6 +41,7 @@ public sealed record DadosModelo
         DataInicio = dataInicio;
         DataFim = dataFim;
         Checklist = Textos.Checklist(checklist);
+        TempoEstimadoMinutos = tempoEstimadoMinutos;
     }
 
     public string Titulo { get; }
@@ -55,4 +59,6 @@ public sealed record DadosModelo
     public DateOnly? DataFim { get; }
 
     public IReadOnlyList<string> Checklist { get; }
+
+    public int? TempoEstimadoMinutos { get; }
 }

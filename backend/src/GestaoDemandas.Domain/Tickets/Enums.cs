@@ -37,4 +37,5 @@ public enum TipoEventoTicket
     HorariosAjustados = 8,
     Cancelado = 9,
     Reaberto = 10,
+    Pausado = 11,
 }

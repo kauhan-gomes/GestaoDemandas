@@ -18,6 +18,9 @@ public interface IRepositorioTickets
 
     /// <summary>Quais das chaves de período informadas já têm ticket gerado para o modelo.</summary>
     Task<IReadOnlySet<string>> ChavesGeradasAsync(Guid modeloId, IReadOnlyCollection<string> chaves, CancellationToken ct);
+
+    /// <summary>Tickets do responsável que estão em andamento e não pausados (exceto o ticket atual).</summary>
+    Task<IReadOnlyList<Ticket>> EmExecucaoAtivaDoResponsavelAsync(Guid responsavelId, Guid excetoTicketId, CancellationToken ct);
 }
 
 public sealed record ResponsavelInfo(Guid Id, string Nome, Papel Papel, bool Ativo, Guid? FilialId, bool FilialAtiva);
@@ -35,6 +38,8 @@ public interface IConsultaPessoas
 }
 
 public sealed record ImpedimentoDto(string Motivo, DateTimeOffset InicioEm, DateTimeOffset? FimEm);
+
+public sealed record PausaDto(DateTimeOffset InicioEm, DateTimeOffset? FimEm, string? Observacao);
 
 public sealed record ComentarioTicketDto(Guid Id, Guid AutorId, string AutorNome, string Texto, DateTimeOffset Em);
 
@@ -63,7 +68,12 @@ public sealed record TicketDto(
     uint Versao,
     IReadOnlyList<ImpedimentoDto> Impedimentos,
     IReadOnlyList<ComentarioTicketDto> Comentarios,
-    IReadOnlyList<ItemChecklistDto> Checklist);
+    IReadOnlyList<ItemChecklistDto> Checklist,
+    bool EmPausa = false,
+    int? TempoEstimadoMinutos = null,
+    int MinutosPausadosAcumulados = 0,
+    DateTimeOffset? PausaAtualInicioEm = null,
+    IReadOnlyList<PausaDto>? Pausas = null);
 
 public sealed record EventoTicketDto(
     TipoEventoTicket Tipo,
@@ -81,14 +91,16 @@ public sealed record NovoTicket(
     Periodicidade Periodicidade,
     DateTimeOffset? Prazo,
     Guid ResponsavelId,
-    IReadOnlyList<string>? Checklist = null);
+    IReadOnlyList<string>? Checklist = null,
+    int? TempoEstimadoMinutos = null);
 
 public sealed record EdicaoTicket(
     string Titulo,
     string? Descricao,
     Prioridade Prioridade,
     Periodicidade Periodicidade,
-    DateTimeOffset? Prazo);
+    DateTimeOffset? Prazo,
+    int? TempoEstimadoMinutos = null);
 
 public static class CodigoTicket
 {

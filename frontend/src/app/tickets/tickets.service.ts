@@ -3,7 +3,7 @@ import { inject, Injectable } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { SILENCIAR_ERRO } from '../core/auth.service';
 import { Usuario } from '../core/modelos';
-import { EventoTicket, Pagina, Periodicidade, Prioridade, Ticket, TicketResumo } from './tickets.modelos';
+import { EventoTicket, Pagina, Periodicidade, Prioridade, Ticket, TicketResumo, CargaUsuario } from './tickets.modelos';
 import { FiltroLista, filtroParaApi } from './tickets.regras';
 
 export interface FilialResumo {
@@ -21,6 +21,7 @@ export interface NovoTicket {
   prazo: string | null;
   responsavelId: string;
   checklist?: string[];
+  tempoEstimadoMinutos?: number | null;
 }
 
 export interface EdicaoTicket {
@@ -29,6 +30,7 @@ export interface EdicaoTicket {
   prioridade: Prioridade;
   periodicidade: Periodicidade;
   prazo: string | null;
+  tempoEstimadoMinutos?: number | null;
 }
 
 /** Cliente HTTP dos endpoints de tickets e opções de filtro (sempre API real). */
@@ -144,6 +146,18 @@ export class TicketsService {
     );
   }
 
+  pausar(id: string, versao?: number): Promise<Ticket> {
+    return firstValueFrom(
+      this.http.post<Ticket>(`/api/tickets/${encodeURIComponent(id)}/pausar`, {}, { headers: this.ifMatch(versao) }),
+    );
+  }
+
+  retomarPausa(id: string, versao?: number): Promise<Ticket> {
+    return firstValueFrom(
+      this.http.post<Ticket>(`/api/tickets/${encodeURIComponent(id)}/retomar-pausa`, {}, { headers: this.ifMatch(versao) }),
+    );
+  }
+
   ajustarHorarios(id: string, inicio: string, fim: string | null, motivo: string, versao?: number): Promise<Ticket> {
     return firstValueFrom(
       this.http.post<Ticket>(
@@ -180,6 +194,11 @@ export class TicketsService {
 
   listarUsuarios(): Promise<Usuario[]> {
     return firstValueFrom(this.http.get<Usuario[]>('/api/usuarios'));
+  }
+
+  listarCargaUsuarios(): Promise<CargaUsuario[]> {
+    const context = new HttpContext().set(SILENCIAR_ERRO, true);
+    return firstValueFrom(this.http.get<CargaUsuario[]>('/api/usuarios/carga', { context }));
   }
 
   private ifMatch(versao?: number): HttpHeaders | undefined {

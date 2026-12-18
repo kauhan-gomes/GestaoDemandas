@@ -17,6 +17,7 @@ internal sealed class ModeloRecorrenteConfiguracao : IEntityTypeConfiguration<Mo
         builder.Property(m => m.Titulo).HasMaxLength(DadosTicket.TamanhoMaximoTitulo).IsRequired();
         builder.Property(m => m.Descricao).HasMaxLength(DadosTicket.TamanhoMaximoDescricao);
         builder.Property(m => m.Prioridade).HasConversion<string>().HasMaxLength(20);
+        builder.Property(m => m.TempoEstimadoMinutos);
         builder.Property(m => m.Checklist)
             .HasConversion<ListaTextosJsonConverter, ListaTextosComparer>()
             .HasColumnType("jsonb")

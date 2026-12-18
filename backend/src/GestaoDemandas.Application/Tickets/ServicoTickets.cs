@@ -28,7 +28,7 @@ public sealed class ServicoTickets(
 
         var agora = tempo.GetUtcNow();
         var ticket = Ticket.CriarAvulso(
-            new DadosTicket(dados.Titulo, dados.Descricao, dados.Prioridade, dados.Periodicidade, dados.Prazo, dados.Checklist),
+            new DadosTicket(dados.Titulo, dados.Descricao, dados.Prioridade, dados.Periodicidade, dados.Prazo, dados.Checklist, dados.TempoEstimadoMinutos),
             responsavel.FilialId!.Value,
             responsavel.Id,
             autor,
@@ -74,7 +74,7 @@ public sealed class ServicoTickets(
     {
         ArgumentNullException.ThrowIfNull(dados);
         return ExecutarAsync(ator, id, versao, (t, agora) =>
-            t.Editar(ator, new DadosTicket(dados.Titulo, dados.Descricao, dados.Prioridade, dados.Periodicidade, dados.Prazo), agora), ct);
+            t.Editar(ator, new DadosTicket(dados.Titulo, dados.Descricao, dados.Prioridade, dados.Periodicidade, dados.Prazo, tempoEstimadoMinutos: dados.TempoEstimadoMinutos), agora), ct);
     }
 
     public async Task<TicketDto> ReatribuirAsync(Ator ator, Guid id, Guid novoResponsavelId, uint? versao, CancellationToken ct)
@@ -132,7 +132,7 @@ public sealed class ServicoTickets(
         }, ct);
 
     public Task<TicketDto> IniciarAsync(Ator ator, Guid id, uint? versao, CancellationToken ct) =>
-        ExecutarAsync(ator, id, versao, (t, agora) => t.Iniciar(ator, agora), ct);
+        ExecutarComFocoUnicoAsync(ator, id, versao, (t, agora) => t.Iniciar(ator, agora), ct);
 
     public Task<TicketDto> FinalizarAsync(Ator ator, Guid id, string resolucao, uint? versao, CancellationToken ct) =>
         ExecutarComNotificacaoGestorasAsync(
@@ -215,11 +215,57 @@ public sealed class ServicoTickets(
             ct);
 
     public Task<TicketDto> RetomarAsync(Ator ator, Guid id, uint? versao, CancellationToken ct) =>
-        ExecutarAsync(ator, id, versao, (t, agora) => t.Retomar(ator, agora), ct);
+        ExecutarComFocoUnicoAsync(ator, id, versao, (t, agora) => t.Retomar(ator, agora), ct);
+
+    public Task<TicketDto> PausarAsync(Ator ator, Guid id, uint? versao, CancellationToken ct) =>
+        ExecutarAsync(ator, id, versao, (t, agora) => t.Pausar(ator, agora), ct);
+
+    public Task<TicketDto> RetomarPausaAsync(Ator ator, Guid id, uint? versao, CancellationToken ct) =>
+        ExecutarComFocoUnicoAsync(ator, id, versao, (t, agora) => t.RetomarPausa(ator, agora), ct);
 
     public Task<TicketDto> AjustarHorariosAsync(
         Ator ator, Guid id, DateTimeOffset inicio, DateTimeOffset? fim, string motivo, uint? versao, CancellationToken ct) =>
         ExecutarAsync(ator, id, versao, (t, agora) => t.AjustarHorarios(ator, inicio, fim, motivo, agora), ct);
+
+    private async Task<TicketDto> ExecutarComFocoUnicoAsync(
+        Ator ator,
+        Guid id,
+        uint? versao,
+        Action<Ticket, DateTimeOffset> acao,
+        CancellationToken ct)
+    {
+        var ticket = await ObterAcessivelAsync(ator, id, ct).ConfigureAwait(false);
+        if (versao is { } esperada)
+        {
+            repositorio.ExigirVersao(ticket, esperada);
+        }
+
+        var agora = tempo.GetUtcNow();
+        acao(ticket, agora);
+
+        var autoPausados = new List<Ticket>();
+        if (ticket.Status == StatusTicket.EmAndamento && !ticket.EmPausa)
+        {
+            var emExecucao = await repositorio.EmExecucaoAtivaDoResponsavelAsync(ticket.ResponsavelId, ticket.Id, ct).ConfigureAwait(false);
+            foreach (var outro in emExecucao)
+            {
+                if (!outro.EmPausa)
+                {
+                    outro.Pausar(ator, agora, $"Pausado automaticamente ao focar em {CodigoTicket.De(ticket.Numero)}");
+                    autoPausados.Add(outro);
+                }
+            }
+        }
+
+        await unidadeDeTrabalho.SalvarAsync(ct).ConfigureAwait(false);
+        await PublicarEventosAsync(ticket.Id, [ticket.ResponsavelId], [], ct).ConfigureAwait(false);
+        foreach (var pausado in autoPausados)
+        {
+            await publicador.PublicarTicketAlteradoAsync(pausado.Id, [pausado.ResponsavelId], ct).ConfigureAwait(false);
+        }
+
+        return await DetalharAsync(ticket, ct).ConfigureAwait(false);
+    }
 
     private Task<TicketDto> ExecutarAsync(Ator ator, Guid id, uint? versao, Action<Ticket, DateTimeOffset> acao, CancellationToken ct) =>
         ExecutarAsync(ator, id, versao, (t, agora) =>
@@ -303,6 +349,9 @@ public sealed class ServicoTickets(
         var nomes = await pessoas.NomesUsuariosAsync(idsUsuarios, ct).ConfigureAwait(false);
         var filial = await pessoas.NomeFilialAsync(t.FilialId, ct).ConfigureAwait(false);
 
+        var minutosPausados = CalcularMinutosPausadosAcumulados(t);
+        var pausaAtualInicio = ObterPausaAtualInicio(t);
+
         return new TicketDto(
             t.Id,
             t.Numero,
@@ -337,6 +386,61 @@ public sealed class ServicoTickets(
             t.Checklist
                 .OrderBy(i => i.Ordem).ThenBy(i => i.Id)
                 .Select(i => new ItemChecklistDto(i.Id, i.Ordem, i.Titulo, i.Concluido, i.ConcluidoEm))
+                .ToList(),
+            t.EmPausa,
+            t.TempoEstimadoMinutos,
+            minutosPausados,
+            pausaAtualInicio,
+            t.Pausas
+                .OrderBy(p => p.InicioEm)
+                .Select(p => new PausaDto(p.InicioEm, p.FimEm, p.Observacao))
                 .ToList());
+    }
+
+    public static int CalcularMinutosPausadosAcumulados(Ticket t)
+    {
+        ArgumentNullException.ThrowIfNull(t);
+        if (t.IniciadoEm is not { } inicio)
+        {
+            return 0;
+        }
+
+        var totalSegundos = 0.0;
+        foreach (var imp in t.Impedimentos)
+        {
+            if (imp.FimEm is { } fim && fim > inicio)
+            {
+                var de = imp.InicioEm > inicio ? imp.InicioEm : inicio;
+                if (fim > de)
+                {
+                    totalSegundos += (fim - de).TotalSeconds;
+                }
+            }
+        }
+
+        foreach (var pausa in t.Pausas)
+        {
+            if (pausa.FimEm is { } fim && fim > inicio)
+            {
+                var de = pausa.InicioEm > inicio ? pausa.InicioEm : inicio;
+                if (fim > de)
+                {
+                    totalSegundos += (fim - de).TotalSeconds;
+                }
+            }
+        }
+
+        return (int)Math.Round(totalSegundos / 60.0, MidpointRounding.AwayFromZero);
+    }
+
+    public static DateTimeOffset? ObterPausaAtualInicio(Ticket t)
+    {
+        ArgumentNullException.ThrowIfNull(t);
+        return t.Status switch
+        {
+            StatusTicket.EmAndamento => t.Pausas.SingleOrDefault(p => p.EmAberto)?.InicioEm,
+            StatusTicket.EmImpedimento when t.IniciadoEm is not null => t.Impedimentos.SingleOrDefault(i => i.EmAberto)?.InicioEm,
+            _ => null,
+        };
     }
 }

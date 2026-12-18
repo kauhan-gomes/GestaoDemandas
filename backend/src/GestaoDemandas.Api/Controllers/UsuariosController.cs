@@ -29,6 +29,10 @@ public sealed class UsuariosController(IServicoUsuarios usuarios) : ControllerBa
     public Task<IReadOnlyList<UsuarioDto>> Listar([FromQuery] Guid? filialId, [FromQuery] bool? ativo, CancellationToken ct) =>
         usuarios.ListarAsync(filialId, ativo, ct);
 
+    [HttpGet("carga")]
+    public Task<IReadOnlyList<CargaUsuarioDto>> ListarCarga(CancellationToken ct) =>
+        usuarios.ListarCargaAsync(ct);
+
     [HttpGet("{id:guid}")]
     public Task<UsuarioDto> Obter(Guid id, CancellationToken ct) => usuarios.ObterAsync(id, ct);
 

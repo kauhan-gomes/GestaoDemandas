@@ -16,6 +16,7 @@ public sealed class Ticket
 
     private readonly List<EventoTicket> _eventos = [];
     private readonly List<Impedimento> _impedimentos = [];
+    private readonly List<PausaExecucao> _pausas = [];
     private readonly List<ComentarioTicket> _comentarios = [];
     private readonly List<ItemChecklist> _checklist = [];
 
@@ -41,6 +42,7 @@ public sealed class Ticket
         Prioridade = dados.Prioridade;
         Periodicidade = dados.Periodicidade;
         Prazo = dados.Prazo;
+        TempoEstimadoMinutos = dados.TempoEstimadoMinutos;
         FilialId = filialId;
         ResponsavelId = responsavelId;
         CriadoPorId = criadoPorId;
@@ -72,6 +74,8 @@ public sealed class Ticket
 
     public DateTimeOffset? Prazo { get; private set; }
 
+    public int? TempoEstimadoMinutos { get; private set; }
+
     public Guid FilialId { get; private set; }
 
     public Guid ResponsavelId { get; private set; }
@@ -96,9 +100,13 @@ public sealed class Ticket
 
     public IReadOnlyList<Impedimento> Impedimentos => _impedimentos;
 
+    public IReadOnlyList<PausaExecucao> Pausas => _pausas;
+
     public IReadOnlyList<ComentarioTicket> Comentarios => _comentarios;
 
     public IReadOnlyList<ItemChecklist> Checklist => _checklist;
+
+    public bool EmPausa => Status == StatusTicket.EmAndamento && _pausas.Any(p => p.EmAberto);
 
     private bool Finalizado => Status is StatusTicket.Concluido or StatusTicket.Cancelado;
 
@@ -135,7 +143,8 @@ public sealed class Ticket
             modelo.Prioridade,
             PeriodicidadeDe(modelo.Regra.Frequencia),
             CalculadoraPrazo.Calcular(modelo.RegraPrazo, ocorrencia, calendario),
-            modelo.Checklist);
+            modelo.Checklist,
+            modelo.TempoEstimadoMinutos);
 
         var ticket = new Ticket(
             Guid.CreateVersion7(agora), dados, modelo.FilialId, modelo.ResponsavelId, null, agora, modelo.Id, ocorrencia.ChavePeriodo);
@@ -167,6 +176,7 @@ public sealed class Ticket
         var relato = Textos.Resolucao(resolucao);
         GarantirOrdemCronologica(agora);
 
+        EncerrarPausaAberta(agora);
         var antes = Dados(("Status", Status.ToString()), ("Resolucao", Resolucao));
         Resolucao = relato;
         FinalizadoEm = agora;
@@ -198,8 +208,40 @@ public sealed class Ticket
         var texto = Textos.Motivo(motivo);
         GarantirOrdemCronologica(agora);
 
+        EncerrarPausaAberta(agora);
         _impedimentos.Add(new Impedimento(texto, agora));
         MudarStatus(StatusTicket.EmImpedimento, TipoEventoTicket.ImpedimentoSinalizado, ator.Id, agora, texto);
+    }
+
+    public void Pausar(Ator ator, DateTimeOffset agora, string? observacao = null)
+    {
+        GarantirResponsavel(ator);
+        GarantirStatus("pausar", StatusTicket.EmAndamento);
+        if (EmPausa)
+        {
+            throw new DomainException("A execução deste ticket já está pausada.");
+        }
+
+        var texto = Textos.Opcional(observacao, Textos.TamanhoMaximoMotivo, "A observação da pausa");
+        GarantirOrdemCronologica(agora);
+
+        _pausas.Add(new PausaExecucao(agora, texto));
+        Registrar(TipoEventoTicket.Pausado, ator.Id, agora, texto, Dados(("EmPausa", "false")), Dados(("EmPausa", "true")));
+    }
+
+    public void RetomarPausa(Ator ator, DateTimeOffset agora)
+    {
+        GarantirResponsavel(ator);
+        GarantirStatus("retomar a pausa de", StatusTicket.EmAndamento);
+        if (!EmPausa)
+        {
+            throw new DomainException("A execução deste ticket não está pausada.");
+        }
+
+        GarantirOrdemCronologica(agora);
+
+        EncerrarPausaAberta(agora);
+        Registrar(TipoEventoTicket.Retomado, ator.Id, agora, null, Dados(("EmPausa", "true")), Dados(("EmPausa", "false")));
     }
 
     public void Retomar(Ator ator, DateTimeOffset agora)
@@ -264,6 +306,7 @@ public sealed class Ticket
         Comparar("Prioridade", Prioridade.ToString(), dados.Prioridade.ToString(), antes, depois);
         Comparar("Periodicidade", Periodicidade.ToString(), dados.Periodicidade.ToString(), antes, depois);
         Comparar("Prazo", Formatar(Prazo), Formatar(dados.Prazo), antes, depois);
+        Comparar("TempoEstimadoMinutos", Formatar(TempoEstimadoMinutos), Formatar(dados.TempoEstimadoMinutos), antes, depois);
 
         if (antes.Count == 0)
         {
@@ -275,6 +318,7 @@ public sealed class Ticket
         Prioridade = dados.Prioridade;
         Periodicidade = dados.Periodicidade;
         Prazo = dados.Prazo;
+        TempoEstimadoMinutos = dados.TempoEstimadoMinutos;
         Registrar(TipoEventoTicket.Editado, autor.Id, agora, null, antes, depois);
     }
 
@@ -291,6 +335,11 @@ public sealed class Ticket
         }
 
         GarantirOrdemCronologica(agora);
+
+        if (Status == StatusTicket.EmAndamento && !EmPausa)
+        {
+            _pausas.Add(new PausaExecucao(agora, "Pausado ao reatribuir para outro responsável"));
+        }
 
         var antes = Dados(("ResponsavelId", Formatar(ResponsavelId)), ("FilialId", Formatar(FilialId)));
         ResponsavelId = novoResponsavelId;
@@ -309,6 +358,7 @@ public sealed class Ticket
         GarantirOrdemCronologica(agora);
 
         EncerrarImpedimentoAberto(agora);
+        EncerrarPausaAberta(agora);
         MudarStatus(StatusTicket.Cancelado, TipoEventoTicket.Cancelado, autor.Id, agora, texto);
     }
 
@@ -413,6 +463,20 @@ public sealed class Ticket
                 throw new DomainException("O fim não pode ser anterior ao término de um impedimento.");
             }
         }
+
+        foreach (var pausa in _pausas)
+        {
+            var fimPausa = pausa.FimEm ?? agora;
+            if (inicio > pausa.InicioEm && inicio < fimPausa)
+            {
+                throw new DomainException("O início não pode cair dentro de um período de pausa.");
+            }
+
+            if (fim is { } fimTicket && fimTicket < fimPausa)
+            {
+                throw new DomainException("O fim não pode ser anterior ao término de uma pausa.");
+            }
+        }
     }
 
     private void GarantirResponsavel(Ator ator)
@@ -460,6 +524,9 @@ public sealed class Ticket
     private void EncerrarImpedimentoAberto(DateTimeOffset agora) =>
         _impedimentos.SingleOrDefault(i => i.EmAberto)?.Encerrar(agora);
 
+    private void EncerrarPausaAberta(DateTimeOffset agora) =>
+        _pausas.SingleOrDefault(p => p.EmAberto)?.Encerrar(agora);
+
     private void MudarStatus(StatusTicket novo, TipoEventoTicket tipo, Guid autorId, DateTimeOffset agora, string? motivo)
     {
         var antes = Dados(("Status", Status.ToString()));
@@ -485,6 +552,7 @@ public sealed class Ticket
         ("Prioridade", Prioridade.ToString()),
         ("Periodicidade", Periodicidade.ToString()),
         ("Prazo", Formatar(Prazo)),
+        ("TempoEstimadoMinutos", Formatar(TempoEstimadoMinutos)),
         ("FilialId", Formatar(FilialId)),
         ("ResponsavelId", Formatar(ResponsavelId)));
 
@@ -501,6 +569,8 @@ public sealed class Ticket
         pares.ToDictionary(p => p.Chave, p => p.Valor);
 
     private static string? Formatar(DateTimeOffset? valor) => valor?.ToString("O", CultureInfo.InvariantCulture);
+
+    private static string? Formatar(int? valor) => valor?.ToString(CultureInfo.InvariantCulture);
 
     private static string Formatar(Guid valor) => valor.ToString("D", CultureInfo.InvariantCulture);
 

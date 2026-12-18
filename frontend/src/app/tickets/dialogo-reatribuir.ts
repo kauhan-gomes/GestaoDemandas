@@ -30,7 +30,12 @@ export interface DadosDialogoReatribuir {
           <mat-label>Novo responsável</mat-label>
           <mat-select [formControl]="responsavelId" data-testid="reatribuir-responsavel">
             @for (r of dados.opcoes; track r.id) {
-              <mat-option [value]="r.id">{{ r.nome }} — {{ r.filialNome }}</mat-option>
+              <mat-option [value]="r.id">
+                {{ r.nome }} — {{ r.filialNome }}
+                @if (r.resumoCarga) {
+                  · ({{ r.resumoCarga }})
+                }
+              </mat-option>
             }
           </mat-select>
           @if (responsavelId.hasError('required')) {

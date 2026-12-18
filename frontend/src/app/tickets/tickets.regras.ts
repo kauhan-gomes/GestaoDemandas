@@ -1,6 +1,8 @@
 import { Params } from '@angular/router';
 import { Usuario } from '../core/modelos';
+import { formatarDuracaoMinutos } from '../dashboard/dashboard.regras';
 import {
+  CargaUsuario,
   PERIODICIDADES,
   Periodicidade,
   PRIORIDADES,
@@ -16,6 +18,8 @@ import {
 
 export type AcaoTicket =
   | 'iniciar'
+  | 'pausar'
+  | 'retomarPausa'
   | 'impedimento'
   | 'retomar'
   | 'finalizar'
@@ -30,7 +34,7 @@ export type AcaoTicket =
  * mostrar os botões certos — a API valida tudo de novo (permissão, status e ordem).
  */
 export function acoesDisponiveis(
-  ticket: Pick<Ticket, 'status' | 'responsavelId' | 'iniciadoEm'>,
+  ticket: Pick<Ticket, 'status' | 'responsavelId' | 'iniciadoEm'> & { emPausa?: boolean },
   usuario: Pick<Usuario, 'id' | 'papel'>,
 ): AcaoTicket[] {
   const acoes: AcaoTicket[] = [];
@@ -40,7 +44,10 @@ export function acoesDisponiveis(
 
   if (ehResponsavel) {
     if (s === 'Aberto') acoes.push('iniciar');
-    if (s === 'EmAndamento') acoes.push('finalizar');
+    if (s === 'EmAndamento') {
+      acoes.push(ticket.emPausa ? 'retomarPausa' : 'pausar');
+      acoes.push('finalizar');
+    }
     if (s === 'Aberto' || s === 'EmAndamento') acoes.push('impedimento');
     if (s === 'EmImpedimento') acoes.push('retomar');
     if (ticket.iniciadoEm && (s === 'EmAndamento' || s === 'EmImpedimento' || s === 'Concluido')) acoes.push('ajustarHorarios');
@@ -168,6 +175,11 @@ export function descreverMudancas(
       if (campo === 'Periodicidade') return ROTULO_PERIODICIDADE[valor as Periodicidade] ?? valor;
       if (campo === 'Prazo' || campo === 'IniciadoEm' || campo === 'FinalizadoEm') return formatarData(valor);
       if (campo === 'ResponsavelId' || campo === 'FilialId') return nomes[valor] ?? 'outro';
+      if (campo === 'TempoEstimadoMinutos') {
+        const n = Number(valor);
+        return Number.isFinite(n) ? formatarDuracaoMinutos(n) : valor;
+      }
+      if (campo === 'EmPausa') return valor === 'true' ? 'Em pausa' : 'Em execução';
       return valor;
     };
     return `${ROTULO_CAMPO[campo] ?? campo}: ${formatar(antes[campo])} → ${formatar(depois[campo])}`;
@@ -184,4 +196,61 @@ export function isoParaLocal(iso: string): string {
   const d = new Date(iso);
   const p = (n: number) => String(n).padStart(2, '0');
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+
+/**
+ * Calcula os minutos ativos de execução de um ticket iniciado, descontando pausas/impedimentos
+ * já encerrados e a pausa/impedimento atualmente aberto.
+ */
+export function calcularMinutosExecucaoAoVivo(
+  ticket: {
+    iniciadoEm: string | null;
+    finalizadoEm?: string | null;
+    minutosPausadosAcumulados?: number;
+    pausaAtualInicioEm?: string | null;
+  },
+  agoraMs = Date.now(),
+): number | null {
+  if (!ticket.iniciadoEm) return null;
+  const inicioMs = new Date(ticket.iniciadoEm).getTime();
+  if (!Number.isFinite(inicioMs)) return null;
+  const fimRefMs = ticket.finalizadoEm ? new Date(ticket.finalizadoEm).getTime() : agoraMs;
+  if (!Number.isFinite(fimRefMs) || fimRefMs <= inicioMs) return 0;
+
+  let pausaAbertaMs = 0;
+  if (!ticket.finalizadoEm && ticket.pausaAtualInicioEm) {
+    const pausaIniMs = new Date(ticket.pausaAtualInicioEm).getTime();
+    if (Number.isFinite(pausaIniMs) && fimRefMs > pausaIniMs) {
+      pausaAbertaMs = fimRefMs - Math.max(inicioMs, pausaIniMs);
+    }
+  }
+
+  const totalBrutoMin = (fimRefMs - inicioMs - pausaAbertaMs) / 60_000;
+  const descontado = totalBrutoMin - (ticket.minutosPausadosAcumulados ?? 0);
+  return Math.max(0, Math.round(descontado));
+}
+
+/** Resumo curto da lotação de um funcionário para orientar a atribuição/reatribuição. */
+export function formatarCargaResponsavel(carga?: CargaUsuario | null): string {
+  if (!carga) return 'Livre';
+  const partes: string[] = [];
+  if (carga.emExecucao > 0) {
+    partes.push(`${carga.emExecucao} em execução`);
+  }
+  if (carga.pausados > 0) {
+    partes.push(`${carga.pausados} ${carga.pausados === 1 ? 'pausado' : 'pausados'}`);
+  }
+  if (carga.naFila > 0) {
+    partes.push(`${carga.naFila} na fila`);
+  }
+  if (partes.length === 0) {
+    return 'Livre';
+  }
+  if (carga.minutosEstimadosPendentes > 0) {
+    partes.push(`${formatarDuracaoMinutos(carga.minutosEstimadosPendentes)} prev.`);
+  }
+  if (carga.atrasados > 0) {
+    partes.push(`${carga.atrasados} ${carga.atrasados === 1 ? 'atrasado' : 'atrasados'}`);
+  }
+  return partes.join(' · ');
 }

@@ -157,6 +157,12 @@
                 {{ m.checklist!.length }} {{ m.checklist!.length === 1 ? 'subtarefa' : 'subtarefas' }}
               </span>
             }
+            @if (m.tempoEstimadoMinutos) {
+              <span data-testid="modelo-estimativa-resumo">
+                <mat-icon aria-hidden="true">timer</mat-icon>
+                Estimado: {{ formatarDuracao(m.tempoEstimadoMinutos) }}
+              </span>
+            }
           </div>
         </mat-card-content>
 

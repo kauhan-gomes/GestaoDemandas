@@ -332,6 +332,10 @@ namespace GestaoDemandas.Infrastructure.Persistencia.Migracoes
                         .HasColumnType("uuid")
                         .HasColumnName("responsavel_id");
 
+                    b.Property<int?>("TempoEstimadoMinutos")
+                        .HasColumnType("integer")
+                        .HasColumnName("tempo_estimado_minutos");
+
                     b.Property<string>("Titulo")
                         .IsRequired()
                         .HasMaxLength(150)
@@ -404,6 +408,38 @@ namespace GestaoDemandas.Infrastructure.Persistencia.Migracoes
                         .HasDatabaseName("ix_modelos_recorrentes_ativo_filial_id");
 
                     b.ToTable("modelos_recorrentes", (string)null);
+                });
+
+            modelBuilder.Entity("GestaoDemandas.Domain.Tickets.PausaExecucao", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset?>("FimEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("fim_em");
+
+                    b.Property<DateTimeOffset>("InicioEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("inicio_em");
+
+                    b.Property<string>("Observacao")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("observacao");
+
+                    b.Property<Guid>("TicketId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("ticket_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_ticket_pausas");
+
+                    b.HasIndex("TicketId")
+                        .HasDatabaseName("ix_ticket_pausas_ticket_id");
+
+                    b.ToTable("ticket_pausas", (string)null);
                 });
 
             modelBuilder.Entity("GestaoDemandas.Domain.Tickets.Ticket", b =>
@@ -482,6 +518,10 @@ namespace GestaoDemandas.Infrastructure.Persistencia.Migracoes
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)")
                         .HasColumnName("status");
+
+                    b.Property<int?>("TempoEstimadoMinutos")
+                        .HasColumnType("integer")
+                        .HasColumnName("tempo_estimado_minutos");
 
                     b.Property<string>("Titulo")
                         .IsRequired()
@@ -912,6 +952,16 @@ namespace GestaoDemandas.Infrastructure.Persistencia.Migracoes
                         .HasConstraintName("fk_modelos_recorrentes_asp_net_users_responsavel_id");
                 });
 
+            modelBuilder.Entity("GestaoDemandas.Domain.Tickets.PausaExecucao", b =>
+                {
+                    b.HasOne("GestaoDemandas.Domain.Tickets.Ticket", null)
+                        .WithMany("Pausas")
+                        .HasForeignKey("TicketId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_ticket_pausas_tickets_ticket_id");
+                });
+
             modelBuilder.Entity("GestaoDemandas.Domain.Tickets.Ticket", b =>
                 {
                     b.HasOne("GestaoDemandas.Domain.Filiais.Filial", null)
@@ -993,6 +1043,8 @@ namespace GestaoDemandas.Infrastructure.Persistencia.Migracoes
                     b.Navigation("Eventos");
 
                     b.Navigation("Impedimentos");
+
+                    b.Navigation("Pausas");
                 });
 #pragma warning restore 612, 618
         }

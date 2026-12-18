@@ -22,6 +22,7 @@ export interface ResponsavelOpcao {
   id: string;
   nome: string;
   filialNome: string;
+  resumoCarga?: string;
 }
 
 export interface DadosDialogoTicket {
@@ -75,18 +76,61 @@ export type ResultadoDialogoTicket = NovoTicket | EdicaoTicket;
           </mat-form-field>
         </div>
 
-        <mat-form-field appearance="outline">
-          <mat-label>Prazo (opcional)</mat-label>
-          <input matInput type="datetime-local" formControlName="prazo" data-testid="ticket-prazo" />
-          <mat-hint>Deixe vazio para prazo indefinido.</mat-hint>
-        </mat-form-field>
+        <div class="linha-dupla">
+          <mat-form-field appearance="outline">
+            <mat-label>Prazo (opcional)</mat-label>
+            <input matInput type="datetime-local" formControlName="prazo" data-testid="ticket-prazo" />
+            <mat-hint>Deixe vazio para prazo indefinido.</mat-hint>
+          </mat-form-field>
+
+          <mat-form-field appearance="outline">
+            <mat-label>Tempo estimado em minutos (opcional)</mat-label>
+            <input
+              matInput
+              type="number"
+              min="5"
+              max="2400"
+              placeholder="Ex.: 60"
+              formControlName="tempoEstimadoMinutos"
+              data-testid="ticket-tempo-estimado"
+            />
+            <mat-hint>De 5 a 2400 min.</mat-hint>
+            @if (form.controls.tempoEstimadoMinutos.invalid) {
+              <mat-error>Informe entre 5 e 2400 minutos.</mat-error>
+            }
+          </mat-form-field>
+        </div>
+
+        <div class="atalhos-tempo" aria-label="Atalhos de tempo estimado">
+          <span class="rotulo-atalho">Atalhos:</span>
+          @for (op of atalhosEstimativa; track op.minutos) {
+            <button
+              type="button"
+              class="pilula-tempo"
+              [class.ativa]="form.controls.tempoEstimadoMinutos.value === op.minutos"
+              (click)="definirEstimativa(op.minutos)"
+            >
+              {{ op.rotulo }}
+            </button>
+          }
+          @if (form.controls.tempoEstimadoMinutos.value !== null) {
+            <button type="button" class="pilula-tempo pilula-limpar" (click)="definirEstimativa(null)">
+              Limpar
+            </button>
+          }
+        </div>
 
         @if (!ehEdicao) {
           <mat-form-field appearance="outline">
             <mat-label>Responsável</mat-label>
             <mat-select formControlName="responsavelId" data-testid="ticket-responsavel">
               @for (r of responsaveis; track r.id) {
-                <mat-option [value]="r.id">{{ r.nome }} — {{ r.filialNome }}</mat-option>
+                <mat-option [value]="r.id">
+                  {{ r.nome }} — {{ r.filialNome }}
+                  @if (r.resumoCarga) {
+                    · ({{ r.resumoCarga }})
+                  }
+                </mat-option>
               }
             </mat-select>
             <mat-hint>A filial do ticket é definida automaticamente pelo responsável.</mat-hint>
@@ -128,6 +172,39 @@ export type ResultadoDialogoTicket = NovoTicket | EdicaoTicket;
         grid-template-columns: 1fr;
       }
     }
+    .atalhos-tempo {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      margin: -2px 0 8px;
+    }
+    .rotulo-atalho {
+      font-size: 0.78rem;
+      color: var(--texto-secundario);
+      margin-right: 2px;
+    }
+    .pilula-tempo {
+      border: 1px solid var(--borda-sutil);
+      background: var(--superficie-suave);
+      color: var(--texto-primario);
+      border-radius: 999px;
+      padding: 3px 10px;
+      font-size: 0.76rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 150ms ease, border-color 150ms ease;
+
+      &.ativa {
+        background: var(--acento-suave);
+        border-color: var(--acento);
+        color: var(--acento);
+        font-weight: 600;
+      }
+    }
+    .pilula-limpar {
+      color: var(--texto-secundario);
+    }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -142,6 +219,13 @@ export class DialogoTicket {
   readonly rotuloPrioridade = ROTULO_PRIORIDADE;
   readonly rotuloPeriodicidade = ROTULO_PERIODICIDADE;
   readonly checklist = signal<string[]>([]);
+  readonly atalhosEstimativa = [
+    { minutos: 15, rotulo: '15 min' },
+    { minutos: 30, rotulo: '30 min' },
+    { minutos: 60, rotulo: '1 h' },
+    { minutos: 120, rotulo: '2 h' },
+    { minutos: 240, rotulo: '4 h' },
+  ];
 
   private readonly prazoInicial = this.dados.ticket?.prazo ? isoParaLocal(this.dados.ticket.prazo) : '';
 
@@ -160,11 +244,18 @@ export class DialogoTicket {
       { nonNullable: true },
     ),
     prazo: new FormControl(this.prazoInicial, { nonNullable: true }),
+    tempoEstimadoMinutos: new FormControl<number | null>(this.dados.ticket?.tempoEstimadoMinutos ?? null, {
+      validators: [Validators.min(5), Validators.max(2400)],
+    }),
     responsavelId: new FormControl('', {
       nonNullable: true,
       validators: this.ehEdicao ? [] : [Validators.required],
     }),
   });
+
+  definirEstimativa(minutos: number | null): void {
+    this.form.controls.tempoEstimadoMinutos.setValue(minutos);
+  }
 
   confirmar(): void {
     this.form.markAllAsTouched();
@@ -184,6 +275,11 @@ export class DialogoTicket {
         ? this.dados.ticket!.prazo
         : localParaIso(bruto.prazo);
 
+    const tempoEstimadoMinutos =
+      typeof bruto.tempoEstimadoMinutos === 'number' && Number.isFinite(bruto.tempoEstimadoMinutos)
+        ? Math.round(bruto.tempoEstimadoMinutos)
+        : null;
+
     if (this.ehEdicao) {
       const edicao: EdicaoTicket = {
         titulo,
@@ -191,6 +287,7 @@ export class DialogoTicket {
         prioridade: bruto.prioridade,
         periodicidade: bruto.periodicidade,
         prazo,
+        tempoEstimadoMinutos,
       };
       this.referencia.close(edicao);
     } else {
@@ -202,6 +299,7 @@ export class DialogoTicket {
         prazo,
         responsavelId: bruto.responsavelId,
         checklist: this.checklist(),
+        tempoEstimadoMinutos,
       };
       this.referencia.close(novo);
     }

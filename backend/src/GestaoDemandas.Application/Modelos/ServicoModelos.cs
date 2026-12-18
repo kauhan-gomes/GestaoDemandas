@@ -142,5 +142,6 @@ public sealed class ServicoModelos(
         m.ResponsavelId,
         responsavelNome,
         m.CriadoEm,
-        m.Checklist);
+        m.Checklist,
+        m.TempoEstimadoMinutos);
 }

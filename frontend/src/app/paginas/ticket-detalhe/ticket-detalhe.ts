@@ -17,7 +17,9 @@ import { RouterLink } from '@angular/router';
 import { debounceTime, firstValueFrom } from 'rxjs';
 import { AuthService } from '../../core/auth.service';
 import { mensagemDeErro } from '../../core/erros';
+import { RelogioService } from '../../core/relogio.service';
 import { TempoRealService } from '../../core/tempo-real.service';
+import { formatarDuracaoMinutos } from '../../dashboard/dashboard.regras';
 import {
   DadosDialogoHorarios,
   DialogoHorarios,
@@ -40,7 +42,13 @@ import {
   ROTULO_STATUS,
   Ticket,
 } from '../../tickets/tickets.modelos';
-import { AcaoTicket, acoesDisponiveis, descreverMudancas } from '../../tickets/tickets.regras';
+import {
+  AcaoTicket,
+  acoesDisponiveis,
+  calcularMinutosExecucaoAoVivo,
+  descreverMudancas,
+  formatarCargaResponsavel,
+} from '../../tickets/tickets.regras';
 import { EdicaoTicket, FilialResumo, TicketsService } from '../../tickets/tickets.service';
 import { Usuario } from '../../core/modelos';
 
@@ -80,6 +88,7 @@ export class TicketDetalhe {
   private readonly dialogo = inject(MatDialog);
   private readonly avisos = inject(MatSnackBar);
   private readonly tempoReal = inject(TempoRealService);
+  private readonly relogio = inject(RelogioService);
   private readonly destroyRef = inject(DestroyRef);
 
   readonly id = input.required<string>();
@@ -87,6 +96,7 @@ export class TicketDetalhe {
   readonly rotuloStatus = ROTULO_STATUS;
   readonly rotuloPrioridade = ROTULO_PRIORIDADE;
   readonly rotuloPeriodicidade = ROTULO_PERIODICIDADE;
+  readonly formatarDuracao = formatarDuracaoMinutos;
 
   readonly ticket = signal<Ticket | null>(null);
   readonly historico = signal<EventoTicket[]>([]);
@@ -136,6 +146,11 @@ export class TicketDetalhe {
     const t = this.ticket();
     const u = this.auth.usuario();
     return t && u ? acoesDisponiveis(t, u) : [];
+  });
+
+  readonly minutosExecucaoAtiva = computed<number | null>(() => {
+    const t = this.ticket();
+    return t ? calcularMinutosExecucaoAoVivo(t, this.relogio.agoraMs()) : null;
   });
 
   readonly eventos = computed<EventoExibido[]>(() => {
@@ -301,6 +316,18 @@ export class TicketDetalhe {
     await this.executar(() => this.tickets.retomar(t.id, t.versao), 'Execução retomada.');
   }
 
+  async pausar(): Promise<void> {
+    const t = this.ticket();
+    if (!t) return;
+    await this.executar(() => this.tickets.pausar(t.id, t.versao), 'Execução pausada.');
+  }
+
+  async retomarPausa(): Promise<void> {
+    const t = this.ticket();
+    if (!t) return;
+    await this.executar(() => this.tickets.retomarPausa(t.id, t.versao), 'Foco retomado.');
+  }
+
   async sinalizarImpedimento(): Promise<void> {
     const t = this.ticket();
     if (!t) return;
@@ -353,10 +380,17 @@ export class TicketDetalhe {
     if (!this.nomesCarregados) {
       await this.carregarNomesAuxiliares();
     }
+    const cargas = await this.tickets.listarCargaUsuarios().catch(() => []);
+    const mapaCarga = new Map(cargas.map((c) => [c.usuarioId, c]));
     const filiaisAtivas = new Map(this.filiaisCache.filter((f) => f.ativa).map((f) => [f.id, f.nome]));
     const opcoes: ResponsavelOpcao[] = this.usuariosCache
       .filter((u) => u.papel === 'Funcionario' && u.ativo && u.id !== t.responsavelId && u.filialId && filiaisAtivas.has(u.filialId))
-      .map((u) => ({ id: u.id, nome: u.nome, filialNome: filiaisAtivas.get(u.filialId!)! }));
+      .map((u) => ({
+        id: u.id,
+        nome: u.nome,
+        filialNome: filiaisAtivas.get(u.filialId!)!,
+        resumoCarga: formatarCargaResponsavel(mapaCarga.get(u.id)),
+      }));
 
     const novoResponsavelId = await firstValueFrom(
       this.dialogo

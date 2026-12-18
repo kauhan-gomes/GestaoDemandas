@@ -282,6 +282,70 @@ public sealed class TicketsComandosTests(BancoDeTestes banco) : IAsyncLifetime
         (await LerNotificacoesAsync(_c.Gestora)).NaoLidas.ShouldBe(0);
     }
 
+    [Fact]
+    public async Task ControleDeFocoAutoPausaTicketAnteriorEExibeLotacaoDaEquipe()
+    {
+        using var criar1 = await _c.Gestora.PostAsJsonAsync("/api/tickets", new
+        {
+            titulo = "Demanda A",
+            prioridade = "Alta",
+            periodicidade = "Avulso",
+            responsavelId = _c.AnaId,
+            tempoEstimadoMinutos = 60,
+        }, Json);
+        criar1.StatusCode.ShouldBe(HttpStatusCode.Created);
+        var t1 = (await criar1.Content.ReadFromJsonAsync<TicketResposta>(Json))!;
+        t1.TempoEstimadoMinutos.ShouldBe(60);
+
+        using var criar2 = await _c.Gestora.PostAsJsonAsync("/api/tickets", new
+        {
+            titulo = "Demanda B",
+            prioridade = "Media",
+            periodicidade = "Avulso",
+            responsavelId = _c.AnaId,
+            tempoEstimadoMinutos = 30,
+        }, Json);
+        criar2.StatusCode.ShouldBe(HttpStatusCode.Created);
+        var t2 = (await criar2.Content.ReadFromJsonAsync<TicketResposta>(Json))!;
+
+        // Ana inicia Demanda A.
+        var t1Iniciado = await LerAsync(await _c.Ana.PostAsync($"/api/tickets/{t1.Id}/iniciar", null));
+        t1Iniciado.Status.ShouldBe("EmAndamento");
+        t1Iniciado.EmPausa.ShouldBeFalse();
+
+        // Ao iniciar Demanda B, Demanda A é pausada automaticamente (foco único).
+        var t2Iniciado = await LerAsync(await _c.Ana.PostAsync($"/api/tickets/{t2.Id}/iniciar", null));
+        t2Iniciado.Status.ShouldBe("EmAndamento");
+        t2Iniciado.EmPausa.ShouldBeFalse();
+
+        var t1AposTroca = await LerAsync(await _c.Ana.GetAsync($"/api/tickets/{t1.Id}"));
+        t1AposTroca.Status.ShouldBe("EmAndamento");
+        t1AposTroca.EmPausa.ShouldBeTrue();
+        t1AposTroca.PausaAtualInicioEm.ShouldNotBeNull();
+
+        // Carga da equipe reflete 1 em execução, 1 pausado e 90 min estimados para Ana; 0 para Bruno.
+        var cargas = (await _c.Gestora.GetFromJsonAsync<List<CargaResposta>>("/api/usuarios/carga", Json))!;
+        var cargaAna = cargas.Single(c => c.UsuarioId == _c.AnaId);
+        cargaAna.EmExecucao.ShouldBe(1);
+        cargaAna.Pausados.ShouldBe(1);
+        cargaAna.NaFila.ShouldBe(0);
+        cargaAna.MinutosEstimadosPendentes.ShouldBe(90);
+
+        var cargaBruno = cargas.Single(c => c.UsuarioId == _c.BrunoId);
+        cargaBruno.EmExecucao.ShouldBe(0);
+        cargaBruno.Pausados.ShouldBe(0);
+        cargaBruno.NaFila.ShouldBe(0);
+        cargaBruno.MinutosEstimadosPendentes.ShouldBe(0);
+
+        // Quando Ana retoma a pausa da Demanda A, Demanda B é pausada automaticamente.
+        var t1Retomado = await LerAsync(await _c.Ana.PostAsync($"/api/tickets/{t1.Id}/retomar-pausa", null));
+        t1Retomado.EmPausa.ShouldBeFalse();
+        var t2AposTroca = await LerAsync(await _c.Ana.GetAsync($"/api/tickets/{t2.Id}"));
+        t2AposTroca.EmPausa.ShouldBeTrue();
+    }
+
+    private sealed record CargaResposta(Guid UsuarioId, int EmExecucao, int Pausados, int NaFila, int Atrasados, int MinutosEstimadosPendentes);
+
     private sealed record NotificacaoItemResposta(Guid Id, string Tipo, string Titulo, string Mensagem, Guid? TicketId, DateTimeOffset CriadaEm, DateTimeOffset? LidaEm);
 
     private sealed record ResumoNotificacoesResposta(int NaoLidas, List<NotificacaoItemResposta> Itens);

@@ -16,14 +16,16 @@ public sealed record CriarTicketRequest(
     [Required, EnumDataType(typeof(Periodicidade))] Periodicidade Periodicidade,
     DateTimeOffset? Prazo,
     [Required] Guid ResponsavelId,
-    IReadOnlyList<string>? Checklist = null);
+    IReadOnlyList<string>? Checklist = null,
+    [Range(5, 2400)] int? TempoEstimadoMinutos = null);
 
 public sealed record EditarTicketRequest(
     [Required, MaxLength(150)] string Titulo,
     [MaxLength(4000)] string? Descricao,
     [Required, EnumDataType(typeof(Prioridade))] Prioridade Prioridade,
     [Required, EnumDataType(typeof(Periodicidade))] Periodicidade Periodicidade,
-    DateTimeOffset? Prazo);
+    DateTimeOffset? Prazo,
+    [Range(5, 2400)] int? TempoEstimadoMinutos = null);
 
 public sealed record ReatribuirTicketRequest([Required] Guid ResponsavelId);
 
@@ -110,7 +112,7 @@ public sealed class TicketsController(ServicoTickets tickets, ServicoListagemTic
         ArgumentNullException.ThrowIfNull(request);
         var criado = await tickets.CriarAsync(
             User.ParaAtor(),
-            new NovoTicket(request.Titulo, request.Descricao, request.Prioridade, request.Periodicidade, request.Prazo, request.ResponsavelId, request.Checklist),
+            new NovoTicket(request.Titulo, request.Descricao, request.Prioridade, request.Periodicidade, request.Prazo, request.ResponsavelId, request.Checklist, request.TempoEstimadoMinutos),
             ct);
         DefinirETag(criado);
         return CreatedAtAction(nameof(Obter), new { id = criado.Id }, criado);
@@ -129,7 +131,7 @@ public sealed class TicketsController(ServicoTickets tickets, ServicoListagemTic
     public async Task<TicketDto> Editar(Guid id, EditarTicketRequest request, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(request);
-        var edicao = new EdicaoTicket(request.Titulo, request.Descricao, request.Prioridade, request.Periodicidade, request.Prazo);
+        var edicao = new EdicaoTicket(request.Titulo, request.Descricao, request.Prioridade, request.Periodicidade, request.Prazo, request.TempoEstimadoMinutos);
         return DefinirETag(await tickets.EditarAsync(User.ParaAtor(), id, edicao, VersaoEsperada(), ct));
     }
 
@@ -205,6 +207,14 @@ public sealed class TicketsController(ServicoTickets tickets, ServicoListagemTic
     [HttpPost("{id:guid}/retomar")]
     public async Task<TicketDto> Retomar(Guid id, CancellationToken ct) =>
         DefinirETag(await tickets.RetomarAsync(User.ParaAtor(), id, VersaoEsperada(), ct));
+
+    [HttpPost("{id:guid}/pausar")]
+    public async Task<TicketDto> Pausar(Guid id, CancellationToken ct) =>
+        DefinirETag(await tickets.PausarAsync(User.ParaAtor(), id, VersaoEsperada(), ct));
+
+    [HttpPost("{id:guid}/retomar-pausa")]
+    public async Task<TicketDto> RetomarPausa(Guid id, CancellationToken ct) =>
+        DefinirETag(await tickets.RetomarPausaAsync(User.ParaAtor(), id, VersaoEsperada(), ct));
 
     [HttpPost("{id:guid}/ajustar-horarios")]
     public async Task<TicketDto> AjustarHorarios(Guid id, AjustarHorariosRequest request, CancellationToken ct)

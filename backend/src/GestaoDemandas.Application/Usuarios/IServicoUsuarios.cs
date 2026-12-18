@@ -15,10 +15,20 @@ public sealed record NovoUsuario(string Nome, string Email, Papel Papel, Guid? F
 
 public sealed record AlteracaoUsuario(string Nome, Guid? FilialId);
 
+public sealed record CargaUsuarioDto(
+    Guid UsuarioId,
+    int EmExecucao,
+    int Pausados,
+    int NaFila,
+    int Atrasados,
+    int MinutosEstimadosPendentes);
+
 /// <summary>Gestão de usuários (somente a gestora).</summary>
 public interface IServicoUsuarios
 {
     Task<IReadOnlyList<UsuarioDto>> ListarAsync(Guid? filialId, bool? ativo, CancellationToken ct);
+
+    Task<IReadOnlyList<CargaUsuarioDto>> ListarCargaAsync(CancellationToken ct);
 
     Task<UsuarioDto> ObterAsync(Guid id, CancellationToken ct);
 
