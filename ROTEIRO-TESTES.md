@@ -1,132 +1,119 @@
 # Roteiro de Testes Manuais — Gestão de Demandas
 
-Passo a passo prático para testar todo o sistema ponta a ponta quando você voltar.
+Passo a passo prático para validar todas as funcionalidades do sistema ponta a ponta (na URL de produção no Render ou localmente).
 
-## 0. Subir localmente (se não estiver rodando)
+## 0. Acesso ao sistema
 
-Abra 2 terminais na pasta do projeto (`C:\Users\Kauhan\Projetos\GestaoDemandas`):
+- **Produção (Render + Supabase):** `https://gestao-demandas-un65.onrender.com`
+- **Localmente (opcional):**
 
 ```powershell
 # Terminal 1 — Backend API (http://localhost:5097)
 cd backend
 dotnet run --project src/GestaoDemandas.Api --launch-profile http
-```
 
-```powershell
 # Terminal 2 — Frontend Angular (http://localhost:4200)
 cd frontend
 $env:API_URL='http://localhost:5097'
 npx ng serve --port 4200 --proxy-config proxy.conf.js
 ```
 
-Acesse: **http://localhost:4200**
-
-> **Login inicial da Gestora (já configurado no seu `dotnet user-secrets` local):**
-> - **E-mail:** `gestora@local.dev`
-> - **Senha provisória:** `Aa1-yG02iIy3vBUl` *(no primeiro acesso o sistema vai exigir trocar para uma senha definitiva)*
-
 ---
 
-## 1. Autenticação, Troca de Senha e Layout
+## 1. Autenticação, Troca Voluntária de Senha, Tema e Layout
 
-- [ ] Tente entrar com senha errada → deve exibir mensagem genérica e não logar.
-- [ ] Entre com `gestora@local.dev` e a senha provisória → deve cair direto em `/trocar-senha`.
-- [ ] Teste tentar digitar `/` na barra do navegador antes de trocar → deve continuar travado em `/trocar-senha`.
-- [ ] Defina uma senha forte acompanhando a checklist ao vivo → deve liberar a página **Início**.
-- [ ] Recarregue a página (`F5`) → deve continuar logado (sessão renovada pelo cookie HttpOnly).
-- [ ] Role páginas longas → confirme que a **barra superior fica sempre fixa** e só o conteúdo interno rola.
-- [ ] Clique no ícone de **lua/sol** na barra superior (ou na tela de login) → alterne para **Modo Escuro**, navegue por Dashboard, Kanban, Calendário e Detalhe do ticket e recarregue (`F5`) para confirmar que a preferência permanece salva.
+- [ ] Tente entrar com senha errada → deve exibir mensagem genérica e não autenticar.
+- [ ] Entre com sua conta de **Gestora** → confirme que a logo oficial aparece na barra lateral (ou no topo no celular) e que a **barra superior permanece sempre fixa** ao rolar páginas longas.
+- [ ] Clique no ícone de **chave ("Alterar senha")** na barra superior → confirme que abre `/trocar-senha` com o botão **Voltar** (sem deslogar caso desista) e checklist de requisitos ao vivo.
+- [ ] Clique no ícone de **lua/sol** na barra superior → alterne entre **Modo Claro** e **Modo Escuro** e aperte `F5` para confirmar que a preferência fica salva.
+- [ ] Redimensione a janela (ou abra pelo celular) → valide o menu gaveta responsivo e os cartões adaptados sem corte horizontal.
 
 ---
 
 ## 2. Filiais, Expediente aos Sábados e Feriados (Gestora)
 
-1. Abra **Filiais** no menu lateral.
-2. Clique em **+ Nova filial** e crie 3 filiais:
-   - **Filial Centro:** use o atalho **Seg–Sex + Sáb** (sábado 08:00–12:00).
-   - **Filial Norte:** use **Seg–Sex** (sem sábado).
-   - **Filial Sul:** personalize algum horário (ex.: sábado até 13:00).
-3. Na **Filial Centro**, adicione uma **Data sem expediente** (ex.: um feriado próximo) e confira que ela aparece formatada na lista; teste remover outra data.
-4. Teste renomear uma filial e desativar/reativar uma filial.
+1. Abra **Filiais** no menu lateral (ex.: **Guará**, **Orlândia** e **São Joaquim da Barra**).
+2. Selecione uma filial que trabalha aos sábados → confira a grade semanal com sábado (ex.: `08:00–12:00`) e domingo fechado.
+3. Adicione uma **Data sem expediente** (ex.: um feriado municipal) e confira que aparece na lista; remova em seguida se for apenas teste.
 
 ---
 
 ## 3. Usuários (Gestora)
 
 1. Abra **Usuários** no menu lateral.
-2. Clique em **+ Novo usuário** e crie pelo menos 2 funcionários (ex.: **Ana** na Filial Centro e **Bruno** na Filial Norte).
-   - Use o botão **Gerar senha forte** e anote a senha provisória gerada para entrar como eles depois!
-3. Teste editar o nome/filial de um usuário, filtrar por filial/situação e redefinir senha.
-4. Confirme que o botão de desativar fica desabilitado na própria conta da Gestora.
+2. Clique em **+ Novo usuário** para cadastrar um funcionário vinculado a uma filial ativa:
+   - Use o botão **Gerar senha forte** e copie a senha provisória para o primeiro acesso do funcionário.
+3. Teste filtrar por filial e situação, editar nome/filial e confirmar que a gestora não pode desativar a própria conta.
 
 ---
 
-## 4. Modelos Recorrentes + Prévia ao Vivo + "Gerar agora" (Gestora)
+## 4. Modelos Recorrentes + Checklist + Estimativa + Prévia ao Vivo (Gestora)
 
 1. Abra **Modelos** no menu lateral e clique em **+ Novo modelo**.
-2. Preencha título (ex.: *Conferência diária de caixa*), prioridade, responsável (**Ana — Filial Centro**), frequência **Diária**, marque **Somente dias úteis** e prazo **Fim do expediente do dia**.
-3. **Antes de salvar**, olhe o painel direito **Próximas 5 gerações**:
-   - Confira que ele **inclui sábado** (com prazo às 12:00, fim do expediente de sábado da Filial Centro!) e **pula domingo** e o feriado cadastrado.
-4. Troque o responsável para **Bruno — Filial Norte** e observe a prévia recalcular ao vivo pulando sábado!
-5. Salve o modelo, teste **Pausar / Ativar**, **Reatribuir** e clique em **Gerar agora**:
-   - Na 1ª vez deve gerar os tickets devidos (se já passou o início do expediente do dia).
-   - Clicando em **Gerar agora** novamente, deve mostrar **0 tickets gerados** (idempotência — nunca duplica).
+2. Preencha:
+   - **Título:** ex.: *Abertura e conferência de caixa*
+   - **Responsável:** observe que o seletor já mostra a **lotação atual** de cada funcionário (`Livre`, `1 em execução · 2 na fila`, etc.)!
+   - **Frequência:** *Diária* + **Somente dias úteis** e **Regra de prazo:** *Fim do expediente do dia*.
+   - **Tempo estimado por ocorrência:** clique num atalho rápido (ex.: `30 min`) ou digite um valor entre `5` e `2400`.
+   - **Checklist (subtarefas):** adicione 2 ou 3 passos (ex.: *Ligar PDV*, *Conferir fundo de troco*, *Validar bobina*).
+3. Confira no painel direito **Próximas 5 gerações** as datas calculadas respeitando o expediente de sábado e feriados da filial do responsável.
+4. Salve o modelo → confira nos metadados do card a quantidade de subtarefas e o tempo estimado (`Estimado: 30 min`).
+5. Clique em **Gerar agora**:
+   - Na 1ª execução gera os tickets devidos (já herdando o checklist e o tempo estimado!) e envia notificação para o funcionário.
+   - Na 2ª execução seguida informa **0 tickets gerados** (idempotência).
 
 ---
 
-## 5. Tickets: Criar, Editar, Reatribuir, Cancelar e Reabrir (Gestora)
+## 5. Tickets, Lotação da Equipe, Checklist e Tempo Real (Gestora)
 
 1. Abra **Tickets** e clique em **+ Novo ticket**.
-2. Crie um ticket **com prazo** (para hoje/amanhã) atribuído à **Ana** e outro **sem prazo** (deixe o campo Prazo vazio) atribuído à **Ana**.
-3. Crie um ticket atribuído ao **Bruno**.
-4. Teste os filtros (busca por código `TK-…` ou título, status, prioridade, filial, responsável, somente atrasados) e aperte `F5` → os filtros devem persistir na URL.
-5. Abra o detalhe de um ticket, teste **Editar** e **Reatribuir** para outro funcionário (confira que a filial atualiza automaticamente e o **Histórico de auditoria** registra antes → depois com os nomes).
-6. Teste **Cancelar ticket** (com motivo obrigatório) em um ticket aberto.
+2. Defina título, prioridade, prazo opcional, escolha um **Tempo estimado** (ex.: `1 h`) e adicione itens no **Checklist**.
+3. Abra o campo **Responsável** → confira o resumo de lotação ao lado do nome/filial para escolher quem está mais livre.
+4. Após criar:
+   - Se o funcionário estiver com o sistema aberto em outra aba/navegador, a **Minha fila**, o **Kanban** e o **Sininho de notificações** dele atualizam **instantaneamente via SignalR** sem apertar `F5`!
+5. Abra o detalhe do ticket criado:
+   - Adicione ou remova uma subtarefa no card **Checklist** e veja a barra de progresso recalcular na hora.
+   - Clique em **Reatribuir** → confira novamente a lotação dos demais funcionários antes de confirmar.
 
 ---
 
-## 6. Fluxo do Funcionário: Minha Fila, Descrição, Comentários, "O que foi feito", Ajuste de Horários e Isolamento
+## 6. Fluxo do Funcionário: Foco Único (Pausar), Cronômetro ao Vivo, Checklist e Conclusão
 
-1. Clique em **Sair** (canto superior direito) e entre como **Ana** (usando a senha provisória anotada no passo 3; troque a senha no primeiro acesso).
-2. Observe o menu lateral: **Filiais**, **Usuários** e **Modelos** não aparecem; aparece **Minha fila**.
-3. Tente acessar `/filiais`, `/usuarios` ou `/modelos` pela barra do navegador → redirecionado para `/`.
-4. Tente colar na URL o `/tickets/<id-do-ticket-do-Bruno>` → deve exibir **Ticket não encontrado** (isolamento 404).
-5. Em **Minha fila**, clique diretamente sobre o card de um ticket (ou no botão **Detalhes**) → deve abrir o detalhe exibindo a **Descrição** completa.
-6. No detalhe do ticket, execute o ciclo completo:
-   - Clique em **Iniciar** → escreva um texto em **Comentários e andamento** e clique em **Registrar comentário** (ou `Ctrl+Enter`) → recarregue a página (`F5`) e confirme que o comentário permanece salvo com seu nome e horário.
-   - Teste **Sinalizar impedimento** (informe um motivo) → **Retomar**.
-   - Clique em **Finalizar** → deve abrir o diálogo obrigatório **"O que foi feito"** (botão **Concluir ticket** fica desabilitado enquanto estiver vazio ou com menos de 3 caracteres); preencha o relato do que foi executado e confirme.
-   - Confira o card em destaque verde **"O que foi feito"** logo abaixo da **Descrição** e o registro na **Auditoria**.
-7. Ainda no detalhe do ticket concluído, clique em **Ajustar horários**, altere o horário de início para alguns minutos antes com um motivo e salve → confira toda a linha do tempo na **Auditoria** (Criado → Iniciado → Impedimento → Retomado → Finalizado → Horários ajustados).
-8. Volte como **Gestora**, abra o mesmo ticket, veja a descrição, o relato **"O que foi feito"** e adicione também um comentário de andamento da gestão.
+1. Entre com uma conta de **Funcionário** (trocando a senha provisória no primeiro acesso).
+2. Clique no **Sininho** na barra superior → veja as notificações de demandas atribuídas com contador de não lidas e clique em uma notificação para ir direto ao ticket.
+3. Em **Minha fila** (tendo pelo menos 2 tickets abertos, `Ticket A` e `Ticket B`):
+   - Clique em **Iniciar** no `Ticket A` → observe o **cronômetro ao vivo** (`Em execução · 0 min`) e o tempo previsto (`Previsto: 1h`).
+   - Teste clicar em **Pausar** → o card ganha o selo **Pausado** e o botão muda para **Retomar foco** (o tempo pausado não conta como execução líquida).
+   - Clique em **Retomar foco** no `Ticket A` e, em seguida, clique em **Iniciar** no `Ticket B` → confirme que o **`Ticket A` é pausado automaticamente** (controle de foco único: ninguém acumula 2 cronômetros rodando ao mesmo tempo!).
+4. Abra o detalhe do `Ticket B`:
+   - Marque os itens do **Checklist** conforme avança.
+   - Registre um comentário em **Comentários e andamento** (`Ctrl + Enter`) → a gestora recebe notificação no sininho na mesma hora.
+   - Teste **Sinalizar impedimento** (com motivo obrigatório) → **Retomar**.
+   - Clique em **Finalizar** → preencha o relato obrigatório **"O que foi feito"** e conclua.
+5. Caso precise corrigir o apontamento, clique em **Ajustar horários**, informe o motivo e confira toda a linha do tempo em **Histórico de auditoria** (incluindo eventos de `Execução pausada`, `Execução retomada`, `Ticket finalizado` e `Horários ajustados`).
 
 ---
 
-## 7. Kanban, Calendário e Dashboard
+## 7. Kanban, Calendário, Dashboard e Exportação (CSV/Excel e PDF)
 
 1. **Kanban (`/kanban`):**
-   - Como funcionária, arraste um cartão de *Aberto* → *Em andamento* → *Em impedimento* (deve abrir o diálogo pedindo motivo) → *Em andamento* → *Concluído* (deve abrir o diálogo obrigatório **"O que foi feito"**).
-   - Como gestora, filtre por filial e arraste um cartão de *Concluído* → *Em andamento* (deve abrir o diálogo de **Reabrir** pedindo motivo).
+   - Confira os selos de subtarefas (`1/3`), estimativa, cronômetro ao vivo e selo `Pausado` nos cartões em andamento.
+   - Arraste cartões entre as 4 colunas (*Aberto*, *Em andamento*, *Em impedimento*, *Concluído*).
 2. **Calendário (`/calendario`):**
-   - Confira os tickets com prazo aparecendo nas datas certas, alterne entre **Mês** e **Semana** e verifique os tickets sem prazo no painel lateral **Sem prazo definido**.
+   - Alterne entre **Mês** e **Semana** e confira a coluna lateral **Sem prazo definido**.
 3. **Dashboard (`/dashboard`):**
-   - Como gestora: confira os 6 KPIs (incluindo **Tempo médio corrido** e **Tempo útil líquido**), gráfico de rosca por status, **Principais motivos de impedimento**, **Desempenho por filial** e **Desempenho por responsável**, além dos filtros (`7 dias`, `30 dias`, `Tudo`, filial e responsável).
-   - Como funcionária: confirme que aparecem apenas os números próprios (sem filtros/quebras de equipe).
+   - Confira os KPIs, incluindo **Tempo médio estimado** (com a *Carga prevista*) ao lado do **Tempo útil líquido** (que desconta fora de expediente, feriados, impedimentos **e pausas**).
+   - Como gestora, confira em **Desempenho por filial** e **Desempenho por responsável** quantos tickets estão em andamento e os minutos estimados pendentes de cada pessoa.
+4. **Exportação de Relatórios (`/tickets` e `/dashboard`):**
+   - Em **Tickets**, aplique qualquer filtro e clique em **Exportar CSV** → abra o arquivo `tickets-AAAA-MM-DD.csv` direto no **Excel** e confirme que acentos e colunas abrem perfeitamente separados.
+   - Clique em **Imprimir / PDF** tanto em **Tickets** quanto no **Dashboard** (mesmo estando no Modo Escuro) → confirme na pré-visualização de impressão que menu lateral, barra superior e filtros somem, o fundo fica branco limpo e todas as páginas aparecem sem corte.
 
 ---
 
-## 8. Verificação Automatizada Completa (1 comando)
-
-Para rodar **todos** os testes de regressão (backend + frontend + cobertura + auditoria de pacotes + Playwright E2E + gitleaks):
+## 8. Verificação Automatizada Completa (Desenvolvimento Local)
 
 ```powershell
-# Feche os terminais dev (backend/frontend) antes de rodar o verificar.ps1
+# Feche eventuais terminais dev antes de rodar:
 cd C:\Users\Kauhan\Projetos\GestaoDemandas\backend
 powershell -ExecutionPolicy Bypass -File .\scripts\verificar.ps1
 ```
-
----
-
-## 9. Deploy no Render (Free)
-
-Quando quiser publicar na nuvem, siga a seção **"Deploy no Render (Free)"** no [README.md](./README.md) usando o `render.yaml` e o `Dockerfile` já prontos na raiz do repositório.
