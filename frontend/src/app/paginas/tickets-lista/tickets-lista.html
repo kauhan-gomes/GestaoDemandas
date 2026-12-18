@@ -5,12 +5,34 @@
       {{ pagina().total }} {{ pagina().total === 1 ? 'ticket encontrado' : 'tickets encontrados' }}
     </p>
   </div>
-  @if (ehGestora()) {
-    <button mat-flat-button type="button" (click)="novoTicket()" data-testid="botao-novo-ticket">
-      <mat-icon aria-hidden="true">add</mat-icon>
-      Novo ticket
+  <div class="acoes-cabecalho nao-imprimir">
+    <button
+      mat-stroked-button
+      type="button"
+      (click)="exportarCsv()"
+      [disabled]="exportando() || carregando() || pagina().total === 0"
+      data-testid="botao-exportar-tickets-csv"
+    >
+      <mat-icon aria-hidden="true">download</mat-icon>
+      Exportar CSV
     </button>
-  }
+    <button
+      mat-stroked-button
+      type="button"
+      (click)="imprimir()"
+      [disabled]="carregando() || pagina().total === 0"
+      data-testid="botao-imprimir-tickets"
+    >
+      <mat-icon aria-hidden="true">print</mat-icon>
+      Imprimir / PDF
+    </button>
+    @if (ehGestora()) {
+      <button mat-flat-button type="button" (click)="novoTicket()" data-testid="botao-novo-ticket">
+        <mat-icon aria-hidden="true">add</mat-icon>
+        Novo ticket
+      </button>
+    }
+  </div>
 </div>
 
 <mat-card appearance="outlined" class="card-filtros">

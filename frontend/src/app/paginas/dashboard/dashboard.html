@@ -9,12 +9,32 @@
       }
     </p>
   </div>
-  <div class="controles-topo">
+  <div class="controles-topo nao-imprimir">
     <div class="segmentado" role="group" aria-label="Período rápido">
       <button type="button" [class.ativo]="atalho() === '7d'" (click)="aplicarAtalho('7d')">7 dias</button>
       <button type="button" [class.ativo]="atalho() === '30d'" (click)="aplicarAtalho('30d')">30 dias</button>
       <button type="button" [class.ativo]="atalho() === 'tudo'" (click)="aplicarAtalho('tudo')">Tudo</button>
     </div>
+    <button
+      mat-stroked-button
+      type="button"
+      (click)="exportarCsv()"
+      [disabled]="carregando() || !resumo()"
+      data-testid="botao-exportar-dashboard-csv"
+    >
+      <mat-icon aria-hidden="true">download</mat-icon>
+      Exportar CSV
+    </button>
+    <button
+      mat-stroked-button
+      type="button"
+      (click)="imprimir()"
+      [disabled]="carregando() || !resumo()"
+      data-testid="botao-imprimir-dashboard"
+    >
+      <mat-icon aria-hidden="true">print</mat-icon>
+      Imprimir / PDF
+    </button>
     <button mat-stroked-button type="button" (click)="carregar()" [disabled]="carregando()">
       <mat-icon aria-hidden="true">refresh</mat-icon>
       Atualizar

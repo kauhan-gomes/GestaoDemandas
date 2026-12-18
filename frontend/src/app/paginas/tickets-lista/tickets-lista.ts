@@ -1,4 +1,4 @@
-import { DatePipe } from '@angular/common';
+import { DatePipe, formatDate } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
@@ -17,9 +17,11 @@ import { MatTableModule } from '@angular/material/table';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { debounceTime, distinctUntilChanged, firstValueFrom } from 'rxjs';
 import { AuthService } from '../../core/auth.service';
+import { baixarCsv, gerarCsv } from '../../core/exportacao';
 import { Usuario } from '../../core/modelos';
 import { PaginadorPtBr } from '../../core/paginador-pt';
 import { TempoRealService } from '../../core/tempo-real.service';
+import { hojeIsoLocal } from '../../modelos/modelos.regras';
 import {
   DadosDialogoTicket,
   DialogoTicket,
@@ -92,6 +94,7 @@ export class TicketsLista implements OnInit {
   readonly filiais = signal<FilialResumo[]>([]);
   readonly funcionarios = signal<Usuario[]>([]);
   readonly carregando = signal(false);
+  readonly exportando = signal(false);
 
   readonly colunas = computed(() =>
     this.ehGestora()
@@ -251,6 +254,71 @@ export class TicketsLista implements OnInit {
 
   rotuloDePeriodicidade(periodicidade: Periodicidade): string {
     return ROTULO_PERIODICIDADE[periodicidade];
+  }
+
+  imprimir(): void {
+    window.print();
+  }
+
+  async exportarCsv(): Promise<void> {
+    if (this.exportando()) return;
+    this.exportando.set(true);
+    try {
+      const base = this.filtro();
+      const itens: TicketResumo[] = [];
+      let paginaAtual = 1;
+      const maxPaginas = 5;
+
+      while (paginaAtual <= maxPaginas) {
+        const resp = await this.tickets.listar({ ...base, pagina: paginaAtual, tamanhoPagina: 100 });
+        itens.push(...resp.itens);
+        if (paginaAtual >= resp.totalPaginas || resp.itens.length === 0) {
+          break;
+        }
+        paginaAtual++;
+      }
+
+      const fmtData = (iso: string | null | undefined) => (iso ? formatDate(iso, 'dd/MM/yyyy HH:mm', 'pt-BR') : '');
+      const cabecalhos = [
+        'Código',
+        'Título',
+        'Status',
+        'Atrasado',
+        'Prioridade',
+        'Periodicidade',
+        'Filial',
+        'Responsável',
+        'Prazo',
+        'Tempo estimado (min)',
+        'Checklist',
+        'Criado em',
+        'Iniciado em',
+        'Finalizado em',
+      ];
+      const linhas = itens.map((t) => [
+        t.codigo,
+        t.titulo,
+        `${this.rotuloDeStatus(t.status)}${t.emPausa ? ' (Pausado)' : ''}`,
+        t.atrasado ? 'Sim' : 'Não',
+        this.rotuloDePrioridade(t.prioridade),
+        this.rotuloDePeriodicidade(t.periodicidade),
+        t.filialNome,
+        t.responsavelNome,
+        fmtData(t.prazo),
+        t.tempoEstimadoMinutos ?? '',
+        (t.checklistTotal ?? 0) > 0 ? `${t.checklistConcluidos ?? 0}/${t.checklistTotal}` : '',
+        fmtData(t.criadoEm),
+        fmtData(t.iniciadoEm),
+        fmtData(t.finalizadoEm),
+      ]);
+
+      baixarCsv(`tickets-${hojeIsoLocal()}.csv`, gerarCsv(cabecalhos, linhas));
+      this.avisos.open(`Relatório CSV exportado (${itens.length} ${itens.length === 1 ? 'ticket' : 'tickets'}).`, 'OK', {
+        duration: 4000,
+      });
+    } finally {
+      this.exportando.set(false);
+    }
   }
 
   private atualizarFiltro(parcial: Partial<FiltroLista>): void {

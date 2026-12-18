@@ -7,8 +7,10 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSelectModule } from '@angular/material/select';
+import { MatSnackBar } from '@angular/material/snack-bar';
 import { debounceTime } from 'rxjs';
 import { AuthService } from '../../core/auth.service';
+import { baixarCsv, gerarCsv } from '../../core/exportacao';
 import { Usuario } from '../../core/modelos';
 import { TempoRealService } from '../../core/tempo-real.service';
 import { DashboardResumo } from '../../dashboard/dashboard.modelos';
@@ -19,6 +21,7 @@ import {
   intervaloUltimosDias,
 } from '../../dashboard/dashboard.regras';
 import { DashboardService } from '../../dashboard/dashboard.service';
+import { hojeIsoLocal } from '../../modelos/modelos.regras';
 import { FilialResumo, TicketsService } from '../../tickets/tickets.service';
 
 type AtalhoPeriodo = '7d' | '30d' | 'tudo' | 'personalizado';
@@ -43,6 +46,7 @@ export class Dashboard implements OnInit {
   private readonly dashboardApi = inject(DashboardService);
   private readonly ticketsApi = inject(TicketsService);
   private readonly auth = inject(AuthService);
+  private readonly avisos = inject(MatSnackBar);
   private readonly tempoReal = inject(TempoRealService);
   private readonly destroyRef = inject(DestroyRef);
 
@@ -118,6 +122,54 @@ export class Dashboard implements OnInit {
   mudarResponsavel(id: string | null): void {
     this.responsavelId.set(id);
     void this.carregar();
+  }
+
+  imprimir(): void {
+    window.print();
+  }
+
+  exportarCsv(): void {
+    const r = this.resumo();
+    if (!r) return;
+
+    const linhas: (string | number | null | undefined)[][] = [
+      ['Total de tickets', r.total],
+      ['Abertos', r.abertos],
+      ['Em andamento', r.emAndamento],
+      ['Em impedimento', r.emImpedimento],
+      ['Concluídos', r.concluidos],
+      ['Cancelados', r.cancelados],
+      ['Atrasados', r.atrasados],
+      ['Entregas no prazo (%)', r.percentualNoPrazo !== null ? `${r.percentualNoPrazo}%` : '—'],
+      ['Tempo médio estimado', this.formatarDuracao(r.tempoMedioEstimadoMinutos ?? null)],
+      ['Carga estimada total', this.formatarDuracao(r.tempoEstimadoTotalMinutos ?? null)],
+      ['Tempo médio corrido', this.formatarDuracao(r.tempoMedioCorridoMinutos)],
+      ['Tempo útil líquido', this.formatarDuracao(r.tempoMedioUtilLiquidoMinutos)],
+    ];
+
+    if (r.topMotivosImpedimento.length > 0) {
+      linhas.push([], ['Principais motivos de impedimento', 'Ocorrências']);
+      for (const m of r.topMotivosImpedimento) {
+        linhas.push([m.motivo, m.quantidade]);
+      }
+    }
+
+    if (this.ehGestora() && r.porFilial.length > 0) {
+      linhas.push([], ['Filial', 'Total', 'Concluídos', 'Em andamento', 'Atrasados', 'Em impedimento', 'Estimado pendente (min)']);
+      for (const g of r.porFilial) {
+        linhas.push([g.nome, g.total, g.concluidos, g.emAndamento ?? 0, g.atrasados, g.emImpedimento, g.minutosEstimadosPendentes ?? 0]);
+      }
+    }
+
+    if (this.ehGestora() && r.porResponsavel.length > 0) {
+      linhas.push([], ['Responsável', 'Total', 'Concluídos', 'Em andamento', 'Atrasados', 'Em impedimento', 'Estimado pendente (min)']);
+      for (const g of r.porResponsavel) {
+        linhas.push([g.nome, g.total, g.concluidos, g.emAndamento ?? 0, g.atrasados, g.emImpedimento, g.minutosEstimadosPendentes ?? 0]);
+      }
+    }
+
+    baixarCsv(`dashboard-${hojeIsoLocal()}.csv`, gerarCsv(['Indicador', 'Valor'], linhas));
+    this.avisos.open('Relatório do Dashboard exportado em CSV.', 'OK', { duration: 4000 });
   }
 
   async carregar(): Promise<void> {
