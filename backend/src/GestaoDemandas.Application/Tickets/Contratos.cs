@@ -30,6 +30,8 @@ public interface IConsultaPessoas
     Task<IReadOnlyDictionary<Guid, string>> NomesUsuariosAsync(IReadOnlyCollection<Guid> ids, CancellationToken ct);
 
     Task<string?> NomeFilialAsync(Guid filialId, CancellationToken ct);
+
+    Task<IReadOnlyList<Guid>> IdsGestorasAtivasAsync(CancellationToken ct);
 }
 
 public sealed record ImpedimentoDto(string Motivo, DateTimeOffset InicioEm, DateTimeOffset? FimEm);

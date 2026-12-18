@@ -1,4 +1,5 @@
 using GestaoDemandas.Domain.Filiais;
+using GestaoDemandas.Domain.Notificacoes;
 using GestaoDemandas.Domain.Tickets;
 using GestaoDemandas.Infrastructure.Identidade;
 using GestaoDemandas.Infrastructure.Persistencia.Conversores;
@@ -19,6 +20,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : Ident
     public DbSet<ModeloRecorrente> ModelosRecorrentes => Set<ModeloRecorrente>();
 
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
+
+    public DbSet<Notificacao> Notificacoes => Set<Notificacao>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {

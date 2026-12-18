@@ -67,6 +67,58 @@ namespace GestaoDemandas.Infrastructure.Persistencia.Migracoes
                     b.ToTable("filiais", (string)null);
                 });
 
+            modelBuilder.Entity("GestaoDemandas.Domain.Notificacoes.Notificacao", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CriadaEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("criada_em");
+
+                    b.Property<Guid>("DestinatarioId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("destinatario_id");
+
+                    b.Property<DateTimeOffset?>("LidaEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("lida_em");
+
+                    b.Property<string>("Mensagem")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("mensagem");
+
+                    b.Property<Guid?>("TicketId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("ticket_id");
+
+                    b.Property<string>("Tipo")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("tipo");
+
+                    b.Property<string>("Titulo")
+                        .IsRequired()
+                        .HasMaxLength(180)
+                        .HasColumnType("character varying(180)")
+                        .HasColumnName("titulo");
+
+                    b.HasKey("Id")
+                        .HasName("pk_notificacoes");
+
+                    b.HasIndex("TicketId")
+                        .HasDatabaseName("ix_notificacoes_ticket_id");
+
+                    b.HasIndex("DestinatarioId", "LidaEm", "CriadaEm")
+                        .HasDatabaseName("ix_notificacoes_destinatario_id_lida_em_criada_em");
+
+                    b.ToTable("notificacoes", (string)null);
+                });
+
             modelBuilder.Entity("GestaoDemandas.Domain.Tickets.ComentarioTicket", b =>
                 {
                     b.Property<Guid>("Id")
@@ -772,6 +824,22 @@ namespace GestaoDemandas.Infrastructure.Persistencia.Migracoes
                     b.Navigation("DatasSemExpediente");
 
                     b.Navigation("Expedientes");
+                });
+
+            modelBuilder.Entity("GestaoDemandas.Domain.Notificacoes.Notificacao", b =>
+                {
+                    b.HasOne("GestaoDemandas.Infrastructure.Identidade.Usuario", null)
+                        .WithMany()
+                        .HasForeignKey("DestinatarioId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_notificacoes_asp_net_users_destinatario_id");
+
+                    b.HasOne("GestaoDemandas.Domain.Tickets.Ticket", null)
+                        .WithMany()
+                        .HasForeignKey("TicketId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .HasConstraintName("fk_notificacoes_tickets_ticket_id");
                 });
 
             modelBuilder.Entity("GestaoDemandas.Domain.Tickets.ComentarioTicket", b =>

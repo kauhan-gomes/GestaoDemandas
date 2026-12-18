@@ -3,6 +3,7 @@ using GestaoDemandas.Application.Comum;
 using GestaoDemandas.Application.Dashboard;
 using GestaoDemandas.Application.Filiais;
 using GestaoDemandas.Application.Modelos;
+using GestaoDemandas.Application.Notificacoes;
 using GestaoDemandas.Application.Tickets;
 using GestaoDemandas.Application.Usuarios;
 using GestaoDemandas.Infrastructure.Identidade;
@@ -47,6 +48,7 @@ public static class DependencyInjection
         services.AddScoped<IConsultaTickets, ConsultaTickets>();
         services.AddScoped<IConsultaDashboard, ConsultaDashboard>();
         services.AddScoped<IRepositorioModelos, RepositorioModelos>();
+        services.AddScoped<IRepositorioNotificacoes, RepositorioNotificacoes>();
         services.AdicionarIdentidade();
         return services;
     }

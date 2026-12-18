@@ -1,5 +1,7 @@
 using GestaoDemandas.Application.Comum;
+using GestaoDemandas.Application.Notificacoes;
 using GestaoDemandas.Domain.Comum;
+using GestaoDemandas.Domain.Notificacoes;
 using GestaoDemandas.Domain.Tickets;
 
 namespace GestaoDemandas.Application.Tickets;
@@ -12,6 +14,7 @@ namespace GestaoDemandas.Application.Tickets;
 public sealed class ServicoTickets(
     IRepositorioTickets repositorio,
     IConsultaPessoas pessoas,
+    ServicoNotificacoes notificacoes,
     IUnidadeDeTrabalho unidadeDeTrabalho,
     TimeProvider tempo)
 {
@@ -22,14 +25,23 @@ public sealed class ServicoTickets(
         ArgumentNullException.ThrowIfNull(dados);
         var responsavel = await ValidarResponsavelAsync(dados.ResponsavelId, ct).ConfigureAwait(false);
 
+        var agora = tempo.GetUtcNow();
         var ticket = Ticket.CriarAvulso(
             new DadosTicket(dados.Titulo, dados.Descricao, dados.Prioridade, dados.Periodicidade, dados.Prazo, dados.Checklist),
             responsavel.FilialId!.Value,
             responsavel.Id,
             autor,
-            tempo.GetUtcNow());
+            agora);
 
         repositorio.Adicionar(ticket);
+        notificacoes.EnfileirarParaUsuario(
+            responsavel.Id,
+            autor.Id,
+            TipoNotificacao.TicketAtribuido,
+            "Nova demanda atribuída",
+            ticket.Titulo,
+            ticket.Id,
+            agora);
         await unidadeDeTrabalho.SalvarAsync(ct).ConfigureAwait(false);
         return await DetalharAsync(ticket, ct).ConfigureAwait(false);
     }
@@ -67,25 +79,92 @@ public sealed class ServicoTickets(
     {
         var responsavel = await ValidarResponsavelAsync(novoResponsavelId, ct).ConfigureAwait(false);
         return await ExecutarAsync(ator, id, versao, (t, agora) =>
-            t.Reatribuir(ator, responsavel.Id, responsavel.FilialId!.Value, agora), ct).ConfigureAwait(false);
+        {
+            t.Reatribuir(ator, responsavel.Id, responsavel.FilialId!.Value, agora);
+            notificacoes.EnfileirarParaUsuario(
+                responsavel.Id,
+                ator.Id,
+                TipoNotificacao.TicketAtribuido,
+                $"Ticket {CodigoTicket.De(t.Numero)} atribuído a você",
+                t.Titulo,
+                t.Id,
+                agora);
+        }, ct).ConfigureAwait(false);
     }
 
     public Task<TicketDto> CancelarAsync(Ator ator, Guid id, string motivo, uint? versao, CancellationToken ct) =>
-        ExecutarAsync(ator, id, versao, (t, agora) => t.Cancelar(ator, motivo, agora), ct);
+        ExecutarAsync(ator, id, versao, (t, agora) =>
+        {
+            t.Cancelar(ator, motivo, agora);
+            notificacoes.EnfileirarParaUsuario(
+                t.ResponsavelId,
+                ator.Id,
+                TipoNotificacao.TicketCancelado,
+                $"Ticket {CodigoTicket.De(t.Numero)} cancelado",
+                $"{t.Titulo} — {t.Eventos[^1].Motivo}",
+                t.Id,
+                agora);
+        }, ct);
 
     public Task<TicketDto> ReabrirAsync(Ator ator, Guid id, string motivo, uint? versao, CancellationToken ct) =>
-        ExecutarAsync(ator, id, versao, (t, agora) => t.Reabrir(ator, motivo, agora), ct);
+        ExecutarAsync(ator, id, versao, (t, agora) =>
+        {
+            t.Reabrir(ator, motivo, agora);
+            notificacoes.EnfileirarParaUsuario(
+                t.ResponsavelId,
+                ator.Id,
+                TipoNotificacao.TicketReaberto,
+                $"Ticket {CodigoTicket.De(t.Numero)} reaberto",
+                $"{t.Titulo} — {t.Eventos[^1].Motivo}",
+                t.Id,
+                agora);
+        }, ct);
 
     public Task<TicketDto> IniciarAsync(Ator ator, Guid id, uint? versao, CancellationToken ct) =>
         ExecutarAsync(ator, id, versao, (t, agora) => t.Iniciar(ator, agora), ct);
 
     public Task<TicketDto> FinalizarAsync(Ator ator, Guid id, string resolucao, uint? versao, CancellationToken ct) =>
-        ExecutarAsync(ator, id, versao, (t, agora) => t.Finalizar(ator, resolucao, agora), ct);
+        ExecutarComNotificacaoGestorasAsync(
+            ator,
+            id,
+            versao,
+            (t, agora) => t.Finalizar(ator, resolucao, agora),
+            TipoNotificacao.TicketFinalizado,
+            t => $"Ticket {CodigoTicket.De(t.Numero)} concluído",
+            t => $"{t.Titulo} — {t.Resolucao}",
+            ct);
 
     public async Task<TicketDto> ComentarAsync(Ator ator, Guid id, string texto, CancellationToken ct)
     {
         var ticket = await ObterAcessivelAsync(ator, id, ct).ConfigureAwait(false);
-        ticket.Comentar(ator, texto, tempo.GetUtcNow());
+        var agora = tempo.GetUtcNow();
+        ticket.Comentar(ator, texto, agora);
+        var comentarioLimpo = ticket.Comentarios[^1].Texto;
+        var tituloNotificacao = $"Novo comentário em {CodigoTicket.De(ticket.Numero)}";
+
+        if (ator.EhGestora)
+        {
+            notificacoes.EnfileirarParaUsuario(
+                ticket.ResponsavelId,
+                ator.Id,
+                TipoNotificacao.NovoComentario,
+                tituloNotificacao,
+                comentarioLimpo,
+                ticket.Id,
+                agora);
+        }
+        else
+        {
+            await notificacoes.EnfileirarParaGestorasAsync(
+                ator.Id,
+                TipoNotificacao.NovoComentario,
+                tituloNotificacao,
+                comentarioLimpo,
+                ticket.Id,
+                agora,
+                ct).ConfigureAwait(false);
+        }
+
         await unidadeDeTrabalho.SalvarAsync(ct).ConfigureAwait(false);
         return await DetalharAsync(ticket, ct).ConfigureAwait(false);
     }
@@ -115,7 +194,15 @@ public sealed class ServicoTickets(
     }
 
     public Task<TicketDto> SinalizarImpedimentoAsync(Ator ator, Guid id, string motivo, uint? versao, CancellationToken ct) =>
-        ExecutarAsync(ator, id, versao, (t, agora) => t.SinalizarImpedimento(ator, motivo, agora), ct);
+        ExecutarComNotificacaoGestorasAsync(
+            ator,
+            id,
+            versao,
+            (t, agora) => t.SinalizarImpedimento(ator, motivo, agora),
+            TipoNotificacao.ImpedimentoSinalizado,
+            t => $"Impedimento em {CodigoTicket.De(t.Numero)}",
+            t => $"{t.Titulo} — {t.Impedimentos[^1].Motivo}",
+            ct);
 
     public Task<TicketDto> RetomarAsync(Ator ator, Guid id, uint? versao, CancellationToken ct) =>
         ExecutarAsync(ator, id, versao, (t, agora) => t.Retomar(ator, agora), ct);
@@ -133,6 +220,29 @@ public sealed class ServicoTickets(
         }
 
         acao(ticket, tempo.GetUtcNow());
+        await unidadeDeTrabalho.SalvarAsync(ct).ConfigureAwait(false);
+        return await DetalharAsync(ticket, ct).ConfigureAwait(false);
+    }
+
+    private async Task<TicketDto> ExecutarComNotificacaoGestorasAsync(
+        Ator ator,
+        Guid id,
+        uint? versao,
+        Action<Ticket, DateTimeOffset> acao,
+        TipoNotificacao tipo,
+        Func<Ticket, string> titulo,
+        Func<Ticket, string> mensagem,
+        CancellationToken ct)
+    {
+        var ticket = await ObterAcessivelAsync(ator, id, ct).ConfigureAwait(false);
+        if (versao is { } esperada)
+        {
+            repositorio.ExigirVersao(ticket, esperada);
+        }
+
+        var agora = tempo.GetUtcNow();
+        acao(ticket, agora);
+        await notificacoes.EnfileirarParaGestorasAsync(ator.Id, tipo, titulo(ticket), mensagem(ticket), ticket.Id, agora, ct).ConfigureAwait(false);
         await unidadeDeTrabalho.SalvarAsync(ct).ConfigureAwait(false);
         return await DetalharAsync(ticket, ct).ConfigureAwait(false);
     }

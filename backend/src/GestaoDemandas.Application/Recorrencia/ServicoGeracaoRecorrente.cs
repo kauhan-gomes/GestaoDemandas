@@ -1,9 +1,11 @@
 using GestaoDemandas.Application.Comum;
 using GestaoDemandas.Application.Filiais;
 using GestaoDemandas.Application.Modelos;
+using GestaoDemandas.Application.Notificacoes;
 using GestaoDemandas.Application.Tickets;
 using GestaoDemandas.Domain.Calendario;
 using GestaoDemandas.Domain.Comum;
+using GestaoDemandas.Domain.Notificacoes;
 using GestaoDemandas.Domain.Tickets;
 
 namespace GestaoDemandas.Application.Recorrencia;
@@ -34,6 +36,7 @@ public sealed class ServicoGeracaoRecorrente(
     IRepositorioModelos modelos,
     IRepositorioFiliais filiais,
     IRepositorioTickets tickets,
+    ServicoNotificacoes notificacoes,
     IConsultaPessoas pessoas,
     IUnidadeDeTrabalho unidadeDeTrabalho,
     OpcoesRecorrencia opcoes,
@@ -123,6 +126,14 @@ public sealed class ServicoGeracaoRecorrente(
         foreach (var ticket in novos)
         {
             tickets.Adicionar(ticket);
+            notificacoes.EnfileirarParaUsuario(
+                ticket.ResponsavelId,
+                null,
+                TipoNotificacao.TicketAtribuido,
+                "Nova demanda recorrente gerada",
+                $"{ticket.Titulo} ({ticket.ChavePeriodo})",
+                ticket.Id,
+                agora);
         }
 
         return novos;

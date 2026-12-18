@@ -1039,6 +1039,70 @@
         }
       }
     },
+    "/api/notificacoes": {
+      "get": {
+        "tags": [
+          "Notificacoes"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResumoNotificacoesDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResumoNotificacoesDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResumoNotificacoesDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/notificacoes/{id}/ler": {
+      "post": {
+        "tags": [
+          "Notificacoes"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/notificacoes/ler-todas": {
+      "post": {
+        "tags": [
+          "Notificacoes"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/api/tickets": {
       "get": {
         "tags": [
@@ -3467,6 +3531,51 @@
           }
         }
       },
+      "NotificacaoDto": {
+        "required": [
+          "id",
+          "tipo",
+          "titulo",
+          "mensagem",
+          "ticketId",
+          "criadaEm",
+          "lidaEm"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tipo": {
+            "$ref": "#/components/schemas/TipoNotificacao"
+          },
+          "titulo": {
+            "type": "string"
+          },
+          "mensagem": {
+            "type": "string"
+          },
+          "ticketId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "criadaEm": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "lidaEm": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
       "PaginaResponseOfTicketResumoDto": {
         "required": [
           "itens",
@@ -3638,6 +3747,29 @@
             "type": "array",
             "items": {
               "type": "string"
+            }
+          }
+        }
+      },
+      "ResumoNotificacoesDto": {
+        "required": [
+          "naoLidas",
+          "itens"
+        ],
+        "type": "object",
+        "properties": {
+          "naoLidas": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "itens": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NotificacaoDto"
             }
           }
         }
@@ -3974,6 +4106,9 @@
       "TipoEventoTicket": {
         "type": "integer"
       },
+      "TipoNotificacao": {
+        "type": "integer"
+      },
       "TipoPrazo": {
         "type": "integer"
       },
@@ -4046,6 +4181,9 @@
     },
     {
       "name": "ModelosRecorrentes"
+    },
+    {
+      "name": "Notificacoes"
     },
     {
       "name": "Tickets"

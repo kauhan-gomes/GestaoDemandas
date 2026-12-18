@@ -82,12 +82,37 @@
 }
 
 .botao-tema,
-.botao-acao-barra {
+.botao-acao-barra,
+.botao-notificacoes {
   color: var(--texto-secundario);
 
   &:hover {
     color: var(--texto-primario);
   }
+}
+
+.botao-notificacoes {
+  position: relative;
+  margin-right: 2px;
+}
+
+.selo-notificacoes {
+  position: absolute;
+  top: 4px;
+  right: 3px;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--cor-perigo);
+  color: #ffffff;
+  font-size: 0.66rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 17px;
+  text-align: center;
+  pointer-events: none;
+  box-shadow: 0 1px 4px rgba(215, 0, 21, 0.4);
 }
 
 .botao-tema {

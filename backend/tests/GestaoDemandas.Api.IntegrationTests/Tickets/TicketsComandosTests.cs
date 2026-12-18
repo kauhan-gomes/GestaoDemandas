@@ -247,6 +247,53 @@ public sealed class TicketsComandosTests(BancoDeTestes banco) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task FluxoDeTicketEmiteNotificacoesIsoladasPorDestinatarioEPermiteLeitura()
+    {
+        var ticket = await _c.CriarTicketAsync(_c.AnaId, titulo: "Conferência de estoque");
+
+        // Ana recebeu notificação de atribuição; Bruno não recebeu nada.
+        var notifAna = await LerNotificacoesAsync(_c.Ana);
+        notifAna.NaoLidas.ShouldBe(1);
+        notifAna.Itens[0].Tipo.ShouldBe("TicketAtribuido");
+        notifAna.Itens[0].TicketId.ShouldBe(ticket.Id);
+        (await LerNotificacoesAsync(_c.Bruno)).NaoLidas.ShouldBe(0);
+
+        // Bruno não pode marcar notificação da Ana como lida (404).
+        using var tentativaBruno = await _c.Bruno.PostAsync($"/api/notificacoes/{notifAna.Itens[0].Id}/ler", null);
+        tentativaBruno.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+
+        // Ana marca como lida -> NaoLidas zera.
+        using var lerUma = await _c.Ana.PostAsync($"/api/notificacoes/{notifAna.Itens[0].Id}/ler", null);
+        lerUma.StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        (await LerNotificacoesAsync(_c.Ana)).NaoLidas.ShouldBe(0);
+
+        // Ana sinaliza impedimento e comenta -> Gestora recebe 2 notificações não lidas.
+        await LerAsync(await _c.Ana.PostAsJsonAsync($"/api/tickets/{ticket.Id}/impedimento", new { motivo = "Sistema fora do ar" }, Json));
+        await LerAsync(await _c.Ana.PostAsJsonAsync($"/api/tickets/{ticket.Id}/comentarios", new { texto = "TI já acionada." }, Json));
+
+        var notifGestora = await LerNotificacoesAsync(_c.Gestora);
+        notifGestora.NaoLidas.ShouldBe(2);
+        notifGestora.Itens.Select(i => i.Tipo).ShouldContain("ImpedimentoSinalizado");
+        notifGestora.Itens.Select(i => i.Tipo).ShouldContain("NovoComentario");
+
+        // Gestora marca todas como lidas.
+        using var lerTodas = await _c.Gestora.PostAsync("/api/notificacoes/ler-todas", null);
+        lerTodas.StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        (await LerNotificacoesAsync(_c.Gestora)).NaoLidas.ShouldBe(0);
+    }
+
+    private sealed record NotificacaoItemResposta(Guid Id, string Tipo, string Titulo, string Mensagem, Guid? TicketId, DateTimeOffset CriadaEm, DateTimeOffset? LidaEm);
+
+    private sealed record ResumoNotificacoesResposta(int NaoLidas, List<NotificacaoItemResposta> Itens);
+
+    private static async Task<ResumoNotificacoesResposta> LerNotificacoesAsync(HttpClient cliente)
+    {
+        using var resp = await cliente.GetAsync("/api/notificacoes");
+        resp.StatusCode.ShouldBe(HttpStatusCode.OK);
+        return (await resp.Content.ReadFromJsonAsync<ResumoNotificacoesResposta>(Json))!;
+    }
+
+    [Fact]
     public async Task GestoraEditaReatribuiCancelaEReabre()
     {
         var ticket = await _c.CriarTicketAsync(_c.AnaId);

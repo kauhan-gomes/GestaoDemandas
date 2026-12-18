@@ -47,6 +47,79 @@
       <button
         mat-icon-button
         type="button"
+        class="botao-notificacoes"
+        [matMenuTriggerFor]="menuNotificacoes"
+        (menuOpened)="abrirMenuNotificacoes()"
+        matTooltip="Notificações"
+        [attr.aria-label]="
+          centralNotificacoes.naoLidas() > 0
+            ? 'Notificações (' + centralNotificacoes.naoLidas() + ' não lidas)'
+            : 'Notificações'
+        "
+        data-testid="botao-notificacoes"
+      >
+        <mat-icon>{{ centralNotificacoes.naoLidas() > 0 ? 'notifications_active' : 'notifications' }}</mat-icon>
+        @if (centralNotificacoes.selo(); as selo) {
+          <span class="selo-notificacoes" data-testid="selo-notificacoes">{{ selo }}</span>
+        }
+      </button>
+
+      <mat-menu #menuNotificacoes="matMenu" xPosition="before" class="painel-notificacoes-overlay">
+        <div class="painel-notificacoes" (click)="$event.stopPropagation()" (keydown)="$event.stopPropagation()" tabindex="-1">
+          <div class="topo-notificacoes">
+            <strong>Notificações</strong>
+            @if (centralNotificacoes.naoLidas() > 0) {
+              <button
+                type="button"
+                class="acao-ler-todas"
+                (click)="marcarTodasLidas($event)"
+                data-testid="notificacoes-ler-todas"
+              >
+                Marcar todas como lidas
+              </button>
+            }
+          </div>
+
+          @if (centralNotificacoes.itens().length === 0) {
+            <div class="vazio-notificacoes" data-testid="notificacoes-vazio">
+              <mat-icon aria-hidden="true">notifications_none</mat-icon>
+              <span>Tudo em dia por aqui.</span>
+            </div>
+          } @else {
+            <ul class="lista-notificacoes" data-testid="lista-notificacoes">
+              @for (n of centralNotificacoes.itens(); track n.id) {
+                <li>
+                  <button
+                    type="button"
+                    class="item-notificacao"
+                    [class.nao-lida]="!n.lidaEm"
+                    (click)="abrirNotificacao(n)"
+                    data-testid="item-notificacao"
+                  >
+                    <span class="icone-notificacao" [class]="'icone-notificacao tipo-' + n.tipo">
+                      <mat-icon aria-hidden="true">{{ iconeNotificacao[n.tipo] }}</mat-icon>
+                    </span>
+                    <span class="corpo-notificacao">
+                      <span class="linha-titulo-notif">
+                        <span class="titulo-notif">{{ n.titulo }}</span>
+                        <span class="tempo-notif">{{ tempoRelativo(n.criadaEm) }}</span>
+                      </span>
+                      <span class="mensagem-notif">{{ n.mensagem }}</span>
+                    </span>
+                    @if (!n.lidaEm) {
+                      <span class="ponto-nao-lida" aria-hidden="true"></span>
+                    }
+                  </button>
+                </li>
+              }
+            </ul>
+          }
+        </div>
+      </mat-menu>
+
+      <button
+        mat-icon-button
+        type="button"
         class="botao-tema"
         (click)="alternarTema()"
         [matTooltip]="escuro() ? 'Ativar modo claro' : 'Ativar modo escuro'"

@@ -1,4 +1,5 @@
 using GestaoDemandas.Application.Tickets;
+using GestaoDemandas.Domain.Comum;
 using GestaoDemandas.Domain.Tickets;
 using Microsoft.EntityFrameworkCore;
 
@@ -44,4 +45,11 @@ internal sealed class ConsultaPessoas(AppDbContext db) : IConsultaPessoas
 
     public Task<string?> NomeFilialAsync(Guid filialId, CancellationToken ct) =>
         db.Filiais.AsNoTracking().Where(f => f.Id == filialId).Select(f => f.Nome).SingleOrDefaultAsync(ct);
+
+    public async Task<IReadOnlyList<Guid>> IdsGestorasAtivasAsync(CancellationToken ct) =>
+        await db.Users.AsNoTracking()
+            .Where(u => u.Ativo && u.Papel == Papel.Gestora)
+            .Select(u => u.Id)
+            .ToListAsync(ct)
+            .ConfigureAwait(false);
 }
