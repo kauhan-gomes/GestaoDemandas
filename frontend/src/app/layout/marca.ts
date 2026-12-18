@@ -10,7 +10,7 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
     <span class="marca-raiz" [class]="'marca-raiz tamanho-' + tamanho()">
       <img
         class="simbolo"
-        src="favicon.svg"
+        src="/favicon.svg?v=2"
         alt=""
         aria-hidden="true"
         [attr.width]="px()"

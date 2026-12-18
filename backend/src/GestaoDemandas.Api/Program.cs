@@ -104,7 +104,20 @@ var temSpa = !string.IsNullOrEmpty(app.Environment.WebRootPath) &&
 if (temSpa)
 {
     app.UseDefaultFiles();
-    app.UseStaticFiles();
+    app.UseStaticFiles(new StaticFileOptions
+    {
+        OnPrepareResponse = ctx =>
+        {
+            var nome = ctx.File.Name;
+            // index.html e ícones/manifesto na raiz sempre revalidam para nunca servir versão antiga do cache.
+            if (nome.Equals("index.html", StringComparison.OrdinalIgnoreCase) ||
+                nome.StartsWith("favicon.", StringComparison.OrdinalIgnoreCase) ||
+                nome.EndsWith(".webmanifest", StringComparison.OrdinalIgnoreCase))
+            {
+                ctx.Context.Response.Headers.CacheControl = "no-cache";
+            }
+        },
+    });
 }
 
 // UseRouting explícito após UseStaticFiles garante que arquivos reais em wwwroot (.js, .css, fontes)
