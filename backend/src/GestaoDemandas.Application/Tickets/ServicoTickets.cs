@@ -15,6 +15,7 @@ public sealed class ServicoTickets(
     IRepositorioTickets repositorio,
     IConsultaPessoas pessoas,
     ServicoNotificacoes notificacoes,
+    IPublicadorTempoReal publicador,
     IUnidadeDeTrabalho unidadeDeTrabalho,
     TimeProvider tempo)
 {
@@ -34,7 +35,7 @@ public sealed class ServicoTickets(
             agora);
 
         repositorio.Adicionar(ticket);
-        notificacoes.EnfileirarParaUsuario(
+        var notificados = notificacoes.EnfileirarParaUsuario(
             responsavel.Id,
             autor.Id,
             TipoNotificacao.TicketAtribuido,
@@ -43,6 +44,7 @@ public sealed class ServicoTickets(
             ticket.Id,
             agora);
         await unidadeDeTrabalho.SalvarAsync(ct).ConfigureAwait(false);
+        await PublicarEventosAsync(ticket.Id, [responsavel.Id], notificados, ct).ConfigureAwait(false);
         return await DetalharAsync(ticket, ct).ConfigureAwait(false);
     }
 
@@ -78,25 +80,34 @@ public sealed class ServicoTickets(
     public async Task<TicketDto> ReatribuirAsync(Ator ator, Guid id, Guid novoResponsavelId, uint? versao, CancellationToken ct)
     {
         var responsavel = await ValidarResponsavelAsync(novoResponsavelId, ct).ConfigureAwait(false);
-        return await ExecutarAsync(ator, id, versao, (t, agora) =>
+        var ticket = await ObterAcessivelAsync(ator, id, ct).ConfigureAwait(false);
+        if (versao is { } esperada)
         {
-            t.Reatribuir(ator, responsavel.Id, responsavel.FilialId!.Value, agora);
-            notificacoes.EnfileirarParaUsuario(
-                responsavel.Id,
-                ator.Id,
-                TipoNotificacao.TicketAtribuido,
-                $"Ticket {CodigoTicket.De(t.Numero)} atribuído a você",
-                t.Titulo,
-                t.Id,
-                agora);
-        }, ct).ConfigureAwait(false);
+            repositorio.ExigirVersao(ticket, esperada);
+        }
+
+        var anteriorId = ticket.ResponsavelId;
+        var agora = tempo.GetUtcNow();
+        ticket.Reatribuir(ator, responsavel.Id, responsavel.FilialId!.Value, agora);
+        var notificados = notificacoes.EnfileirarParaUsuario(
+            responsavel.Id,
+            ator.Id,
+            TipoNotificacao.TicketAtribuido,
+            $"Ticket {CodigoTicket.De(ticket.Numero)} atribuído a você",
+            ticket.Titulo,
+            ticket.Id,
+            agora);
+
+        await unidadeDeTrabalho.SalvarAsync(ct).ConfigureAwait(false);
+        await PublicarEventosAsync(ticket.Id, [anteriorId, responsavel.Id], notificados, ct).ConfigureAwait(false);
+        return await DetalharAsync(ticket, ct).ConfigureAwait(false);
     }
 
     public Task<TicketDto> CancelarAsync(Ator ator, Guid id, string motivo, uint? versao, CancellationToken ct) =>
         ExecutarAsync(ator, id, versao, (t, agora) =>
         {
             t.Cancelar(ator, motivo, agora);
-            notificacoes.EnfileirarParaUsuario(
+            return notificacoes.EnfileirarParaUsuario(
                 t.ResponsavelId,
                 ator.Id,
                 TipoNotificacao.TicketCancelado,
@@ -110,7 +121,7 @@ public sealed class ServicoTickets(
         ExecutarAsync(ator, id, versao, (t, agora) =>
         {
             t.Reabrir(ator, motivo, agora);
-            notificacoes.EnfileirarParaUsuario(
+            return notificacoes.EnfileirarParaUsuario(
                 t.ResponsavelId,
                 ator.Id,
                 TipoNotificacao.TicketReaberto,
@@ -142,20 +153,16 @@ public sealed class ServicoTickets(
         var comentarioLimpo = ticket.Comentarios[^1].Texto;
         var tituloNotificacao = $"Novo comentário em {CodigoTicket.De(ticket.Numero)}";
 
-        if (ator.EhGestora)
-        {
-            notificacoes.EnfileirarParaUsuario(
+        IReadOnlyList<Guid> notificados = ator.EhGestora
+            ? notificacoes.EnfileirarParaUsuario(
                 ticket.ResponsavelId,
                 ator.Id,
                 TipoNotificacao.NovoComentario,
                 tituloNotificacao,
                 comentarioLimpo,
                 ticket.Id,
-                agora);
-        }
-        else
-        {
-            await notificacoes.EnfileirarParaGestorasAsync(
+                agora)
+            : await notificacoes.EnfileirarParaGestorasAsync(
                 ator.Id,
                 TipoNotificacao.NovoComentario,
                 tituloNotificacao,
@@ -163,9 +170,9 @@ public sealed class ServicoTickets(
                 ticket.Id,
                 agora,
                 ct).ConfigureAwait(false);
-        }
 
         await unidadeDeTrabalho.SalvarAsync(ct).ConfigureAwait(false);
+        await PublicarEventosAsync(ticket.Id, [ticket.ResponsavelId], notificados, ct).ConfigureAwait(false);
         return await DetalharAsync(ticket, ct).ConfigureAwait(false);
     }
 
@@ -174,6 +181,7 @@ public sealed class ServicoTickets(
         var ticket = await ObterAcessivelAsync(ator, id, ct).ConfigureAwait(false);
         ticket.AdicionarItemChecklist(ator, titulo, tempo.GetUtcNow());
         await unidadeDeTrabalho.SalvarAsync(ct).ConfigureAwait(false);
+        await PublicarEventosAsync(ticket.Id, [ticket.ResponsavelId], [], ct).ConfigureAwait(false);
         return await DetalharAsync(ticket, ct).ConfigureAwait(false);
     }
 
@@ -182,6 +190,7 @@ public sealed class ServicoTickets(
         var ticket = await ObterAcessivelAsync(ator, id, ct).ConfigureAwait(false);
         ticket.AlternarItemChecklist(ator, itemId, concluido, tempo.GetUtcNow());
         await unidadeDeTrabalho.SalvarAsync(ct).ConfigureAwait(false);
+        await PublicarEventosAsync(ticket.Id, [ticket.ResponsavelId], [], ct).ConfigureAwait(false);
         return await DetalharAsync(ticket, ct).ConfigureAwait(false);
     }
 
@@ -190,6 +199,7 @@ public sealed class ServicoTickets(
         var ticket = await ObterAcessivelAsync(ator, id, ct).ConfigureAwait(false);
         ticket.RemoverItemChecklist(ator, itemId);
         await unidadeDeTrabalho.SalvarAsync(ct).ConfigureAwait(false);
+        await PublicarEventosAsync(ticket.Id, [ticket.ResponsavelId], [], ct).ConfigureAwait(false);
         return await DetalharAsync(ticket, ct).ConfigureAwait(false);
     }
 
@@ -211,7 +221,19 @@ public sealed class ServicoTickets(
         Ator ator, Guid id, DateTimeOffset inicio, DateTimeOffset? fim, string motivo, uint? versao, CancellationToken ct) =>
         ExecutarAsync(ator, id, versao, (t, agora) => t.AjustarHorarios(ator, inicio, fim, motivo, agora), ct);
 
-    private async Task<TicketDto> ExecutarAsync(Ator ator, Guid id, uint? versao, Action<Ticket, DateTimeOffset> acao, CancellationToken ct)
+    private Task<TicketDto> ExecutarAsync(Ator ator, Guid id, uint? versao, Action<Ticket, DateTimeOffset> acao, CancellationToken ct) =>
+        ExecutarAsync(ator, id, versao, (t, agora) =>
+        {
+            acao(t, agora);
+            return [];
+        }, ct);
+
+    private async Task<TicketDto> ExecutarAsync(
+        Ator ator,
+        Guid id,
+        uint? versao,
+        Func<Ticket, DateTimeOffset, IReadOnlyList<Guid>> acao,
+        CancellationToken ct)
     {
         var ticket = await ObterAcessivelAsync(ator, id, ct).ConfigureAwait(false);
         if (versao is { } esperada)
@@ -219,8 +241,9 @@ public sealed class ServicoTickets(
             repositorio.ExigirVersao(ticket, esperada);
         }
 
-        acao(ticket, tempo.GetUtcNow());
+        var notificados = acao(ticket, tempo.GetUtcNow());
         await unidadeDeTrabalho.SalvarAsync(ct).ConfigureAwait(false);
+        await PublicarEventosAsync(ticket.Id, [ticket.ResponsavelId], notificados, ct).ConfigureAwait(false);
         return await DetalharAsync(ticket, ct).ConfigureAwait(false);
     }
 
@@ -242,9 +265,23 @@ public sealed class ServicoTickets(
 
         var agora = tempo.GetUtcNow();
         acao(ticket, agora);
-        await notificacoes.EnfileirarParaGestorasAsync(ator.Id, tipo, titulo(ticket), mensagem(ticket), ticket.Id, agora, ct).ConfigureAwait(false);
+        var notificados = await notificacoes.EnfileirarParaGestorasAsync(ator.Id, tipo, titulo(ticket), mensagem(ticket), ticket.Id, agora, ct).ConfigureAwait(false);
         await unidadeDeTrabalho.SalvarAsync(ct).ConfigureAwait(false);
+        await PublicarEventosAsync(ticket.Id, [ticket.ResponsavelId], notificados, ct).ConfigureAwait(false);
         return await DetalharAsync(ticket, ct).ConfigureAwait(false);
+    }
+
+    private async Task PublicarEventosAsync(
+        Guid ticketId,
+        IReadOnlyCollection<Guid> usuariosAfetados,
+        IReadOnlyCollection<Guid> destinatariosNotificados,
+        CancellationToken ct)
+    {
+        await publicador.PublicarTicketAlteradoAsync(ticketId, usuariosAfetados, ct).ConfigureAwait(false);
+        if (destinatariosNotificados.Count > 0)
+        {
+            await publicador.PublicarNotificacoesAsync(destinatariosNotificados, ct).ConfigureAwait(false);
+        }
     }
 
     /// <summary>Funcionário só acessa tickets em que é o responsável; os demais "não existem" para ele (404).</summary>

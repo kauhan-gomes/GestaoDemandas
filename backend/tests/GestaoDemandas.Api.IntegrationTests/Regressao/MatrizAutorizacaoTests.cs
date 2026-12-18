@@ -97,6 +97,7 @@ public sealed class MatrizAutorizacaoTests(BancoDeTestes banco) : IAsyncLifetime
             new("GET", "/api/notificacoes", null, SoGestora: false),
             new("POST", $"/api/notificacoes/{Guid.NewGuid()}/ler", null, SoGestora: false),
             new("POST", "/api/notificacoes/ler-todas", null, SoGestora: false),
+            new("POST", "/hubs/demandas/negotiate?negotiateVersion=1", null, SoGestora: false),
         ];
 
         var provisoria = await ClienteComSenhaProvisoriaAsync();

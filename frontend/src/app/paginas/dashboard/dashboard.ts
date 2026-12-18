@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -6,8 +7,10 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSelectModule } from '@angular/material/select';
+import { debounceTime } from 'rxjs';
 import { AuthService } from '../../core/auth.service';
 import { Usuario } from '../../core/modelos';
+import { TempoRealService } from '../../core/tempo-real.service';
 import { DashboardResumo } from '../../dashboard/dashboard.modelos';
 import {
   calcularPercentualBarra,
@@ -40,6 +43,8 @@ export class Dashboard implements OnInit {
   private readonly dashboardApi = inject(DashboardService);
   private readonly ticketsApi = inject(TicketsService);
   private readonly auth = inject(AuthService);
+  private readonly tempoReal = inject(TempoRealService);
+  private readonly destroyRef = inject(DestroyRef);
 
   readonly ehGestora = this.auth.ehGestora;
   readonly formatarDuracao = formatarDuracaoMinutos;
@@ -73,6 +78,11 @@ export class Dashboard implements OnInit {
       void this.carregarOpcoes();
     }
     void this.carregar();
+    this.tempoReal.ticketsAlterados$
+      .pipe(debounceTime(450), takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => {
+        void this.carregar();
+      });
   }
 
   aplicarAtalho(tipo: '7d' | '30d' | 'tudo'): void {

@@ -1,5 +1,6 @@
 import { DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatDialog } from '@angular/material/dialog';
@@ -8,8 +9,9 @@ import { MatPaginatorIntl, MatPaginatorModule, PageEvent } from '@angular/materi
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { RouterLink } from '@angular/router';
-import { firstValueFrom } from 'rxjs';
+import { debounceTime, firstValueFrom } from 'rxjs';
 import { PaginadorPtBr } from '../../core/paginador-pt';
+import { TempoRealService } from '../../core/tempo-real.service';
 import { DadosDialogoMotivo, DialogoMotivo } from '../../tickets/dialogo-motivo';
 import {
   Pagina,
@@ -43,6 +45,8 @@ export class MinhaFila implements OnInit {
   private readonly tickets = inject(TicketsService);
   private readonly dialogo = inject(MatDialog);
   private readonly avisos = inject(MatSnackBar);
+  private readonly tempoReal = inject(TempoRealService);
+  private readonly destroyRef = inject(DestroyRef);
 
   readonly rotuloStatus = ROTULO_STATUS;
   readonly rotuloPrioridade = ROTULO_PRIORIDADE;
@@ -58,6 +62,13 @@ export class MinhaFila implements OnInit {
 
   ngOnInit(): void {
     void this.carregar();
+    this.tempoReal.ticketsAlterados$
+      .pipe(debounceTime(300), takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => {
+        if (!this.ocupadoId()) {
+          void this.carregar();
+        }
+      });
   }
 
   async carregar(): Promise<void> {

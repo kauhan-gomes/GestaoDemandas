@@ -4,6 +4,8 @@ using System.Text.Json.Serialization;
 using GestaoDemandas.Api.Erros;
 using GestaoDemandas.Api.Recorrencia;
 using GestaoDemandas.Api.Seguranca;
+using GestaoDemandas.Api.TempoReal;
+using GestaoDemandas.Application.Comum;
 using GestaoDemandas.Application.Dashboard;
 using GestaoDemandas.Application.Filiais;
 using GestaoDemandas.Application.Modelos;
@@ -44,7 +46,9 @@ builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<TratadorExcecoes>();
 builder.Services.AddAuthorization(Politicas.Configurar);
 builder.Services.AddRateLimiter(LimitesRequisicao.Configurar);
+builder.Services.AddSignalR();
 builder.Services.AdicionarInfraestrutura();
+builder.Services.AddScoped<IPublicadorTempoReal, PublicadorSignalR>();
 builder.Services.AddScoped<ServicoFiliais>();
 builder.Services.AddScoped<ServicoNotificacoes>();
 builder.Services.AddScoped<ServicoTickets>();
@@ -113,10 +117,11 @@ app.UseRateLimiter();
 
 app.MapHealthChecks("/health").AllowAnonymous();
 app.MapControllers();
+app.MapHub<DemandasHub>(DemandasHub.Rota);
 
 if (temSpa)
 {
-    app.MapFallbackToFile("{*path:regex(^(?!api(?:/|$)).*$)}", "index.html").AllowAnonymous();
+    app.MapFallbackToFile("{*path:regex(^(?!api(?:/|$)|hubs(?:/|$)).*$)}", "index.html").AllowAnonymous();
 }
 
 await app.RunAsync().ConfigureAwait(false);

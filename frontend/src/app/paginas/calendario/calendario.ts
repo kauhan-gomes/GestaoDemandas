@@ -1,5 +1,6 @@
 import { DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatCheckboxModule } from '@angular/material/checkbox';
@@ -8,10 +9,12 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSelectModule } from '@angular/material/select';
 import { RouterLink } from '@angular/router';
+import { debounceTime } from 'rxjs';
 import { FilialDetalhe } from '../../admin/admin.modelos';
 import { FiliaisService } from '../../admin/filiais.service';
 import { AuthService } from '../../core/auth.service';
 import { Usuario } from '../../core/modelos';
+import { TempoRealService } from '../../core/tempo-real.service';
 import {
   ROTULO_PRIORIDADE,
   ROTULO_STATUS,
@@ -72,6 +75,8 @@ export class Calendario implements OnInit {
   private readonly ticketsApi = inject(TicketsService);
   private readonly filiaisApi = inject(FiliaisService);
   private readonly auth = inject(AuthService);
+  private readonly tempoReal = inject(TempoRealService);
+  private readonly destroyRef = inject(DestroyRef);
 
   readonly ehGestora = this.auth.ehGestora;
   readonly cabecalhoSemana = CABECALHO_SEMANA;
@@ -128,6 +133,11 @@ export class Calendario implements OnInit {
       void this.carregarMinhaFilial();
     }
     void this.carregar();
+    this.tempoReal.ticketsAlterados$
+      .pipe(debounceTime(350), takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => {
+        void this.carregar();
+      });
   }
 
   mudarModo(modo: ModoCalendario): void {

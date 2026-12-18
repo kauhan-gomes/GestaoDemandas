@@ -39,7 +39,7 @@ public sealed class ServicoNotificacoes(
         return repositorio.MarcarTodasComoLidasAsync(ator.Id, tempo.GetUtcNow(), ct);
     }
 
-    public void EnfileirarParaUsuario(
+    public IReadOnlyList<Guid> EnfileirarParaUsuario(
         Guid destinatarioId,
         Guid? autorAcaoId,
         TipoNotificacao tipo,
@@ -50,7 +50,7 @@ public sealed class ServicoNotificacoes(
     {
         if (destinatarioId == Guid.Empty || destinatarioId == autorAcaoId)
         {
-            return;
+            return [];
         }
 
         repositorio.Adicionar(Notificacao.Criar(
@@ -60,9 +60,10 @@ public sealed class ServicoNotificacoes(
             Truncar(mensagem, Notificacao.TamanhoMaximoMensagem),
             ticketId,
             agora));
+        return [destinatarioId];
     }
 
-    public async Task EnfileirarParaGestorasAsync(
+    public async Task<IReadOnlyList<Guid>> EnfileirarParaGestorasAsync(
         Guid? autorAcaoId,
         TipoNotificacao tipo,
         string titulo,
@@ -72,10 +73,13 @@ public sealed class ServicoNotificacoes(
         CancellationToken ct)
     {
         var gestoras = await pessoas.IdsGestorasAtivasAsync(ct).ConfigureAwait(false);
+        var notificados = new List<Guid>(gestoras.Count);
         foreach (var gestoraId in gestoras)
         {
-            EnfileirarParaUsuario(gestoraId, autorAcaoId, tipo, titulo, mensagem, ticketId, agora);
+            notificados.AddRange(EnfileirarParaUsuario(gestoraId, autorAcaoId, tipo, titulo, mensagem, ticketId, agora));
         }
+
+        return notificados;
     }
 
     private static string Truncar(string texto, int maximo)

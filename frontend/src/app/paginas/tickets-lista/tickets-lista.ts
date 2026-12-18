@@ -19,6 +19,7 @@ import { debounceTime, distinctUntilChanged, firstValueFrom } from 'rxjs';
 import { AuthService } from '../../core/auth.service';
 import { Usuario } from '../../core/modelos';
 import { PaginadorPtBr } from '../../core/paginador-pt';
+import { TempoRealService } from '../../core/tempo-real.service';
 import {
   DadosDialogoTicket,
   DialogoTicket,
@@ -74,6 +75,7 @@ export class TicketsLista implements OnInit {
   private readonly rota = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly tempoReal = inject(TempoRealService);
 
   readonly ehGestora = this.auth.ehGestora;
   readonly statusOpcoes = STATUS;
@@ -134,6 +136,12 @@ export class TicketsLista implements OnInit {
         if (busca.trim() !== this.filtro().busca.trim()) {
           this.atualizarFiltro({ busca: busca.trim() });
         }
+      });
+
+    this.tempoReal.ticketsAlterados$
+      .pipe(debounceTime(300), takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => {
+        void this.carregar(this.filtro());
       });
   }
 

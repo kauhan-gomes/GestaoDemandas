@@ -97,6 +97,20 @@ public static class DependencyInjection
                     NameClaimType = "name",
                     RoleClaimType = "role",
                 };
+                bearer.Events = new JwtBearerEvents
+                {
+                    OnMessageReceived = ctx =>
+                    {
+                        var token = ctx.Request.Query["access_token"];
+                        if (!string.IsNullOrEmpty(token) &&
+                            ctx.HttpContext.Request.Path.StartsWithSegments("/hubs/demandas", StringComparison.OrdinalIgnoreCase))
+                        {
+                            ctx.Token = token;
+                        }
+
+                        return Task.CompletedTask;
+                    },
+                };
             });
 
         services.AddScoped<EmissorTokens>();

@@ -1,6 +1,7 @@
 import { CdkDrag, CdkDragDrop, CdkDragPlaceholder, CdkDropList, CdkDropListGroup } from '@angular/cdk/drag-drop';
 import { DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatCheckboxModule } from '@angular/material/checkbox';
@@ -11,9 +12,10 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { RouterLink } from '@angular/router';
-import { firstValueFrom } from 'rxjs';
+import { debounceTime, firstValueFrom } from 'rxjs';
 import { AuthService } from '../../core/auth.service';
 import { Usuario } from '../../core/modelos';
+import { TempoRealService } from '../../core/tempo-real.service';
 import { DadosDialogoMotivo, DialogoMotivo } from '../../tickets/dialogo-motivo';
 import {
   PRIORIDADES,
@@ -59,6 +61,8 @@ export class Kanban implements OnInit {
   private readonly auth = inject(AuthService);
   private readonly dialogo = inject(MatDialog);
   private readonly avisos = inject(MatSnackBar);
+  private readonly tempoReal = inject(TempoRealService);
+  private readonly destroyRef = inject(DestroyRef);
 
   readonly ehGestora = this.auth.ehGestora;
   readonly colunas = COLUNAS_KANBAN;
@@ -96,6 +100,13 @@ export class Kanban implements OnInit {
       void this.carregarOpcoes();
     }
     void this.carregar();
+    this.tempoReal.ticketsAlterados$
+      .pipe(debounceTime(300), takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => {
+        if (!this.ocupadoId()) {
+          void this.carregar();
+        }
+      });
   }
 
   podeArrastar(ticket: TicketResumo): boolean {

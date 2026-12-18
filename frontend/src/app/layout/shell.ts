@@ -15,6 +15,7 @@ import { itensPara, rotuloDoPapel } from '../core/navegacao';
 import { ICONE_NOTIFICACAO, Notificacao, tempoRelativoCurto } from '../core/notificacoes.regras';
 import { NotificacoesService } from '../core/notificacoes.service';
 import { TemaService } from '../core/tema.service';
+import { TempoRealService } from '../core/tempo-real.service';
 import { Marca } from './marca';
 
 /** Estrutura das telas autenticadas: barra superior fixa + menu lateral filtrado pelo papel. */
@@ -42,6 +43,7 @@ export class Shell implements OnInit {
   private readonly tema = inject(TemaService);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly tempoReal = inject(TempoRealService);
   readonly centralNotificacoes = inject(NotificacoesService);
   readonly iconeNotificacao = ICONE_NOTIFICACAO;
   readonly tempoRelativo = tempoRelativoCurto;
@@ -70,7 +72,11 @@ export class Shell implements OnInit {
 
   ngOnInit(): void {
     this.centralNotificacoes.iniciarMonitoramento();
-    this.destroyRef.onDestroy(() => this.centralNotificacoes.pararMonitoramento());
+    void this.tempoReal.iniciar();
+    this.destroyRef.onDestroy(() => {
+      this.centralNotificacoes.pararMonitoramento();
+      void this.tempoReal.parar();
+    });
   }
 
   abrirMenuNotificacoes(): void {
@@ -92,6 +98,7 @@ export class Shell implements OnInit {
   sair(): Promise<void> {
     this.centralNotificacoes.pararMonitoramento();
     this.centralNotificacoes.limpar();
+    void this.tempoReal.parar();
     return this.auth.sair();
   }
 }

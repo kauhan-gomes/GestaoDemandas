@@ -1,6 +1,7 @@
 import { DatePipe, formatDate } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, input, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AbstractControl, FormControl, FormGroup, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
@@ -13,9 +14,10 @@ import { MatInputModule } from '@angular/material/input';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { RouterLink } from '@angular/router';
-import { firstValueFrom } from 'rxjs';
+import { debounceTime, firstValueFrom } from 'rxjs';
 import { AuthService } from '../../core/auth.service';
 import { mensagemDeErro } from '../../core/erros';
+import { TempoRealService } from '../../core/tempo-real.service';
 import {
   DadosDialogoHorarios,
   DialogoHorarios,
@@ -77,6 +79,8 @@ export class TicketDetalhe {
   private readonly auth = inject(AuthService);
   private readonly dialogo = inject(MatDialog);
   private readonly avisos = inject(MatSnackBar);
+  private readonly tempoReal = inject(TempoRealService);
+  private readonly destroyRef = inject(DestroyRef);
 
   readonly id = input.required<string>();
 
@@ -159,6 +163,20 @@ export class TicketDetalhe {
       const ticketId = this.id();
       void this.carregar(ticketId);
     });
+
+    this.tempoReal.ticketsAlterados$
+      .pipe(debounceTime(300), takeUntilDestroyed(this.destroyRef))
+      .subscribe((ev) => {
+        const atualId = this.id();
+        if (
+          (ev.ticketId === atualId || ev.ticketId === '*') &&
+          !this.executando() &&
+          !this.enviandoComentario() &&
+          !this.atualizandoChecklist()
+        ) {
+          void this.recarregarSilencioso(atualId);
+        }
+      });
   }
 
   temAcao(acao: AcaoTicket): boolean {
@@ -167,6 +185,18 @@ export class TicketDetalhe {
 
   async recarregar(): Promise<void> {
     await this.carregar(this.id());
+  }
+
+  private async recarregarSilencioso(ticketId: string): Promise<void> {
+    try {
+      const [ticket, historico] = await Promise.all([this.tickets.obter(ticketId, true), this.tickets.historico(ticketId)]);
+      if (this.id() === ticketId) {
+        this.ticket.set(ticket);
+        this.historico.set(historico);
+      }
+    } catch {
+      // Silencioso em atualizações em segundo plano.
+    }
   }
 
   async iniciar(): Promise<void> {

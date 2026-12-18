@@ -37,6 +37,7 @@ public sealed class ServicoGeracaoRecorrente(
     IRepositorioFiliais filiais,
     IRepositorioTickets tickets,
     ServicoNotificacoes notificacoes,
+    IPublicadorTempoReal publicador,
     IConsultaPessoas pessoas,
     IUnidadeDeTrabalho unidadeDeTrabalho,
     OpcoesRecorrencia opcoes,
@@ -87,6 +88,12 @@ public sealed class ServicoGeracaoRecorrente(
             {
                 await unidadeDeTrabalho.SalvarAsync(ct).ConfigureAwait(false);
                 gerados += novos.Count;
+                foreach (var ticket in novos)
+                {
+                    await publicador.PublicarTicketAlteradoAsync(ticket.Id, [ticket.ResponsavelId], ct).ConfigureAwait(false);
+                }
+
+                await publicador.PublicarNotificacoesAsync([modelo.ResponsavelId], ct).ConfigureAwait(false);
             }
             catch (ConflitoException)
             {
