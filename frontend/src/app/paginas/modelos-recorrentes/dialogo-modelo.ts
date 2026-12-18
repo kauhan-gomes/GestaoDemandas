@@ -30,6 +30,7 @@ import {
 import { hojeIsoLocal, montarConfiguracao } from '../../modelos/modelos.regras';
 import { ModelosService } from '../../modelos/modelos.service';
 import { ResponsavelOpcao } from '../../tickets/dialogo-ticket';
+import { EditorChecklist } from '../../tickets/editor-checklist';
 import { PRIORIDADES, Prioridade, ROTULO_PRIORIDADE } from '../../tickets/tickets.modelos';
 
 export interface DadosDialogoModelo {
@@ -53,6 +54,7 @@ export type ResultadoDialogoModelo = CriarModelo | ConfiguracaoModelo;
     MatButtonModule,
     MatIconModule,
     MatProgressBarModule,
+    EditorChecklist,
   ],
   template: `
     <h2 mat-dialog-title>{{ ehEdicao ? 'Editar modelo recorrente' : 'Novo modelo recorrente' }}</h2>
@@ -172,6 +174,8 @@ export type ResultadoDialogoModelo = CriarModelo | ConfiguracaoModelo;
               <input matInput type="date" formControlName="dataFim" data-testid="modelo-data-fim" />
             </mat-form-field>
           </div>
+
+          <app-editor-checklist [(itens)]="checklist" />
         </form>
 
         <aside class="painel-previa" data-testid="painel-previa">
@@ -396,6 +400,7 @@ export class DialogoModelo implements OnInit {
   readonly previa = signal<PreviaGeracao[]>([]);
   readonly carregandoPrevia = signal(false);
   readonly erroPrevia = signal<string | null>(null);
+  readonly checklist = signal<string[]>([...(this.dados.modelo?.checklist ?? [])]);
 
   private chamadaPrevia = 0;
 
@@ -519,7 +524,7 @@ export class DialogoModelo implements OnInit {
     this.form.markAllAsTouched();
     if (this.form.invalid) return;
     const bruto = this.form.getRawValue();
-    const cfg = montarConfiguracao(bruto);
+    const cfg = montarConfiguracao({ ...bruto, checklist: this.checklist() });
     if (!cfg.titulo) {
       this.form.controls.titulo.setErrors({ required: true });
       return;

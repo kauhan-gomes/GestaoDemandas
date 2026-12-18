@@ -27,7 +27,8 @@ public sealed record ConfiguracaoModelo(
     TimeOnly? PrazoHora,
     bool PrazoEmDiasUteis,
     DateOnly DataInicio,
-    DateOnly? DataFim)
+    DateOnly? DataFim,
+    IReadOnlyList<string>? Checklist = null)
 {
     public DadosModelo ParaDominio() => new(
         Titulo,
@@ -36,7 +37,8 @@ public sealed record ConfiguracaoModelo(
         RegraRecorrencia.Criar(Frequencia, DiaSemana, DiaMes, SomenteDiasUteis),
         RegraPrazo.Criar(TipoPrazo, PrazoDias, PrazoHora, PrazoEmDiasUteis),
         DataInicio,
-        DataFim);
+        DataFim,
+        Checklist);
 }
 
 public sealed record ModeloDto(
@@ -59,6 +61,7 @@ public sealed record ModeloDto(
     string FilialNome,
     Guid ResponsavelId,
     string ResponsavelNome,
-    DateTimeOffset CriadoEm);
+    DateTimeOffset CriadoEm,
+    IReadOnlyList<string> Checklist);
 
 public sealed record PreviaGeracaoDto(string ChavePeriodo, DateOnly DataGeracao, DateTimeOffset InstanteGeracao, DateTimeOffset? Prazo);

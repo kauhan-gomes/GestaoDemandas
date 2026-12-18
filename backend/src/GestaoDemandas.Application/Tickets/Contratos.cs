@@ -36,6 +36,8 @@ public sealed record ImpedimentoDto(string Motivo, DateTimeOffset InicioEm, Date
 
 public sealed record ComentarioTicketDto(Guid Id, Guid AutorId, string AutorNome, string Texto, DateTimeOffset Em);
 
+public sealed record ItemChecklistDto(Guid Id, int Ordem, string Titulo, bool Concluido, DateTimeOffset? ConcluidoEm);
+
 public sealed record TicketDto(
     Guid Id,
     long Numero,
@@ -58,7 +60,8 @@ public sealed record TicketDto(
     DateTimeOffset CriadoEm,
     uint Versao,
     IReadOnlyList<ImpedimentoDto> Impedimentos,
-    IReadOnlyList<ComentarioTicketDto> Comentarios);
+    IReadOnlyList<ComentarioTicketDto> Comentarios,
+    IReadOnlyList<ItemChecklistDto> Checklist);
 
 public sealed record EventoTicketDto(
     TipoEventoTicket Tipo,
@@ -75,7 +78,8 @@ public sealed record NovoTicket(
     Prioridade Prioridade,
     Periodicidade Periodicidade,
     DateTimeOffset? Prazo,
-    Guid ResponsavelId);
+    Guid ResponsavelId,
+    IReadOnlyList<string>? Checklist = null);
 
 public sealed record EdicaoTicket(
     string Titulo,

@@ -39,6 +39,8 @@ internal sealed class ConsultaTickets(AppDbContext db) : IConsultaTickets
                 x.t.IniciadoEm,
                 x.t.FinalizadoEm,
                 x.t.CriadoEm,
+                ChecklistTotal = x.t.Checklist.Count,
+                ChecklistConcluidos = x.t.Checklist.Count(i => i.Concluido),
             })
             .ToListAsync(ct)
             .ConfigureAwait(false);
@@ -48,7 +50,8 @@ internal sealed class ConsultaTickets(AppDbContext db) : IConsultaTickets
             .Select(l => new TicketResumoDto(
                 l.Id, l.Numero, CodigoTicket.De(l.Numero), l.Titulo, l.Status, l.Prioridade, l.Periodicidade, l.Prazo,
                 l.Prazo is { } prazo && prazo < agora && l.Status is not (StatusTicket.Concluido or StatusTicket.Cancelado),
-                l.FilialId, l.FilialNome, l.ResponsavelId, l.ResponsavelNome, l.IniciadoEm, l.FinalizadoEm, l.CriadoEm))
+                l.FilialId, l.FilialNome, l.ResponsavelId, l.ResponsavelNome, l.IniciadoEm, l.FinalizadoEm, l.CriadoEm,
+                l.ChecklistTotal, l.ChecklistConcluidos))
             .OrderBy(i => i.Atrasado ? 0 : 1)
             .ThenByDescending(i => (int)i.Prioridade)
             .ThenBy(i => i.Prazo is null ? 1 : 0)

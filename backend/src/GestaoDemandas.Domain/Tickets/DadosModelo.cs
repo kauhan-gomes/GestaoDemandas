@@ -14,7 +14,8 @@ public sealed record DadosModelo
         RegraRecorrencia regra,
         RegraPrazo regraPrazo,
         DateOnly dataInicio,
-        DateOnly? dataFim)
+        DateOnly? dataFim,
+        IEnumerable<string>? checklist = null)
     {
         ArgumentNullException.ThrowIfNull(regra);
         ArgumentNullException.ThrowIfNull(regraPrazo);
@@ -36,6 +37,7 @@ public sealed record DadosModelo
         RegraPrazo = regraPrazo;
         DataInicio = dataInicio;
         DataFim = dataFim;
+        Checklist = Textos.Checklist(checklist);
     }
 
     public string Titulo { get; }
@@ -51,4 +53,6 @@ public sealed record DadosModelo
     public DateOnly DataInicio { get; }
 
     public DateOnly? DataFim { get; }
+
+    public IReadOnlyList<string> Checklist { get; }
 }

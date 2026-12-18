@@ -347,3 +347,51 @@ mat-card-header {
   color: var(--cor-perigo);
   font-weight: 600;
 }
+
+.cabecalho-checklist {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.barra-checklist {
+  margin: 4px 0 12px;
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.lista-checklist {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.item-checklist {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 6px 4px 8px;
+  border-radius: 10px;
+  background: var(--superficie-suave);
+  border: 1px solid var(--borda-sutil);
+
+  &.item-concluido .titulo-subtarefa {
+    text-decoration: line-through;
+    color: var(--texto-secundario);
+  }
+}
+
+.form-checklist {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.campo-subtarefa {
+  flex: 1;
+}

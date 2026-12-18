@@ -54,6 +54,9 @@ internal sealed class TicketConfiguracao : IEntityTypeConfiguration<Ticket>
 
         builder.HasMany(t => t.Comentarios).WithOne().HasForeignKey("TicketId").IsRequired().OnDelete(DeleteBehavior.Restrict);
         builder.Navigation(t => t.Comentarios).HasField("_comentarios").UsePropertyAccessMode(PropertyAccessMode.Field).AutoInclude();
+
+        builder.HasMany(t => t.Checklist).WithOne().HasForeignKey("TicketId").IsRequired().OnDelete(DeleteBehavior.Cascade);
+        builder.Navigation(t => t.Checklist).HasField("_checklist").UsePropertyAccessMode(PropertyAccessMode.Field).AutoInclude();
     }
 }
 
@@ -95,5 +98,20 @@ internal sealed class ComentarioTicketConfiguracao : IEntityTypeConfiguration<Co
         builder.Property(c => c.Texto).HasMaxLength(Textos.TamanhoMaximoComentario).IsRequired();
         builder.HasOne<Usuario>().WithMany().HasForeignKey(c => c.AutorId).OnDelete(DeleteBehavior.Restrict);
         builder.HasIndex("TicketId", nameof(ComentarioTicket.Em));
+    }
+}
+
+internal sealed class ItemChecklistConfiguracao : IEntityTypeConfiguration<ItemChecklist>
+{
+    public void Configure(EntityTypeBuilder<ItemChecklist> builder)
+    {
+        builder.ToTable("ticket_checklist_itens");
+        builder.HasKey(i => i.Id);
+        builder.Property(i => i.Id).ValueGeneratedNever();
+        builder.Property(i => i.Ordem).IsRequired();
+        builder.Property(i => i.Titulo).HasMaxLength(ItemChecklist.TamanhoMaximoTitulo).IsRequired();
+        builder.Property(i => i.Concluido).IsRequired();
+        builder.HasOne<Usuario>().WithMany().HasForeignKey(i => i.ConcluidoPorId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasIndex("TicketId", nameof(ItemChecklist.Ordem));
     }
 }

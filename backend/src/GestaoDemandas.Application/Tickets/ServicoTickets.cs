@@ -23,7 +23,7 @@ public sealed class ServicoTickets(
         var responsavel = await ValidarResponsavelAsync(dados.ResponsavelId, ct).ConfigureAwait(false);
 
         var ticket = Ticket.CriarAvulso(
-            new DadosTicket(dados.Titulo, dados.Descricao, dados.Prioridade, dados.Periodicidade, dados.Prazo),
+            new DadosTicket(dados.Titulo, dados.Descricao, dados.Prioridade, dados.Periodicidade, dados.Prazo, dados.Checklist),
             responsavel.FilialId!.Value,
             responsavel.Id,
             autor,
@@ -86,6 +86,30 @@ public sealed class ServicoTickets(
     {
         var ticket = await ObterAcessivelAsync(ator, id, ct).ConfigureAwait(false);
         ticket.Comentar(ator, texto, tempo.GetUtcNow());
+        await unidadeDeTrabalho.SalvarAsync(ct).ConfigureAwait(false);
+        return await DetalharAsync(ticket, ct).ConfigureAwait(false);
+    }
+
+    public async Task<TicketDto> AdicionarItemChecklistAsync(Ator ator, Guid id, string titulo, CancellationToken ct)
+    {
+        var ticket = await ObterAcessivelAsync(ator, id, ct).ConfigureAwait(false);
+        ticket.AdicionarItemChecklist(ator, titulo, tempo.GetUtcNow());
+        await unidadeDeTrabalho.SalvarAsync(ct).ConfigureAwait(false);
+        return await DetalharAsync(ticket, ct).ConfigureAwait(false);
+    }
+
+    public async Task<TicketDto> AlternarItemChecklistAsync(Ator ator, Guid id, Guid itemId, bool concluido, CancellationToken ct)
+    {
+        var ticket = await ObterAcessivelAsync(ator, id, ct).ConfigureAwait(false);
+        ticket.AlternarItemChecklist(ator, itemId, concluido, tempo.GetUtcNow());
+        await unidadeDeTrabalho.SalvarAsync(ct).ConfigureAwait(false);
+        return await DetalharAsync(ticket, ct).ConfigureAwait(false);
+    }
+
+    public async Task<TicketDto> RemoverItemChecklistAsync(Ator ator, Guid id, Guid itemId, CancellationToken ct)
+    {
+        var ticket = await ObterAcessivelAsync(ator, id, ct).ConfigureAwait(false);
+        ticket.RemoverItemChecklist(ator, itemId);
         await unidadeDeTrabalho.SalvarAsync(ct).ConfigureAwait(false);
         return await DetalharAsync(ticket, ct).ConfigureAwait(false);
     }
@@ -162,6 +186,10 @@ public sealed class ServicoTickets(
                     nomes.GetValueOrDefault(c.AutorId, "Usuário desconhecido"),
                     c.Texto,
                     c.Em))
+                .ToList(),
+            t.Checklist
+                .OrderBy(i => i.Ordem).ThenBy(i => i.Id)
+                .Select(i => new ItemChecklistDto(i.Id, i.Ordem, i.Titulo, i.Concluido, i.ConcluidoEm))
                 .ToList());
     }
 }

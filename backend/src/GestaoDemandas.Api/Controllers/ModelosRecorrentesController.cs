@@ -23,11 +23,12 @@ public sealed record ConfiguracaoModeloRequest(
     TimeOnly? PrazoHora,
     bool PrazoEmDiasUteis,
     [Required] DateOnly DataInicio,
-    DateOnly? DataFim)
+    DateOnly? DataFim,
+    IReadOnlyList<string>? Checklist = null)
 {
     public ConfiguracaoModelo ParaConfiguracao() => new(
         Titulo, Descricao, Prioridade, Frequencia, DiaSemana, DiaMes, SomenteDiasUteis,
-        TipoPrazo, PrazoDias, PrazoHora, PrazoEmDiasUteis, DataInicio, DataFim);
+        TipoPrazo, PrazoDias, PrazoHora, PrazoEmDiasUteis, DataInicio, DataFim, Checklist);
 }
 
 public sealed record CriarModeloRequest(
@@ -44,11 +45,12 @@ public sealed record CriarModeloRequest(
     bool PrazoEmDiasUteis,
     [Required] DateOnly DataInicio,
     DateOnly? DataFim,
-    [Required] Guid ResponsavelId)
+    [Required] Guid ResponsavelId,
+    IReadOnlyList<string>? Checklist = null)
 {
     public ConfiguracaoModelo ParaConfiguracao() => new(
         Titulo, Descricao, Prioridade, Frequencia, DiaSemana, DiaMes, SomenteDiasUteis,
-        TipoPrazo, PrazoDias, PrazoHora, PrazoEmDiasUteis, DataInicio, DataFim);
+        TipoPrazo, PrazoDias, PrazoHora, PrazoEmDiasUteis, DataInicio, DataFim, Checklist);
 }
 
 public sealed record ReatribuirModeloRequest([Required] Guid ResponsavelId);

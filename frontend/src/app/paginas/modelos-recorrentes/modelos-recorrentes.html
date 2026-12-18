@@ -151,6 +151,12 @@
                 em diante
               }
             </span>
+            @if ((m.checklist?.length ?? 0) > 0) {
+              <span data-testid="modelo-checklist-resumo">
+                <mat-icon aria-hidden="true">checklist</mat-icon>
+                {{ m.checklist!.length }} {{ m.checklist!.length === 1 ? 'subtarefa' : 'subtarefas' }}
+              </span>
+            }
           </div>
         </mat-card-content>
 

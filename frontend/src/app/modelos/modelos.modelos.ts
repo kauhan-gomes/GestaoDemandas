@@ -18,6 +18,7 @@ export interface ConfiguracaoModelo {
   prazoEmDiasUteis: boolean;
   dataInicio: string;
   dataFim: string | null;
+  checklist?: string[];
 }
 
 export interface CriarModelo extends ConfiguracaoModelo {

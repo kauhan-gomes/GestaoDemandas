@@ -4,6 +4,7 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, input, si
 import { AbstractControl, FormControl, FormGroup, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
+import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatDialog } from '@angular/material/dialog';
 import { MatDividerModule } from '@angular/material/divider';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -30,6 +31,7 @@ import {
 } from '../../tickets/dialogo-ticket';
 import {
   EventoTicket,
+  ItemChecklist,
   ROTULO_EVENTO,
   ROTULO_PERIODICIDADE,
   ROTULO_PRIORIDADE,
@@ -59,6 +61,7 @@ function comentarioNaoVazio(control: AbstractControl<string>): ValidationErrors 
     ReactiveFormsModule,
     MatButtonModule,
     MatCardModule,
+    MatCheckboxModule,
     MatDividerModule,
     MatFormFieldModule,
     MatIconModule,
@@ -89,6 +92,7 @@ export class TicketDetalhe {
   readonly carregando = signal(false);
   readonly executando = signal(false);
   readonly enviandoComentario = signal(false);
+  readonly atualizandoChecklist = signal(false);
   readonly naoEncontrado = signal(false);
   readonly erroCarregamento = signal<string | null>(null);
 
@@ -97,11 +101,31 @@ export class TicketDetalhe {
     validators: [comentarioNaoVazio, Validators.maxLength(2000)],
   });
   readonly formComentario = new FormGroup({ texto: this.comentario });
+  readonly novoItemChecklist = new FormControl('', {
+    nonNullable: true,
+    validators: [comentarioNaoVazio, Validators.maxLength(200)],
+  });
+  readonly formChecklist = new FormGroup({ titulo: this.novoItemChecklist });
 
   readonly usuarioAtualId = computed(() => this.auth.usuario()?.id ?? null);
   readonly podeComentar = computed(() => {
     const t = this.ticket();
     return Boolean(t && t.status !== 'Cancelado');
+  });
+  readonly podeMarcarChecklist = computed(() => {
+    const t = this.ticket();
+    const u = this.auth.usuario();
+    if (!t || !u || t.status === 'Concluido' || t.status === 'Cancelado') return false;
+    return u.papel === 'Gestora' || u.id === t.responsavelId;
+  });
+  readonly podeGerenciarChecklist = computed(() => {
+    const t = this.ticket();
+    return Boolean(t && this.auth.ehGestora() && t.status !== 'Concluido' && t.status !== 'Cancelado');
+  });
+  readonly checklistConcluidos = computed(() => (this.ticket()?.checklist ?? []).filter((i) => i.concluido).length);
+  readonly progressoChecklist = computed(() => {
+    const total = this.ticket()?.checklist?.length ?? 0;
+    return total === 0 ? 0 : Math.round((this.checklistConcluidos() / total) * 100);
   });
 
   readonly acoes = computed<readonly AcaoTicket[]>(() => {
@@ -193,6 +217,51 @@ export class TicketDetalhe {
     if ((evento.ctrlKey || evento.metaKey) && evento.key === 'Enter') {
       evento.preventDefault();
       void this.enviarComentario();
+    }
+  }
+
+  async adicionarSubtarefa(): Promise<void> {
+    const t = this.ticket();
+    this.novoItemChecklist.markAsTouched();
+    if (!t || this.novoItemChecklist.invalid || this.atualizandoChecklist()) return;
+    const titulo = this.novoItemChecklist.value.trim();
+    this.atualizandoChecklist.set(true);
+    try {
+      const atualizado = await this.tickets.adicionarItemChecklist(t.id, titulo);
+      this.ticket.set(atualizado);
+      this.novoItemChecklist.reset('');
+    } catch {
+      // Erro exibido pelo interceptor.
+    } finally {
+      this.atualizandoChecklist.set(false);
+    }
+  }
+
+  async alternarSubtarefa(item: ItemChecklist, concluido: boolean): Promise<void> {
+    const t = this.ticket();
+    if (!t || this.atualizandoChecklist()) return;
+    this.atualizandoChecklist.set(true);
+    try {
+      const atualizado = await this.tickets.alternarItemChecklist(t.id, item.id, concluido);
+      this.ticket.set(atualizado);
+    } catch {
+      // Erro exibido pelo interceptor.
+    } finally {
+      this.atualizandoChecklist.set(false);
+    }
+  }
+
+  async removerSubtarefa(item: ItemChecklist): Promise<void> {
+    const t = this.ticket();
+    if (!t || this.atualizandoChecklist()) return;
+    this.atualizandoChecklist.set(true);
+    try {
+      const atualizado = await this.tickets.removerItemChecklist(t.id, item.id);
+      this.ticket.set(atualizado);
+    } catch {
+      // Erro exibido pelo interceptor.
+    } finally {
+      this.atualizandoChecklist.set(false);
     }
   }
 

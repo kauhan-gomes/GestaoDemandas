@@ -34,7 +34,13 @@ describe('regras de modelos recorrentes', () => {
       prazoEmDiasUteis: false,
       dataInicio: '2026-12-01',
       dataFim: null,
+      checklist: [],
     });
+  });
+
+  it('preserva checklist configurado no modelo recorrente', () => {
+    const cfg = montarConfiguracao({ ...BASE, checklist: ['Abrir PDV', 'Conferir troco'] });
+    expect(cfg.checklist).toEqual(['Abrir PDV', 'Conferir troco']);
   });
 
   it('preserva diaSemana na semanal e campos de prazo no relativo', () => {

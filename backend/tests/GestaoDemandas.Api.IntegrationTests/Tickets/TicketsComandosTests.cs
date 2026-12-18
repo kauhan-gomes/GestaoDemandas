@@ -195,6 +195,58 @@ public sealed class TicketsComandosTests(BancoDeTestes banco) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task ChecklistCompletoComCriacaoAlternanciaAdicaoRemocaoEResumoNaFila()
+    {
+        using var criar = await _c.Gestora.PostAsJsonAsync("/api/tickets", new
+        {
+            titulo = "Fechamento com checklist",
+            descricao = "Rotina da loja",
+            prioridade = "Alta",
+            periodicidade = "Avulso",
+            responsavelId = _c.AnaId,
+            checklist = new List<string> { "Conferir caixa", "Validar Pix" },
+        }, Json);
+        criar.StatusCode.ShouldBe(HttpStatusCode.Created);
+        var ticket = (await criar.Content.ReadFromJsonAsync<TicketResposta>(Json))!;
+        ticket.Checklist.Count.ShouldBe(2);
+
+        // Gestora adiciona um terceiro item.
+        var comTres = await LerAsync(await _c.Gestora.PostAsJsonAsync($"/api/tickets/{ticket.Id}/checklist", new { titulo = "Salvar relatório" }, Json));
+        comTres.Checklist.Count.ShouldBe(3);
+
+        // Ana marca o primeiro item como concluído.
+        var item1 = comTres.Checklist[0].Id;
+        var aposMarcar = await LerAsync(await _c.Ana.PatchAsJsonAsync($"/api/tickets/{ticket.Id}/checklist/{item1}", new { concluido = true }, Json));
+        aposMarcar.Checklist[0].Concluido.ShouldBeTrue();
+        aposMarcar.Checklist[0].ConcluidoEm.ShouldNotBeNull();
+
+        // Bruno (outro funcionário) recebe 404.
+        using var outro = await _c.Bruno.PatchAsJsonAsync($"/api/tickets/{ticket.Id}/checklist/{item1}", new { concluido = false }, Json);
+        outro.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+
+        // Funcionário não pode adicionar nem remover itens (403).
+        using var addProibido = await _c.Ana.PostAsJsonAsync($"/api/tickets/{ticket.Id}/checklist", new { titulo = "Extra" }, Json);
+        using var delProibido = await _c.Ana.DeleteAsync($"/api/tickets/{ticket.Id}/checklist/{item1}");
+        addProibido.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        delProibido.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+
+        // Gestora remove o segundo item -> ficam 2 itens (1 concluído de 2).
+        var item2 = comTres.Checklist[1].Id;
+        var aposRemover = await LerAsync(await _c.Gestora.DeleteAsync($"/api/tickets/{ticket.Id}/checklist/{item2}"));
+        aposRemover.Checklist.Select(i => (i.Ordem, i.Titulo, i.Concluido)).ShouldBe([
+            (0, "Conferir caixa", true),
+            (1, "Salvar relatório", false),
+        ]);
+
+        // Listagem / Minha fila reflete ChecklistTotal=2 e ChecklistConcluidos=1.
+        using var filaResp = await _c.Ana.GetAsync("/api/tickets/minha-fila");
+        filaResp.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var filaJson = await filaResp.Content.ReadAsStringAsync();
+        filaJson.ShouldContain("\"checklistTotal\":2");
+        filaJson.ShouldContain("\"checklistConcluidos\":1");
+    }
+
+    [Fact]
     public async Task GestoraEditaReatribuiCancelaEReabre()
     {
         var ticket = await _c.CriarTicketAsync(_c.AnaId);

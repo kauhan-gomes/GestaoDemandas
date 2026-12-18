@@ -17,6 +17,7 @@ public sealed class Ticket
     private readonly List<EventoTicket> _eventos = [];
     private readonly List<Impedimento> _impedimentos = [];
     private readonly List<ComentarioTicket> _comentarios = [];
+    private readonly List<ItemChecklist> _checklist = [];
 
     /// <summary>Usado pelo EF Core para materializar a entidade.</summary>
     private Ticket()
@@ -47,6 +48,11 @@ public sealed class Ticket
         ModeloRecorrenteId = modeloRecorrenteId;
         ChavePeriodo = chavePeriodo;
         Status = StatusTicket.Aberto;
+
+        for (var i = 0; i < dados.Checklist.Count; i++)
+        {
+            _checklist.Add(new ItemChecklist(i, dados.Checklist[i], criadoEm));
+        }
     }
 
     public Guid Id { get; private set; }
@@ -92,6 +98,8 @@ public sealed class Ticket
 
     public IReadOnlyList<ComentarioTicket> Comentarios => _comentarios;
 
+    public IReadOnlyList<ItemChecklist> Checklist => _checklist;
+
     private bool Finalizado => Status is StatusTicket.Concluido or StatusTicket.Cancelado;
 
     // ---------- Criação ----------
@@ -126,7 +134,8 @@ public sealed class Ticket
             modelo.Descricao,
             modelo.Prioridade,
             PeriodicidadeDe(modelo.Regra.Frequencia),
-            CalculadoraPrazo.Calcular(modelo.RegraPrazo, ocorrencia, calendario));
+            CalculadoraPrazo.Calcular(modelo.RegraPrazo, ocorrencia, calendario),
+            modelo.Checklist);
 
         var ticket = new Ticket(
             Guid.CreateVersion7(agora), dados, modelo.FilialId, modelo.ResponsavelId, null, agora, modelo.Id, ocorrencia.ChavePeriodo);
@@ -313,6 +322,58 @@ public sealed class Ticket
 
         FinalizadoEm = null;
         MudarStatus(StatusTicket.EmAndamento, TipoEventoTicket.Reaberto, autor.Id, agora, texto);
+    }
+
+    // ---------- Checklist (subtarefas) ----------
+
+    public ItemChecklist AdicionarItemChecklist(Ator autor, string titulo, DateTimeOffset agora)
+    {
+        ArgumentNullException.ThrowIfNull(autor);
+        autor.GarantirGestora("alterar o checklist do ticket");
+        GarantirNaoFinalizado("alterar o checklist de");
+
+        if (_checklist.Count >= ItemChecklist.QuantidadeMaximaItens)
+        {
+            throw new DomainException($"O checklist pode ter no máximo {ItemChecklist.QuantidadeMaximaItens} itens.");
+        }
+
+        var texto = Textos.ItemChecklist(titulo);
+        var ordem = _checklist.Count == 0 ? 0 : _checklist.Max(i => i.Ordem) + 1;
+        var item = new ItemChecklist(ordem, texto, agora);
+        _checklist.Add(item);
+        return item;
+    }
+
+    public void AlternarItemChecklist(Ator ator, Guid itemId, bool concluido, DateTimeOffset agora)
+    {
+        ArgumentNullException.ThrowIfNull(ator);
+        if (!ator.EhGestora && ator.Id != ResponsavelId)
+        {
+            throw new DomainException("Somente o responsável ou a gestora podem atualizar o checklist.");
+        }
+
+        GarantirNaoFinalizado("atualizar o checklist de");
+        var item = _checklist.SingleOrDefault(i => i.Id == itemId)
+            ?? throw new DomainException("Item de checklist não encontrado.");
+
+        item.DefinirEstado(concluido, ator.Id, agora);
+    }
+
+    public void RemoverItemChecklist(Ator autor, Guid itemId)
+    {
+        ArgumentNullException.ThrowIfNull(autor);
+        autor.GarantirGestora("alterar o checklist do ticket");
+        GarantirNaoFinalizado("alterar o checklist de");
+
+        var item = _checklist.SingleOrDefault(i => i.Id == itemId)
+            ?? throw new DomainException("Item de checklist não encontrado.");
+
+        _checklist.Remove(item);
+        var ordenados = _checklist.OrderBy(i => i.Ordem).ToList();
+        for (var i = 0; i < ordenados.Count; i++)
+        {
+            ordenados[i].Reordenar(i);
+        }
     }
 
     // ---------- Regras internas ----------

@@ -15,7 +15,8 @@ public sealed record CriarTicketRequest(
     [Required, EnumDataType(typeof(Prioridade))] Prioridade Prioridade,
     [Required, EnumDataType(typeof(Periodicidade))] Periodicidade Periodicidade,
     DateTimeOffset? Prazo,
-    [Required] Guid ResponsavelId);
+    [Required] Guid ResponsavelId,
+    IReadOnlyList<string>? Checklist = null);
 
 public sealed record EditarTicketRequest(
     [Required, MaxLength(150)] string Titulo,
@@ -31,6 +32,10 @@ public sealed record MotivoRequest([Required, MaxLength(500)] string Motivo);
 public sealed record FinalizarTicketRequest([Required, MaxLength(4000)] string Resolucao);
 
 public sealed record ComentarTicketRequest([Required, MaxLength(2000)] string Texto);
+
+public sealed record AdicionarItemChecklistRequest([Required, MaxLength(200)] string Titulo);
+
+public sealed record AlternarItemChecklistRequest(bool Concluido);
 
 /// <summary>Parâmetros de listagem (query string). Listas aceitam repetição: ?status=Aberto&status=EmAndamento.</summary>
 public sealed class ListarTicketsQuery
@@ -105,7 +110,7 @@ public sealed class TicketsController(ServicoTickets tickets, ServicoListagemTic
         ArgumentNullException.ThrowIfNull(request);
         var criado = await tickets.CriarAsync(
             User.ParaAtor(),
-            new NovoTicket(request.Titulo, request.Descricao, request.Prioridade, request.Periodicidade, request.Prazo, request.ResponsavelId),
+            new NovoTicket(request.Titulo, request.Descricao, request.Prioridade, request.Periodicidade, request.Prazo, request.ResponsavelId, request.Checklist),
             ct);
         DefinirETag(criado);
         return CreatedAtAction(nameof(Obter), new { id = criado.Id }, criado);
@@ -169,6 +174,26 @@ public sealed class TicketsController(ServicoTickets tickets, ServicoListagemTic
         ArgumentNullException.ThrowIfNull(request);
         return DefinirETag(await tickets.ComentarAsync(User.ParaAtor(), id, request.Texto, ct));
     }
+
+    [HttpPost("{id:guid}/checklist")]
+    [Authorize(Policy = Politicas.Gestora)]
+    public async Task<TicketDto> AdicionarItemChecklist(Guid id, AdicionarItemChecklistRequest request, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return DefinirETag(await tickets.AdicionarItemChecklistAsync(User.ParaAtor(), id, request.Titulo, ct));
+    }
+
+    [HttpPatch("{id:guid}/checklist/{itemId:guid}")]
+    public async Task<TicketDto> AlternarItemChecklist(Guid id, Guid itemId, AlternarItemChecklistRequest request, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return DefinirETag(await tickets.AlternarItemChecklistAsync(User.ParaAtor(), id, itemId, request.Concluido, ct));
+    }
+
+    [HttpDelete("{id:guid}/checklist/{itemId:guid}")]
+    [Authorize(Policy = Politicas.Gestora)]
+    public async Task<TicketDto> RemoverItemChecklist(Guid id, Guid itemId, CancellationToken ct) =>
+        DefinirETag(await tickets.RemoverItemChecklistAsync(User.ParaAtor(), id, itemId, ct));
 
     [HttpPost("{id:guid}/impedimento")]
     public async Task<TicketDto> SinalizarImpedimento(Guid id, MotivoRequest request, CancellationToken ct)

@@ -56,4 +56,28 @@ public static class Textos
 
     internal static string Comentario(string? valor) =>
         Obrigatorio(valor, TamanhoMaximoComentario, "O comentário");
+
+    internal static string ItemChecklist(string? valor) =>
+        Obrigatorio(valor, Tickets.ItemChecklist.TamanhoMaximoTitulo, "O item do checklist");
+
+    internal static IReadOnlyList<string> Checklist(IEnumerable<string>? itens)
+    {
+        if (itens is null)
+        {
+            return [];
+        }
+
+        var resultado = new List<string>();
+        foreach (var item in itens)
+        {
+            if (resultado.Count >= Tickets.ItemChecklist.QuantidadeMaximaItens)
+            {
+                throw new DomainException($"O checklist pode ter no máximo {Tickets.ItemChecklist.QuantidadeMaximaItens} itens.");
+            }
+
+            resultado.Add(ItemChecklist(item));
+        }
+
+        return resultado;
+    }
 }

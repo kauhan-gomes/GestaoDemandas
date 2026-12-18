@@ -29,6 +29,14 @@ export interface ComentarioTicket {
   em: string;
 }
 
+export interface ItemChecklist {
+  id: string;
+  ordem: number;
+  titulo: string;
+  concluido: boolean;
+  concluidoEm: string | null;
+}
+
 export interface Ticket {
   id: string;
   numero: number;
@@ -52,12 +60,16 @@ export interface Ticket {
   versao: number;
   impedimentos: Impedimento[];
   comentarios: ComentarioTicket[];
+  checklist: ItemChecklist[];
 }
 
 export type TicketResumo = Omit<
   Ticket,
-  'descricao' | 'resolucao' | 'modeloRecorrenteId' | 'versao' | 'impedimentos' | 'comentarios'
->;
+  'descricao' | 'resolucao' | 'modeloRecorrenteId' | 'versao' | 'impedimentos' | 'comentarios' | 'checklist'
+> & {
+  checklistTotal?: number;
+  checklistConcluidos?: number;
+};
 
 export interface Pagina<T> {
   itens: T[];

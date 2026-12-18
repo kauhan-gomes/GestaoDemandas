@@ -18,7 +18,7 @@ namespace GestaoDemandas.Infrastructure.Persistencia.Migracoes
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.15")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -184,6 +184,50 @@ namespace GestaoDemandas.Infrastructure.Persistencia.Migracoes
                     b.ToTable("ticket_impedimentos", (string)null);
                 });
 
+            modelBuilder.Entity("GestaoDemandas.Domain.Tickets.ItemChecklist", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<bool>("Concluido")
+                        .HasColumnType("boolean")
+                        .HasColumnName("concluido");
+
+                    b.Property<DateTimeOffset?>("ConcluidoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("concluido_em");
+
+                    b.Property<Guid?>("ConcluidoPorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("concluido_por_id");
+
+                    b.Property<int>("Ordem")
+                        .HasColumnType("integer")
+                        .HasColumnName("ordem");
+
+                    b.Property<Guid>("TicketId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("ticket_id");
+
+                    b.Property<string>("Titulo")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("titulo");
+
+                    b.HasKey("Id")
+                        .HasName("pk_ticket_checklist_itens");
+
+                    b.HasIndex("ConcluidoPorId")
+                        .HasDatabaseName("ix_ticket_checklist_itens_concluido_por_id");
+
+                    b.HasIndex("TicketId", "Ordem")
+                        .HasDatabaseName("ix_ticket_checklist_itens_ticket_id_ordem");
+
+                    b.ToTable("ticket_checklist_itens", (string)null);
+                });
+
             modelBuilder.Entity("GestaoDemandas.Domain.Tickets.ModeloRecorrente", b =>
                 {
                     b.Property<Guid>("Id")
@@ -193,6 +237,13 @@ namespace GestaoDemandas.Infrastructure.Persistencia.Migracoes
                     b.Property<bool>("Ativo")
                         .HasColumnType("boolean")
                         .HasColumnName("ativo");
+
+                    b.Property<string>("Checklist")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("checklist")
+                        .HasDefaultValueSql("'[]'::jsonb");
 
                     b.Property<DateTimeOffset>("CriadoEm")
                         .HasColumnType("timestamp with time zone")
@@ -760,6 +811,22 @@ namespace GestaoDemandas.Infrastructure.Persistencia.Migracoes
                         .HasConstraintName("fk_ticket_impedimentos_tickets_ticket_id");
                 });
 
+            modelBuilder.Entity("GestaoDemandas.Domain.Tickets.ItemChecklist", b =>
+                {
+                    b.HasOne("GestaoDemandas.Infrastructure.Identidade.Usuario", null)
+                        .WithMany()
+                        .HasForeignKey("ConcluidoPorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_ticket_checklist_itens_asp_net_users_concluido_por_id");
+
+                    b.HasOne("GestaoDemandas.Domain.Tickets.Ticket", null)
+                        .WithMany("Checklist")
+                        .HasForeignKey("TicketId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_ticket_checklist_itens_tickets_ticket_id");
+                });
+
             modelBuilder.Entity("GestaoDemandas.Domain.Tickets.ModeloRecorrente", b =>
                 {
                     b.HasOne("GestaoDemandas.Domain.Filiais.Filial", null)
@@ -851,6 +918,8 @@ namespace GestaoDemandas.Infrastructure.Persistencia.Migracoes
 
             modelBuilder.Entity("GestaoDemandas.Domain.Tickets.Ticket", b =>
                 {
+                    b.Navigation("Checklist");
+
                     b.Navigation("Comentarios");
 
                     b.Navigation("Eventos");

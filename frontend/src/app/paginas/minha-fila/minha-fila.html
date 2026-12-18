@@ -80,6 +80,12 @@
               <mat-icon aria-hidden="true">store</mat-icon>
               {{ t.filialNome }}
             </span>
+            @if ((t.checklistTotal ?? 0) > 0) {
+              <span data-testid="fila-checklist-resumo">
+                <mat-icon aria-hidden="true">checklist</mat-icon>
+                {{ t.checklistConcluidos ?? 0 }}/{{ t.checklistTotal }}
+              </span>
+            }
           </div>
         </mat-card-content>
 

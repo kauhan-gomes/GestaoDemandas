@@ -8,7 +8,13 @@ public sealed record DadosTicket
     public const int TamanhoMaximoTitulo = 150;
     public const int TamanhoMaximoDescricao = 4000;
 
-    public DadosTicket(string titulo, string? descricao, Prioridade prioridade, Periodicidade periodicidade, DateTimeOffset? prazo)
+    public DadosTicket(
+        string titulo,
+        string? descricao,
+        Prioridade prioridade,
+        Periodicidade periodicidade,
+        DateTimeOffset? prazo,
+        IEnumerable<string>? checklist = null)
     {
         if (!Enum.IsDefined(prioridade))
         {
@@ -25,6 +31,7 @@ public sealed record DadosTicket
         Prioridade = prioridade;
         Periodicidade = periodicidade;
         Prazo = prazo;
+        Checklist = Textos.Checklist(checklist);
     }
 
     public string Titulo { get; }
@@ -37,4 +44,7 @@ public sealed record DadosTicket
 
     /// <summary>Prazo absoluto; null significa prazo indefinido.</summary>
     public DateTimeOffset? Prazo { get; }
+
+    /// <summary>Itens iniciais do checklist (opcional).</summary>
+    public IReadOnlyList<string> Checklist { get; }
 }

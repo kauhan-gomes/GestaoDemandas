@@ -1,10 +1,11 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
+import { EditorChecklist } from './editor-checklist';
 import {
   PERIODICIDADES,
   Periodicidade,
@@ -33,7 +34,7 @@ export type ResultadoDialogoTicket = NovoTicket | EdicaoTicket;
 /** Diálogo para criação ou edição de ticket pela gestora. */
 @Component({
   selector: 'app-dialogo-ticket',
-  imports: [ReactiveFormsModule, MatDialogModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatButtonModule],
+  imports: [ReactiveFormsModule, MatDialogModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatButtonModule, EditorChecklist],
   template: `
     <h2 mat-dialog-title>{{ ehEdicao ? 'Editar ticket · ' + dados.ticket!.codigo : 'Novo ticket' }}</h2>
     <mat-dialog-content>
@@ -93,6 +94,8 @@ export type ResultadoDialogoTicket = NovoTicket | EdicaoTicket;
               <mat-error>Selecione o responsável.</mat-error>
             }
           </mat-form-field>
+
+          <app-editor-checklist [(itens)]="checklist" />
         }
       </form>
     </mat-dialog-content>
@@ -138,6 +141,7 @@ export class DialogoTicket {
   readonly periodicidades = PERIODICIDADES;
   readonly rotuloPrioridade = ROTULO_PRIORIDADE;
   readonly rotuloPeriodicidade = ROTULO_PERIODICIDADE;
+  readonly checklist = signal<string[]>([]);
 
   private readonly prazoInicial = this.dados.ticket?.prazo ? isoParaLocal(this.dados.ticket.prazo) : '';
 
@@ -197,6 +201,7 @@ export class DialogoTicket {
         periodicidade: bruto.periodicidade,
         prazo,
         responsavelId: bruto.responsavelId,
+        checklist: this.checklist(),
       };
       this.referencia.close(novo);
     }

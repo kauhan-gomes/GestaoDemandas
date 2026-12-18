@@ -1,6 +1,7 @@
 using GestaoDemandas.Domain.Filiais;
 using GestaoDemandas.Domain.Tickets;
 using GestaoDemandas.Infrastructure.Identidade;
+using GestaoDemandas.Infrastructure.Persistencia.Conversores;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -16,6 +17,10 @@ internal sealed class ModeloRecorrenteConfiguracao : IEntityTypeConfiguration<Mo
         builder.Property(m => m.Titulo).HasMaxLength(DadosTicket.TamanhoMaximoTitulo).IsRequired();
         builder.Property(m => m.Descricao).HasMaxLength(DadosTicket.TamanhoMaximoDescricao);
         builder.Property(m => m.Prioridade).HasConversion<string>().HasMaxLength(20);
+        builder.Property(m => m.Checklist)
+            .HasConversion<ListaTextosJsonConverter, ListaTextosComparer>()
+            .HasColumnType("jsonb")
+            .HasDefaultValueSql("'[]'::jsonb");
         builder.UsarConcorrenciaOtimista();
 
         // Value objects mapeados como tipos complexos (colunas na própria tabela).

@@ -152,6 +152,84 @@
         </mat-card-content>
       </mat-card>
 
+      @if ((t.checklist?.length ?? 0) > 0 || podeGerenciarChecklist()) {
+        <mat-card appearance="outlined" data-testid="card-checklist">
+          <mat-card-header class="cabecalho-checklist">
+            <mat-card-title class="titulo-com-icone">
+              <mat-icon aria-hidden="true">checklist</mat-icon>
+              Checklist
+            </mat-card-title>
+            @if ((t.checklist?.length ?? 0) > 0) {
+              <span class="etiqueta etiqueta-neutra" data-testid="checklist-progresso-texto">
+                {{ checklistConcluidos() }}/{{ t.checklist.length }}
+              </span>
+            }
+          </mat-card-header>
+          <mat-card-content>
+            @if ((t.checklist?.length ?? 0) > 0) {
+              <mat-progress-bar
+                mode="determinate"
+                [value]="progressoChecklist()"
+                class="barra-checklist"
+                aria-label="Progresso do checklist"
+              />
+              <ul class="lista-checklist" data-testid="lista-checklist">
+                @for (item of t.checklist; track item.id) {
+                  <li class="item-checklist" [class.item-concluido]="item.concluido" data-testid="item-checklist">
+                    <mat-checkbox
+                      [checked]="item.concluido"
+                      [disabled]="!podeMarcarChecklist() || atualizandoChecklist()"
+                      (change)="alternarSubtarefa(item, $event.checked)"
+                      data-testid="check-subtarefa"
+                    >
+                      <span class="titulo-subtarefa">{{ item.titulo }}</span>
+                    </mat-checkbox>
+                    @if (podeGerenciarChecklist()) {
+                      <button
+                        mat-icon-button
+                        type="button"
+                        (click)="removerSubtarefa(item)"
+                        [disabled]="atualizandoChecklist()"
+                        [attr.aria-label]="'Remover ' + item.titulo"
+                        data-testid="remover-subtarefa"
+                      >
+                        <mat-icon>close</mat-icon>
+                      </button>
+                    }
+                  </li>
+                }
+              </ul>
+            } @else {
+              <p class="texto-suave estado-comentarios">Nenhuma subtarefa cadastrada neste ticket.</p>
+            }
+
+            @if (podeGerenciarChecklist() && (t.checklist?.length ?? 0) < 30) {
+              <form class="form-checklist" [formGroup]="formChecklist" (ngSubmit)="adicionarSubtarefa()">
+                <mat-form-field appearance="outline" subscriptSizing="dynamic" class="campo-subtarefa">
+                  <mat-label>Adicionar subtarefa</mat-label>
+                  <input
+                    matInput
+                    maxlength="200"
+                    placeholder="Ex.: Conferir caixa..."
+                    [formControl]="novoItemChecklist"
+                    data-testid="detalhe-checklist-novo"
+                  />
+                </mat-form-field>
+                <button
+                  mat-stroked-button
+                  type="submit"
+                  [disabled]="novoItemChecklist.invalid || atualizandoChecklist()"
+                  data-testid="detalhe-checklist-adicionar"
+                >
+                  <mat-icon aria-hidden="true">add</mat-icon>
+                  Adicionar
+                </button>
+              </form>
+            }
+          </mat-card-content>
+        </mat-card>
+      }
+
       @if (t.resolucao) {
         <mat-card appearance="outlined" class="card-resolucao" data-testid="card-resolucao">
           <mat-card-header>

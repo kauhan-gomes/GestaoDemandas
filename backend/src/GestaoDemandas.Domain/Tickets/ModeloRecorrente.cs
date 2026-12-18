@@ -17,6 +17,7 @@ public sealed class ModeloRecorrente
         Titulo = null!;
         Regra = null!;
         RegraPrazo = null!;
+        Checklist = [];
     }
 
     private ModeloRecorrente(Guid id, DadosModelo dados, Guid filialId, Guid responsavelId, Guid criadoPorId, DateTimeOffset criadoEm)
@@ -29,6 +30,7 @@ public sealed class ModeloRecorrente
         RegraPrazo = dados.RegraPrazo;
         DataInicio = dados.DataInicio;
         DataFim = dados.DataFim;
+        Checklist = dados.Checklist;
         FilialId = filialId;
         ResponsavelId = responsavelId;
         CriadoPorId = criadoPorId;
@@ -51,6 +53,8 @@ public sealed class ModeloRecorrente
     public DateOnly DataInicio { get; private set; }
 
     public DateOnly? DataFim { get; private set; }
+
+    public IReadOnlyList<string> Checklist { get; private set; }
 
     public Guid FilialId { get; private set; }
 
@@ -85,6 +89,7 @@ public sealed class ModeloRecorrente
         RegraPrazo = dados.RegraPrazo;
         DataInicio = dados.DataInicio;
         DataFim = dados.DataFim;
+        Checklist = dados.Checklist;
     }
 
     public void Reatribuir(Ator autor, Guid responsavelId, Guid filialId)

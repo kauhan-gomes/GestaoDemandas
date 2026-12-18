@@ -141,5 +141,6 @@ public sealed class ServicoModelos(
         filialNome,
         m.ResponsavelId,
         responsavelNome,
-        m.CriadoEm);
+        m.CriadoEm,
+        m.Checklist);
 }

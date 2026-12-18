@@ -20,6 +20,7 @@ export interface NovoTicket {
   periodicidade: Periodicidade;
   prazo: string | null;
   responsavelId: string;
+  checklist?: string[];
 }
 
 export interface EdicaoTicket {
@@ -103,6 +104,27 @@ export class TicketsService {
   comentar(id: string, texto: string): Promise<Ticket> {
     return firstValueFrom(
       this.http.post<Ticket>(`/api/tickets/${encodeURIComponent(id)}/comentarios`, { texto }),
+    );
+  }
+
+  adicionarItemChecklist(id: string, titulo: string): Promise<Ticket> {
+    return firstValueFrom(
+      this.http.post<Ticket>(`/api/tickets/${encodeURIComponent(id)}/checklist`, { titulo }),
+    );
+  }
+
+  alternarItemChecklist(id: string, itemId: string, concluido: boolean): Promise<Ticket> {
+    return firstValueFrom(
+      this.http.patch<Ticket>(
+        `/api/tickets/${encodeURIComponent(id)}/checklist/${encodeURIComponent(itemId)}`,
+        { concluido },
+      ),
+    );
+  }
+
+  removerItemChecklist(id: string, itemId: string): Promise<Ticket> {
+    return firstValueFrom(
+      this.http.delete<Ticket>(`/api/tickets/${encodeURIComponent(id)}/checklist/${encodeURIComponent(itemId)}`),
     );
   }
 

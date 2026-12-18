@@ -133,6 +133,12 @@
                   Sem prazo
                 }
               </span>
+              @if ((t.checklistTotal ?? 0) > 0) {
+                <span data-testid="kanban-checklist-resumo">
+                  <mat-icon aria-hidden="true">checklist</mat-icon>
+                  {{ t.checklistConcluidos ?? 0 }}/{{ t.checklistTotal }}
+                </span>
+              }
               @if (ehGestora()) {
                 <span>
                   <mat-icon aria-hidden="true">person</mat-icon>

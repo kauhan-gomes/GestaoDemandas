@@ -10,6 +10,8 @@ public sealed record ImpedimentoResposta(string Motivo, DateTimeOffset InicioEm,
 
 public sealed record ComentarioResposta(Guid Id, Guid AutorId, string AutorNome, string Texto, DateTimeOffset Em);
 
+public sealed record ItemChecklistResposta(Guid Id, int Ordem, string Titulo, bool Concluido, DateTimeOffset? ConcluidoEm);
+
 public sealed record TicketResposta(
     Guid Id,
     long Numero,
@@ -31,7 +33,8 @@ public sealed record TicketResposta(
     DateTimeOffset CriadoEm,
     uint Versao,
     List<ImpedimentoResposta> Impedimentos,
-    List<ComentarioResposta> Comentarios);
+    List<ComentarioResposta> Comentarios,
+    List<ItemChecklistResposta> Checklist);
 
 public sealed record EventoResposta(
     string Tipo,

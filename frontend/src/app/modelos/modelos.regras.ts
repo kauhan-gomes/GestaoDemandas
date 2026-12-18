@@ -17,6 +17,7 @@ export interface ValoresFormularioModelo {
   prazoEmDiasUteis: boolean;
   dataInicio: string;
   dataFim: string;
+  checklist?: string[];
 }
 
 /** Data de hoje no fuso local formatada como yyyy-MM-dd (para <input type="date">). */
@@ -45,6 +46,7 @@ export function montarConfiguracao(valores: ValoresFormularioModelo): Configurac
     prazoEmDiasUteis: relativo ? valores.prazoEmDiasUteis : false,
     dataInicio: valores.dataInicio,
     dataFim: valores.dataFim.trim() || null,
+    checklist: valores.checklist ?? [],
   };
 }
 
