@@ -480,3 +480,8 @@ $RECYCLE.BIN/
 
 # Vim temporary swap files
 *.swp
+
+# Pacotes locais das bibliotecas oficiais (@kauhan/ui e Kauhan.Backend) para build determinístico no Docker/Render
+!/packages/
+!/packages/*.nupkg
+!/packages/*.tgz

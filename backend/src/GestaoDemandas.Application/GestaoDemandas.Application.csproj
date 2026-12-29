@@ -1,5 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
+    <PackageReference Include="Kauhan.Backend.Application" Version="0.2.0" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\GestaoDemandas.Domain\GestaoDemandas.Domain.csproj" />
   </ItemGroup>
 </Project>

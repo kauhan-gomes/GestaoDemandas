@@ -3298,7 +3298,15 @@
         }
       },
       "DayOfWeek": {
-        "type": "integer"
+        "enum": [
+          "Sunday",
+          "Monday",
+          "Tuesday",
+          "Wednesday",
+          "Thursday",
+          "Friday",
+          "Saturday"
+        ]
       },
       "EditarTicketRequest": {
         "required": [
@@ -3537,7 +3545,11 @@
         }
       },
       "Frequencia": {
-        "type": "integer"
+        "enum": [
+          "Diaria",
+          "Semanal",
+          "Mensal"
+        ]
       },
       "ImpedimentoDto": {
         "required": [
@@ -3865,7 +3877,10 @@
         }
       },
       "Papel": {
-        "type": "integer"
+        "enum": [
+          "Gestora",
+          "Funcionario"
+        ]
       },
       "PausaDto": {
         "required": [
@@ -3895,7 +3910,12 @@
         }
       },
       "Periodicidade": {
-        "type": "integer"
+        "enum": [
+          "Avulso",
+          "Diario",
+          "Semanal",
+          "Mensal"
+        ]
       },
       "PreviaGeracaoDto": {
         "required": [
@@ -3927,7 +3947,12 @@
         }
       },
       "Prioridade": {
-        "type": "integer"
+        "enum": [
+          "Baixa",
+          "Media",
+          "Alta",
+          "Urgente"
+        ]
       },
       "ReatribuirModeloRequest": {
         "required": [
@@ -4130,7 +4155,13 @@
         }
       },
       "StatusTicket": {
-        "type": "integer"
+        "enum": [
+          "Aberto",
+          "EmAndamento",
+          "EmImpedimento",
+          "Concluido",
+          "Cancelado"
+        ]
       },
       "TicketDto": {
         "required": [
@@ -4454,13 +4485,37 @@
         }
       },
       "TipoEventoTicket": {
-        "type": "integer"
+        "enum": [
+          "Criado",
+          "Editado",
+          "Reatribuido",
+          "Iniciado",
+          "ImpedimentoSinalizado",
+          "Retomado",
+          "Finalizado",
+          "HorariosAjustados",
+          "Cancelado",
+          "Reaberto",
+          "Pausado"
+        ]
       },
       "TipoNotificacao": {
-        "type": "integer"
+        "enum": [
+          "TicketAtribuido",
+          "ImpedimentoSinalizado",
+          "TicketFinalizado",
+          "NovoComentario",
+          "TicketReaberto",
+          "TicketCancelado"
+        ]
       },
       "TipoPrazo": {
-        "type": "integer"
+        "enum": [
+          "Indefinido",
+          "FimDoExpediente",
+          "FimDoPeriodo",
+          "Relativo"
+        ]
       },
       "TrocarSenhaRequest": {
         "required": [

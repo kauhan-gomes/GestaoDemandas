@@ -1,7 +1,3 @@
-using System.Globalization;
-using System.Text.Encodings.Web;
-using System.Text.Json.Serialization;
-using GestaoDemandas.Api.Erros;
 using GestaoDemandas.Api.Recorrencia;
 using GestaoDemandas.Api.Seguranca;
 using GestaoDemandas.Api.TempoReal;
@@ -14,26 +10,19 @@ using GestaoDemandas.Application.Recorrencia;
 using GestaoDemandas.Application.Tickets;
 using GestaoDemandas.Infrastructure;
 using GestaoDemandas.Infrastructure.Identidade;
+using Kauhan.Backend.Web.Hosting;
+using Kauhan.Backend.Web.Security;
 using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Render define a porta em PORT sem precisar de shell no container chiseled.
-if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("ASPNETCORE_URLS")) &&
-    int.TryParse(Environment.GetEnvironmentVariable("PORT"), NumberStyles.Integer, CultureInfo.InvariantCulture, out var porta) &&
-    porta is > 0 and <= 65535)
-{
-    builder.WebHost.UseUrls(string.Create(CultureInfo.InvariantCulture, $"http://0.0.0.0:{porta}"));
-}
+builder.ConfigureKauhanContainerPort();
 
-// JSON: enums como texto e escape de caracteres HTML (<, >, &, ') em todas as respostas (defesa em profundidade contra XSS).
-builder.Services.AddControllers()
-    .AddJsonOptions(o =>
-    {
-        o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
-        o.JsonSerializerOptions.Encoder = JavaScriptEncoder.Default;
-    });
-builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.Encoder = JavaScriptEncoder.Default);
+builder.Services.AddControllers();
+builder.Services.AddKauhanSafeJson();
 builder.Services.Configure<ForwardedHeadersOptions>(o =>
 {
     o.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
@@ -42,8 +31,26 @@ builder.Services.Configure<ForwardedHeadersOptions>(o =>
     o.KnownProxies.Clear();
 });
 builder.Services.AddOpenApi();
-builder.Services.AddProblemDetails();
-builder.Services.AddExceptionHandler<TratadorExcecoes>();
+builder.Services.AddKauhanProblemDetails(o =>
+{
+    o.UnexpectedErrorDetail = "Ocorreu um erro inesperado. Tente novamente.";
+    o.CustomExceptionMapper = ex => ex switch
+    {
+        DbUpdateConcurrencyException => new ProblemDetails
+        {
+            Status = StatusCodes.Status409Conflict,
+            Title = "Conflito.",
+            Detail = "O registro foi alterado por outra pessoa. Recarregue e tente novamente.",
+        },
+        DbUpdateException { InnerException: PostgresException { SqlState: PostgresErrorCodes.UniqueViolation } } => new ProblemDetails
+        {
+            Status = StatusCodes.Status409Conflict,
+            Title = "Conflito.",
+            Detail = "Já existe um registro com estes dados.",
+        },
+        _ => null,
+    };
+});
 builder.Services.AddAuthorization(Politicas.Configurar);
 builder.Services.AddRateLimiter(LimitesRequisicao.Configurar);
 builder.Services.AddSignalR();
@@ -70,17 +77,7 @@ await app.Services.SemearGestoraInicialAsync().ConfigureAwait(false);
 
 app.UseForwardedHeaders();
 app.UseExceptionHandler();
-app.Use(async (contexto, proximo) =>
-{
-    var cabecalhos = contexto.Response.Headers;
-    cabecalhos.XContentTypeOptions = "nosniff";
-    cabecalhos.XFrameOptions = "DENY";
-    cabecalhos["Referrer-Policy"] = "no-referrer";
-    cabecalhos.ContentSecurityPolicy = contexto.Request.Path.StartsWithSegments("/api", StringComparison.OrdinalIgnoreCase)
-        ? "default-src 'none'; frame-ancestors 'none'"
-        : "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'";
-    await proximo(contexto).ConfigureAwait(false);
-});
+app.UseKauhanSecurityHeaders();
 
 // Documento OpenAPI só fora de produção (dev e testes de contrato).
 if (app.Environment.IsDevelopment() || app.Environment.IsEnvironment("Testes"))
@@ -98,27 +95,7 @@ app.UseWhen(
     ctx => !ctx.Request.Path.StartsWithSegments("/health", StringComparison.OrdinalIgnoreCase),
     ramo => ramo.UseHttpsRedirection());
 
-var temSpa = !string.IsNullOrEmpty(app.Environment.WebRootPath) &&
-    File.Exists(Path.Combine(app.Environment.WebRootPath, "index.html"));
-
-if (temSpa)
-{
-    app.UseDefaultFiles();
-    app.UseStaticFiles(new StaticFileOptions
-    {
-        OnPrepareResponse = ctx =>
-        {
-            var nome = ctx.File.Name;
-            // index.html e ícones/manifesto na raiz sempre revalidam para nunca servir versão antiga do cache.
-            if (nome.Equals("index.html", StringComparison.OrdinalIgnoreCase) ||
-                nome.StartsWith("favicon.", StringComparison.OrdinalIgnoreCase) ||
-                nome.EndsWith(".webmanifest", StringComparison.OrdinalIgnoreCase))
-            {
-                ctx.Context.Response.Headers.CacheControl = "no-cache";
-            }
-        },
-    });
-}
+app.UseKauhanSpaStaticAssets();
 
 // UseRouting explícito após UseStaticFiles garante que arquivos reais em wwwroot (.js, .css, fontes)
 // sejam servidos com seu MIME type antes de qualquer endpoint (incluindo o fallback da SPA).
@@ -131,11 +108,7 @@ app.UseRateLimiter();
 app.MapHealthChecks("/health").AllowAnonymous();
 app.MapControllers();
 app.MapHub<DemandasHub>(DemandasHub.Rota);
-
-if (temSpa)
-{
-    app.MapFallbackToFile("{*path:regex(^(?!api(?:/|$)|hubs(?:/|$)).*$)}", "index.html").AllowAnonymous();
-}
+app.MapKauhanSpaFallback();
 
 await app.RunAsync().ConfigureAwait(false);
 

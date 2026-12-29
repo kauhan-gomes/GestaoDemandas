@@ -3,6 +3,7 @@
 # 1) Build do frontend Angular (produção, fontes e ícones locais, sem scripts pós-instalação)
 FROM node:24-alpine AS frontend-build
 WORKDIR /src/frontend
+COPY packages/ /src/packages/
 COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci --ignore-scripts
 COPY frontend/ ./
@@ -12,7 +13,8 @@ RUN npm run build
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS backend-build
 WORKDIR /src/backend
 COPY .editorconfig /src/.editorconfig
-COPY backend/Directory.Build.props backend/GestaoDemandas.slnx ./
+COPY packages/ /src/packages/
+COPY backend/nuget.config backend/Directory.Build.props backend/GestaoDemandas.slnx ./
 COPY backend/src/GestaoDemandas.Domain/GestaoDemandas.Domain.csproj src/GestaoDemandas.Domain/
 COPY backend/src/GestaoDemandas.Application/GestaoDemandas.Application.csproj src/GestaoDemandas.Application/
 COPY backend/src/GestaoDemandas.Infrastructure/GestaoDemandas.Infrastructure.csproj src/GestaoDemandas.Infrastructure/

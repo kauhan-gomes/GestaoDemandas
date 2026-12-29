@@ -1,7 +1,7 @@
 namespace GestaoDemandas.Domain.Comum;
 
-/// <summary>Violação de uma regra de negócio do domínio.</summary>
-public sealed class DomainException : Exception
+/// <summary>Violação de uma regra de negócio do domínio (integrada ao kernel Kauhan.Backend.Domain).</summary>
+public sealed class DomainException : Kauhan.Backend.Domain.DomainException
 {
     public DomainException()
     {
