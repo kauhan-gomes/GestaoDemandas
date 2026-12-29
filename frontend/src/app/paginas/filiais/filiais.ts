@@ -1,16 +1,18 @@
 import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
-import { MatButtonModule } from '@angular/material/button';
-import { MatCardModule } from '@angular/material/card';
-import { MatCheckboxModule } from '@angular/material/checkbox';
-import { MatDialog } from '@angular/material/dialog';
-import { MatDividerModule } from '@angular/material/divider';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatIconModule } from '@angular/material/icon';
-import { MatInputModule } from '@angular/material/input';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
-import { MatSnackBar } from '@angular/material/snack-bar';
-import { firstValueFrom } from 'rxjs';
+import {
+  KuiBadge,
+  KuiButton,
+  KuiCallout,
+  KuiCard,
+  KuiCheckbox,
+  KuiEmptyState,
+  KuiFormField,
+  KuiIconButton,
+  KuiInput,
+  KuiProgressBar,
+  KuiToastService,
+} from '@kauhan/ui';
 import { DiaSemana, FilialDetalhe, FilialResumo, NovaFilial, ROTULO_DIA } from '../../admin/admin.modelos';
 import {
   expedientesParaGrade,
@@ -22,19 +24,22 @@ import {
 import { FiliaisService } from '../../admin/filiais.service';
 import { DialogoFilial } from './dialogo-filial';
 
-/** Gestão de filiais (gestora): cadastro, expediente semanal (com sábado), feriados e ativação. */
+/** Gestão de filiais (gestora) usando componentes @kauhan/ui. */
 @Component({
   selector: 'app-filiais',
   imports: [
     ReactiveFormsModule,
-    MatButtonModule,
-    MatCardModule,
-    MatCheckboxModule,
-    MatDividerModule,
-    MatFormFieldModule,
-    MatIconModule,
-    MatInputModule,
-    MatProgressBarModule,
+    KuiBadge,
+    KuiButton,
+    KuiCallout,
+    KuiCard,
+    KuiCheckbox,
+    KuiEmptyState,
+    KuiFormField,
+    KuiIconButton,
+    KuiInput,
+    KuiProgressBar,
+    DialogoFilial,
   ],
   templateUrl: './filiais.html',
   styleUrl: './filiais.scss',
@@ -42,8 +47,7 @@ import { DialogoFilial } from './dialogo-filial';
 })
 export class Filiais implements OnInit {
   private readonly filiaisApi = inject(FiliaisService);
-  private readonly dialogo = inject(MatDialog);
-  private readonly avisos = inject(MatSnackBar);
+  private readonly avisos = inject(KuiToastService);
 
   readonly rotuloDia = ROTULO_DIA;
 
@@ -52,8 +56,12 @@ export class Filiais implements OnInit {
   readonly grade = signal<LinhaExpediente[]>([]);
   readonly carregando = signal(false);
   readonly salvando = signal(false);
+  readonly modalNovaFilial = signal(false);
 
-  readonly nomeCtrl = new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.maxLength(80)] });
+  readonly nomeCtrl = new FormControl('', {
+    nonNullable: true,
+    validators: [Validators.required, Validators.maxLength(80)],
+  });
   readonly feriadoDataCtrl = new FormControl('', { nonNullable: true, validators: [Validators.required] });
   readonly feriadoDescCtrl = new FormControl('', {
     nonNullable: true,
@@ -98,13 +106,15 @@ export class Filiais implements OnInit {
     }
   }
 
-  async novaFilial(): Promise<void> {
-    const dados = await firstValueFrom(this.dialogo.open<DialogoFilial, void, NovaFilial | null>(DialogoFilial).afterClosed());
-    if (!dados) return;
+  novaFilial(): void {
+    this.modalNovaFilial.set(true);
+  }
+
+  async criarFilial(dados: NovaFilial): Promise<void> {
     this.salvando.set(true);
     try {
       const criada = await this.filiaisApi.criar(dados);
-      this.avisos.open(`Filial "${criada.nome}" criada.`, 'OK', { duration: 4000 });
+      this.avisos.success(`Filial "${criada.nome}" criada.`);
       this.selecaoSeq++;
       this.aplicarDetalhe(criada);
       const todas = await this.filiaisApi.listar();
@@ -125,7 +135,7 @@ export class Filiais implements OnInit {
       const atualizada = await this.filiaisApi.renomear(atual.id, novo);
       this.aplicarDetalhe(atualizada);
       this.lista.update((l) => l.map((f) => (f.id === atualizada.id ? { ...f, nome: atualizada.nome } : f)));
-      this.avisos.open('Nome da filial atualizado.', 'OK', { duration: 4000 });
+      this.avisos.success('Nome da filial atualizado.');
     } catch {
       // Erro exibido pelo interceptor.
     } finally {
@@ -140,10 +150,10 @@ export class Filiais implements OnInit {
     try {
       if (atual.ativa) {
         await this.filiaisApi.desativar(atual.id);
-        this.avisos.open(`Filial "${atual.nome}" desativada.`, 'OK', { duration: 4000 });
+        this.avisos.info(`Filial "${atual.nome}" desativada.`);
       } else {
         await this.filiaisApi.ativar(atual.id);
-        this.avisos.open(`Filial "${atual.nome}" ativada.`, 'OK', { duration: 4000 });
+        this.avisos.success(`Filial "${atual.nome}" ativada.`);
       }
       await this.carregarLista(atual.id);
     } catch {
@@ -172,7 +182,7 @@ export class Filiais implements OnInit {
     try {
       const atualizada = await this.filiaisApi.definirExpediente(atual.id, gradeParaExpedientes(this.grade()));
       this.aplicarDetalhe(atualizada);
-      this.avisos.open('Expediente salvo.', 'OK', { duration: 4000 });
+      this.avisos.success('Expediente salvo.');
     } catch {
       // Erro exibido pelo interceptor.
     } finally {
@@ -191,7 +201,7 @@ export class Filiais implements OnInit {
       this.aplicarDetalhe(atualizada);
       this.feriadoDataCtrl.setValue('');
       this.feriadoDescCtrl.setValue('');
-      this.avisos.open('Data sem expediente adicionada.', 'OK', { duration: 4000 });
+      this.avisos.success('Data sem expediente adicionada.');
     } catch {
       // Erro exibido pelo interceptor.
     } finally {
@@ -206,7 +216,7 @@ export class Filiais implements OnInit {
     try {
       const atualizada = await this.filiaisApi.removerDataSemExpediente(atual.id, data);
       this.aplicarDetalhe(atualizada);
-      this.avisos.open('Data sem expediente removida.', 'OK', { duration: 4000 });
+      this.avisos.info('Data sem expediente removida.');
     } catch {
       // Erro exibido pelo interceptor.
     } finally {

@@ -1,16 +1,34 @@
 import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  DestroyRef,
+  effect,
+  inject,
+  input,
+  model,
+  OnInit,
+  output,
+  signal,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { MatButtonModule } from '@angular/material/button';
-import { MatCheckboxModule } from '@angular/material/checkbox';
-import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatIconModule } from '@angular/material/icon';
-import { MatInputModule } from '@angular/material/input';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
-import { MatSelectModule } from '@angular/material/select';
+import {
+  KuiBadge,
+  KuiButton,
+  KuiCallout,
+  KuiCheckbox,
+  KuiChecklistEditor,
+  KuiChecklistItem,
+  KuiDurationPresets,
+  KuiFormField,
+  KuiIconButton,
+  KuiInput,
+  KuiModal,
+  KuiProgressBar,
+} from '@kauhan/ui';
 import { debounceTime } from 'rxjs';
 import { DIAS_SEMANA, DiaSemana, ROTULO_DIA } from '../../admin/admin.modelos';
 import { normalizarHora } from '../../admin/admin.regras';
@@ -30,193 +48,243 @@ import {
 import { hojeIsoLocal, montarConfiguracao } from '../../modelos/modelos.regras';
 import { ModelosService } from '../../modelos/modelos.service';
 import { ResponsavelOpcao } from '../../tickets/dialogo-ticket';
-import { EditorChecklist } from '../../tickets/editor-checklist';
 import { PRIORIDADES, Prioridade, ROTULO_PRIORIDADE } from '../../tickets/tickets.modelos';
-
-export interface DadosDialogoModelo {
-  modelo?: ModeloRecorrente;
-  responsaveis?: ResponsavelOpcao[];
-}
 
 export type ResultadoDialogoModelo = CriarModelo | ConfiguracaoModelo;
 
-/** Diálogo de criação/edição de modelo recorrente com prévia ao vivo das próximas 5 gerações. */
+/** Modal (@kauhan/ui) de criação/edição de modelo recorrente com prévia ao vivo das próximas 5 gerações. */
 @Component({
   selector: 'app-dialogo-modelo',
   imports: [
     DatePipe,
     ReactiveFormsModule,
-    MatDialogModule,
-    MatFormFieldModule,
-    MatInputModule,
-    MatSelectModule,
-    MatCheckboxModule,
-    MatButtonModule,
-    MatIconModule,
-    MatProgressBarModule,
-    EditorChecklist,
+    KuiModal,
+    KuiFormField,
+    KuiInput,
+    KuiCheckbox,
+    KuiButton,
+    KuiIconButton,
+    KuiProgressBar,
+    KuiCallout,
+    KuiBadge,
+    KuiDurationPresets,
+    KuiChecklistEditor,
   ],
   template: `
-    <h2 mat-dialog-title>{{ ehEdicao ? 'Editar modelo recorrente' : 'Novo modelo recorrente' }}</h2>
-    <mat-dialog-content>
+    <kui-modal
+      [(open)]="aberto"
+      [title]="ehEdicao() ? 'Editar modelo recorrente' : 'Novo modelo recorrente'"
+      size="lg"
+    >
       <div class="grade-dialogo">
         <form [formGroup]="form" class="formulario">
-          <mat-form-field appearance="outline">
-            <mat-label>Título do ticket gerado</mat-label>
-            <input matInput maxlength="150" formControlName="titulo" data-testid="modelo-titulo" />
-            @if (form.controls.titulo.hasError('required')) {
-              <mat-error>Informe o título.</mat-error>
-            }
-          </mat-form-field>
+          <kui-form-field
+            label="Título do ticket gerado"
+            forId="modelo-titulo"
+            required
+            [error]="form.controls.titulo.touched && form.controls.titulo.hasError('required') ? 'Informe o título.' : ''"
+          >
+            <input
+              kui-input
+              id="modelo-titulo"
+              maxlength="150"
+              formControlName="titulo"
+              [invalid]="form.controls.titulo.touched && form.controls.titulo.invalid"
+              data-testid="modelo-titulo"
+            />
+          </kui-form-field>
 
-          <mat-form-field appearance="outline">
-            <mat-label>Descrição (opcional)</mat-label>
-            <textarea matInput rows="2" maxlength="4000" formControlName="descricao" data-testid="modelo-descricao"></textarea>
-          </mat-form-field>
+          <kui-form-field label="Descrição (opcional)" forId="modelo-descricao">
+            <textarea
+              kui-textarea
+              id="modelo-descricao"
+              rows="2"
+              maxlength="4000"
+              formControlName="descricao"
+              data-testid="modelo-descricao"
+            ></textarea>
+          </kui-form-field>
 
           <div class="linha-dupla">
-            <mat-form-field appearance="outline">
-              <mat-label>Prioridade</mat-label>
-              <mat-select formControlName="prioridade" data-testid="modelo-prioridade">
+            <kui-form-field label="Prioridade" forId="modelo-prioridade">
+              <select kui-select id="modelo-prioridade" formControlName="prioridade" data-testid="modelo-prioridade">
                 @for (p of prioridades; track p) {
-                  <mat-option [value]="p">{{ rotuloPrioridade[p] }}</mat-option>
+                  <option [value]="p">{{ rotuloPrioridade[p] }}</option>
                 }
-              </mat-select>
-            </mat-form-field>
+              </select>
+            </kui-form-field>
 
-            @if (!ehEdicao) {
-              <mat-form-field appearance="outline">
-                <mat-label>Responsável</mat-label>
-                <mat-select formControlName="responsavelId" data-testid="modelo-responsavel">
-                  @for (r of responsaveis; track r.id) {
-                    <mat-option [value]="r.id">
-                      {{ r.nome }} — {{ r.filialNome }}
-                      @if (r.resumoCarga) {
-                        · ({{ r.resumoCarga }})
-                      }
-                    </mat-option>
+            @if (!ehEdicao()) {
+              <kui-form-field
+                label="Responsável"
+                forId="modelo-responsavel"
+                required
+                [error]="form.controls.responsavelId.touched && form.controls.responsavelId.invalid ? 'Selecione o responsável.' : ''"
+              >
+                <select
+                  kui-select
+                  id="modelo-responsavel"
+                  formControlName="responsavelId"
+                  [invalid]="form.controls.responsavelId.touched && form.controls.responsavelId.invalid"
+                  data-testid="modelo-responsavel"
+                >
+                  <option value="" disabled>Selecione o responsável...</option>
+                  @for (r of responsaveis(); track r.id) {
+                    <option [value]="r.id">
+                      {{ r.nome }} — {{ r.filialNome }}{{ r.resumoCarga ? ' · (' + r.resumoCarga + ')' : '' }}
+                    </option>
                   }
-                </mat-select>
-                @if (form.controls.responsavelId.hasError('required')) {
-                  <mat-error>Selecione o responsável.</mat-error>
-                }
-              </mat-form-field>
-            } @else {
+                </select>
+              </kui-form-field>
+            } @else if (modelo(); as m) {
               <div class="responsavel-fixo">
                 <span class="rotulo-mini">Responsável</span>
-                <strong>{{ dados.modelo!.responsavelNome }}</strong>
-                <span class="sub-mini">{{ dados.modelo!.filialNome }}</span>
+                <strong>{{ m.responsavelNome }}</strong>
+                <span class="sub-mini">{{ m.filialNome }}</span>
               </div>
             }
           </div>
 
           <div class="linha-dupla">
-            <mat-form-field appearance="outline">
-              <mat-label>Frequência</mat-label>
-              <mat-select formControlName="frequencia" (selectionChange)="aoMudarFrequencia()" data-testid="modelo-frequencia">
+            <kui-form-field label="Frequência" forId="modelo-frequencia">
+              <select
+                kui-select
+                id="modelo-frequencia"
+                formControlName="frequencia"
+                (change)="aoMudarFrequencia()"
+                data-testid="modelo-frequencia"
+              >
                 @for (f of frequencias; track f) {
-                  <mat-option [value]="f">{{ rotuloFrequencia[f] }}</mat-option>
+                  <option [value]="f">{{ rotuloFrequencia[f] }}</option>
                 }
-              </mat-select>
-            </mat-form-field>
+              </select>
+            </kui-form-field>
 
             @if (form.controls.frequencia.value === 'Semanal') {
-              <mat-form-field appearance="outline">
-                <mat-label>Dia da semana</mat-label>
-                <mat-select formControlName="diaSemana" data-testid="modelo-dia-semana">
+              <kui-form-field label="Dia da semana" forId="modelo-dia-semana">
+                <select kui-select id="modelo-dia-semana" formControlName="diaSemana" data-testid="modelo-dia-semana">
                   @for (d of diasSemana; track d) {
-                    <mat-option [value]="d">{{ rotuloDia[d] }}</mat-option>
+                    <option [value]="d">{{ rotuloDia[d] }}</option>
                   }
-                </mat-select>
-              </mat-form-field>
+                </select>
+              </kui-form-field>
             } @else if (form.controls.frequencia.value === 'Mensal') {
-              <mat-form-field appearance="outline">
-                <mat-label>Dia do mês (1 a 31)</mat-label>
-                <input matInput type="number" min="1" max="31" formControlName="diaMes" data-testid="modelo-dia-mes" />
-                @if (form.controls.diaMes.invalid) {
-                  <mat-error>Informe um dia entre 1 e 31.</mat-error>
-                }
-              </mat-form-field>
+              <kui-form-field
+                label="Dia do mês (1 a 31)"
+                forId="modelo-dia-mes"
+                [error]="form.controls.diaMes.invalid ? 'Informe um dia entre 1 e 31.' : ''"
+              >
+                <input
+                  kui-input
+                  id="modelo-dia-mes"
+                  type="number"
+                  min="1"
+                  max="31"
+                  formControlName="diaMes"
+                  [invalid]="form.controls.diaMes.invalid"
+                  data-testid="modelo-dia-mes"
+                />
+              </kui-form-field>
             }
           </div>
 
-          <mat-checkbox formControlName="somenteDiasUteis" class="check" data-testid="modelo-somente-dias-uteis">
+          <kui-checkbox formControlName="somenteDiasUteis" data-testid="modelo-somente-dias-uteis">
             Somente dias úteis (respeita expediente e feriados da filial)
-          </mat-checkbox>
+          </kui-checkbox>
 
-          <mat-form-field appearance="outline">
-            <mat-label>Regra de prazo</mat-label>
-            <mat-select formControlName="tipoPrazo" (selectionChange)="aoMudarTipoPrazo()" data-testid="modelo-tipo-prazo">
+          <kui-form-field label="Regra de prazo" forId="modelo-tipo-prazo">
+            <select
+              kui-select
+              id="modelo-tipo-prazo"
+              formControlName="tipoPrazo"
+              (change)="aoMudarTipoPrazo()"
+              data-testid="modelo-tipo-prazo"
+            >
               @for (t of tiposPrazo; track t) {
-                <mat-option [value]="t">{{ rotuloTipoPrazo[t] }}</mat-option>
+                <option [value]="t">{{ rotuloTipoPrazo[t] }}</option>
               }
-            </mat-select>
-          </mat-form-field>
+            </select>
+          </kui-form-field>
 
           @if (form.controls.tipoPrazo.value === 'Relativo') {
             <div class="linha-dupla">
-              <mat-form-field appearance="outline">
-                <mat-label>Dias após geração</mat-label>
-                <input matInput type="number" min="0" max="365" formControlName="prazoDias" data-testid="modelo-prazo-dias" />
-              </mat-form-field>
-              <mat-form-field appearance="outline">
-                <mat-label>Horário do prazo</mat-label>
-                <input matInput type="time" formControlName="prazoHora" data-testid="modelo-prazo-hora" />
-              </mat-form-field>
+              <kui-form-field label="Dias após geração" forId="modelo-prazo-dias">
+                <input
+                  kui-input
+                  id="modelo-prazo-dias"
+                  type="number"
+                  min="0"
+                  max="365"
+                  formControlName="prazoDias"
+                  data-testid="modelo-prazo-dias"
+                />
+              </kui-form-field>
+              <kui-form-field label="Horário do prazo" forId="modelo-prazo-hora">
+                <input
+                  kui-input
+                  id="modelo-prazo-hora"
+                  type="time"
+                  formControlName="prazoHora"
+                  data-testid="modelo-prazo-hora"
+                />
+              </kui-form-field>
             </div>
-            <mat-checkbox formControlName="prazoEmDiasUteis" class="check" data-testid="modelo-prazo-dias-uteis">
+            <kui-checkbox formControlName="prazoEmDiasUteis" data-testid="modelo-prazo-dias-uteis">
               Contar prazo somente em dias úteis
-            </mat-checkbox>
+            </kui-checkbox>
           }
 
           <div class="linha-dupla">
-            <mat-form-field appearance="outline">
-              <mat-label>Início da vigência</mat-label>
-              <input matInput type="date" formControlName="dataInicio" data-testid="modelo-data-inicio" />
-            </mat-form-field>
-            <mat-form-field appearance="outline">
-              <mat-label>Fim da vigência (opcional)</mat-label>
-              <input matInput type="date" formControlName="dataFim" data-testid="modelo-data-fim" />
-            </mat-form-field>
+            <kui-form-field label="Início da vigência" forId="modelo-data-inicio">
+              <input
+                kui-input
+                id="modelo-data-inicio"
+                type="date"
+                formControlName="dataInicio"
+                data-testid="modelo-data-inicio"
+              />
+            </kui-form-field>
+            <kui-form-field label="Fim da vigência (opcional)" forId="modelo-data-fim">
+              <input
+                kui-input
+                id="modelo-data-fim"
+                type="date"
+                formControlName="dataFim"
+                data-testid="modelo-data-fim"
+              />
+            </kui-form-field>
           </div>
 
-          <mat-form-field appearance="outline">
-            <mat-label>Tempo estimado por ocorrência em minutos (opcional)</mat-label>
+          <kui-form-field
+            label="Tempo estimado por ocorrência em minutos (opcional)"
+            forId="modelo-tempo-estimado"
+            hint="Herdado por cada ticket gerado (5 a 2400 min)."
+            [error]="form.controls.tempoEstimadoMinutos.invalid ? 'Informe entre 5 e 2400 minutos.' : ''"
+          >
             <input
-              matInput
+              kui-input
+              id="modelo-tempo-estimado"
               type="number"
               min="5"
               max="2400"
               placeholder="Ex.: 30"
               formControlName="tempoEstimadoMinutos"
+              [invalid]="form.controls.tempoEstimadoMinutos.invalid"
               data-testid="modelo-tempo-estimado"
             />
-            <mat-hint>Herdado por cada ticket gerado (5 a 2400 min).</mat-hint>
-            @if (form.controls.tempoEstimadoMinutos.invalid) {
-              <mat-error>Informe entre 5 e 2400 minutos.</mat-error>
-            }
-          </mat-form-field>
+          </kui-form-field>
 
-          <div class="atalhos-tempo" aria-label="Atalhos de tempo estimado">
-            <span class="rotulo-atalho">Atalhos:</span>
-            @for (op of atalhosEstimativa; track op.minutos) {
-              <button
-                type="button"
-                class="pilula-tempo"
-                [class.ativa]="form.controls.tempoEstimadoMinutos.value === op.minutos"
-                (click)="definirEstimativa(op.minutos)"
-              >
-                {{ op.rotulo }}
-              </button>
-            }
-            @if (form.controls.tempoEstimadoMinutos.value !== null) {
-              <button type="button" class="pilula-tempo pilula-limpar" (click)="definirEstimativa(null)">
-                Limpar
-              </button>
-            }
-          </div>
+          <kui-duration-presets
+            [value]="form.controls.tempoEstimadoMinutos.value"
+            (valueChange)="definirEstimativa($event)"
+            ariaLabel="Atalhos de tempo estimado"
+          />
 
-          <app-editor-checklist [(itens)]="checklist" />
+          <kui-checklist-editor
+            heading="Checklist padrão (opcional)"
+            placeholder="Ex.: Conferir documentos..."
+            [(items)]="checklistItems"
+          />
         </form>
 
         <aside class="painel-previa" data-testid="painel-previa">
@@ -226,22 +294,26 @@ export type ResultadoDialogoModelo = CriarModelo | ConfiguracaoModelo;
               <p>Calculado no calendário real da filial do responsável.</p>
             </div>
             <button
-              mat-icon-button
+              kui-icon-button
+              variant="ghost"
+              size="sm"
               type="button"
               (click)="atualizarPrevia()"
               [disabled]="carregandoPrevia()"
               aria-label="Atualizar prévia"
             >
-              <mat-icon>refresh</mat-icon>
+              <span aria-hidden="true">↻</span>
             </button>
           </div>
 
           @if (carregandoPrevia()) {
-            <mat-progress-bar mode="indeterminate" class="progresso" />
+            <kui-progress-bar indeterminate size="xs" class="progresso" label="Calculando prévia" />
           }
 
           @if (erroPrevia(); as erro) {
-            <p class="erro-previa" role="alert" data-testid="previa-erro">{{ erro }}</p>
+            <kui-callout tone="danger">
+              <span role="alert" data-testid="previa-erro">{{ erro }}</span>
+            </kui-callout>
           } @else if (previa().length === 0) {
             <p class="vazio-previa">
               Selecione o responsável e a regra para visualizar as próximas datas de geração.
@@ -251,7 +323,7 @@ export type ResultadoDialogoModelo = CriarModelo | ConfiguracaoModelo;
               @for (item of previa(); track item.chavePeriodo) {
                 <li data-testid="item-previa">
                   <div class="previa-linha-topo">
-                    <span class="chave">{{ item.chavePeriodo }}</span>
+                    <kui-badge tone="primary" size="sm" mono>{{ item.chavePeriodo }}</kui-badge>
                     <span class="geracao">{{ item.instanteGeracao | date: 'dd/MM/yyyy HH:mm' }}</span>
                   </div>
                   <div class="previa-prazo">
@@ -268,37 +340,37 @@ export type ResultadoDialogoModelo = CriarModelo | ConfiguracaoModelo;
           }
         </aside>
       </div>
-    </mat-dialog-content>
-    <mat-dialog-actions align="end">
-      <button mat-button type="button" [mat-dialog-close]="null">Cancelar</button>
-      <button
-        mat-flat-button
-        type="button"
-        (click)="confirmar()"
-        [disabled]="form.invalid"
-        data-testid="modelo-salvar"
-      >
-        {{ ehEdicao ? 'Salvar alterações' : 'Criar modelo' }}
-      </button>
-    </mat-dialog-actions>
+
+      <ng-container kuiModalFooter>
+        <button kui-button variant="ghost" type="button" (click)="aberto.set(false)">Cancelar</button>
+        <button
+          kui-button
+          variant="primary"
+          type="button"
+          (click)="confirmar()"
+          [disabled]="form.invalid"
+          data-testid="modelo-salvar"
+        >
+          {{ ehEdicao() ? 'Salvar alterações' : 'Criar modelo' }}
+        </button>
+      </ng-container>
+    </kui-modal>
   `,
   styles: `
     .grade-dialogo {
       display: grid;
-      grid-template-columns: minmax(0, 1.3fr) minmax(260px, 0.9fr);
+      grid-template-columns: minmax(0, 1.35fr) minmax(250px, 0.9fr);
       gap: 20px;
-      padding-top: 6px;
-      min-width: min(820px, 86vw);
+      padding-top: 4px;
 
       @media (max-width: 780px) {
         grid-template-columns: 1fr;
-        min-width: min(460px, 86vw);
       }
     }
     .formulario {
       display: flex;
       flex-direction: column;
-      gap: 4px;
+      gap: 10px;
     }
     .linha-dupla {
       display: grid;
@@ -309,66 +381,30 @@ export type ResultadoDialogoModelo = CriarModelo | ConfiguracaoModelo;
         grid-template-columns: 1fr;
       }
     }
-    .check {
-      margin: -4px 0 12px;
-    }
-    .atalhos-tempo {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 6px;
-      margin: -2px 0 8px;
-    }
-    .rotulo-atalho {
-      font-size: 0.78rem;
-      color: var(--texto-secundario);
-      margin-right: 2px;
-    }
-    .pilula-tempo {
-      border: 1px solid var(--borda-sutil);
-      background: var(--superficie-suave);
-      color: var(--texto-primario);
-      border-radius: 999px;
-      padding: 3px 10px;
-      font-size: 0.76rem;
-      font-weight: 500;
-      cursor: pointer;
-
-      &.ativa {
-        background: var(--acento-suave);
-        border-color: var(--acento);
-        color: var(--acento);
-        font-weight: 600;
-      }
-    }
-    .pilula-limpar {
-      color: var(--texto-secundario);
-    }
     .responsavel-fixo {
       display: flex;
       flex-direction: column;
       justify-content: center;
       padding: 8px 12px;
       border-radius: 12px;
-      background: var(--superficie-suave);
-      border: 1px solid var(--borda-sutil);
-      margin-bottom: 20px;
+      background: var(--kui-bg-subtle);
+      border: 1px solid var(--kui-border-subtle);
     }
     .rotulo-mini {
       font-size: 0.72rem;
       text-transform: uppercase;
       letter-spacing: 0.03em;
-      color: var(--texto-secundario);
+      color: var(--kui-text-secondary);
     }
     .sub-mini {
       font-size: 0.8rem;
-      color: var(--texto-secundario);
+      color: var(--kui-text-secondary);
     }
     .painel-previa {
       padding: 16px;
       border-radius: 16px;
-      background: var(--superficie-suave);
-      border: 1px solid var(--borda-sutil);
+      background: var(--kui-bg-subtle);
+      border: 1px solid var(--kui-border-subtle);
       align-self: start;
     }
     .previa-topo {
@@ -381,33 +417,20 @@ export type ResultadoDialogoModelo = CriarModelo | ConfiguracaoModelo;
       h3 {
         margin: 0;
         font-size: 0.96rem;
-        font-weight: 650;
+        font-weight: 700;
         letter-spacing: -0.015em;
       }
 
       p {
         margin: 3px 0 0;
         font-size: 0.78rem;
-        color: var(--texto-secundario);
+        color: var(--kui-text-secondary);
       }
-    }
-    .progresso {
-      margin-bottom: 10px;
-      border-radius: 999px;
-      overflow: hidden;
-    }
-    .erro-previa {
-      margin: 0;
-      padding: 10px 12px;
-      border-radius: 10px;
-      background: rgba(215, 0, 21, 0.08);
-      color: var(--mat-sys-error);
-      font-size: 0.83rem;
     }
     .vazio-previa {
       margin: 0;
       font-size: 0.84rem;
-      color: var(--texto-secundario);
+      color: var(--kui-text-secondary);
     }
     .lista-previa {
       list-style: none;
@@ -420,8 +443,8 @@ export type ResultadoDialogoModelo = CriarModelo | ConfiguracaoModelo;
       li {
         padding: 10px 12px;
         border-radius: 12px;
-        background: var(--superficie-cartao);
-        border: 1px solid var(--borda-sutil);
+        background: var(--kui-bg-surface);
+        border: 1px solid var(--kui-border-subtle);
         font-variant-numeric: tabular-nums;
       }
     }
@@ -432,35 +455,28 @@ export type ResultadoDialogoModelo = CriarModelo | ConfiguracaoModelo;
       gap: 8px;
       margin-bottom: 4px;
     }
-    .chave {
-      font-family: ui-monospace, 'SF Mono', Consolas, monospace;
-      font-size: 0.76rem;
-      font-weight: 600;
-      padding: 1px 8px;
-      border-radius: 999px;
-      background: var(--acento-suave);
-      color: var(--acento);
-    }
     .geracao {
       font-size: 0.82rem;
       font-weight: 500;
-      color: var(--texto-primario);
+      color: var(--kui-text-primary);
     }
     .previa-prazo {
       font-size: 0.79rem;
-      color: var(--texto-secundario);
+      color: var(--kui-text-secondary);
     }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DialogoModelo implements OnInit {
-  readonly dados = inject<DadosDialogoModelo>(MAT_DIALOG_DATA);
-  private readonly referencia = inject(MatDialogRef<DialogoModelo, ResultadoDialogoModelo | null>);
+  readonly aberto = model<boolean>(false);
+  readonly modelo = input<ModeloRecorrente | null>(null);
+  readonly responsaveis = input<readonly ResponsavelOpcao[]>([]);
+  readonly salvo = output<ResultadoDialogoModelo>();
+
   private readonly modelosApi = inject(ModelosService);
   private readonly destroyRef = inject(DestroyRef);
 
-  readonly ehEdicao = Boolean(this.dados.modelo);
-  readonly responsaveis = this.dados.responsaveis ?? [];
+  readonly ehEdicao = computed(() => Boolean(this.modelo()));
   readonly prioridades = PRIORIDADES;
   readonly frequencias = FREQUENCIAS;
   readonly tiposPrazo = TIPOS_PRAZO;
@@ -473,66 +489,95 @@ export class DialogoModelo implements OnInit {
   readonly previa = signal<PreviaGeracao[]>([]);
   readonly carregandoPrevia = signal(false);
   readonly erroPrevia = signal<string | null>(null);
-  readonly checklist = signal<string[]>([...(this.dados.modelo?.checklist ?? [])]);
-  readonly atalhosEstimativa = [
-    { minutos: 15, rotulo: '15 min' },
-    { minutos: 30, rotulo: '30 min' },
-    { minutos: 60, rotulo: '1 h' },
-    { minutos: 120, rotulo: '2 h' },
-    { minutos: 240, rotulo: '4 h' },
-  ];
+  readonly checklistItems = signal<readonly KuiChecklistItem[]>([]);
 
   private chamadaPrevia = 0;
 
   readonly form = new FormGroup({
-    titulo: new FormControl(this.dados.modelo?.titulo ?? '', {
+    titulo: new FormControl('', {
       nonNullable: true,
       validators: [Validators.required, Validators.maxLength(150)],
     }),
-    descricao: new FormControl(this.dados.modelo?.descricao ?? '', {
+    descricao: new FormControl('', {
       nonNullable: true,
       validators: [Validators.maxLength(4000)],
     }),
-    prioridade: new FormControl<Prioridade>(this.dados.modelo?.prioridade ?? 'Media', { nonNullable: true }),
-    responsavelId: new FormControl(this.dados.modelo?.responsavelId ?? '', {
-      nonNullable: true,
-      validators: this.ehEdicao ? [] : [Validators.required],
-    }),
-    frequencia: new FormControl<Frequencia>(this.dados.modelo?.frequencia ?? 'Diaria', { nonNullable: true }),
-    diaSemana: new FormControl<DiaSemana | null>(this.dados.modelo?.diaSemana ?? 'Monday'),
-    diaMes: new FormControl<number | null>(this.dados.modelo?.diaMes ?? 1),
-    somenteDiasUteis: new FormControl(this.dados.modelo?.somenteDiasUteis ?? true, { nonNullable: true }),
-    tipoPrazo: new FormControl<TipoPrazo>(this.dados.modelo?.tipoPrazo ?? 'FimDoExpediente', { nonNullable: true }),
-    prazoDias: new FormControl<number | null>(this.dados.modelo?.prazoDias ?? 1),
-    prazoHora: new FormControl(this.dados.modelo?.prazoHora ? normalizarHora(this.dados.modelo.prazoHora) : '18:00', {
-      nonNullable: true,
-    }),
-    prazoEmDiasUteis: new FormControl(this.dados.modelo?.prazoEmDiasUteis ?? true, { nonNullable: true }),
-    dataInicio: new FormControl(this.dados.modelo?.dataInicio ?? hojeIsoLocal(), {
+    prioridade: new FormControl<Prioridade>('Media', { nonNullable: true }),
+    responsavelId: new FormControl('', { nonNullable: true }),
+    frequencia: new FormControl<Frequencia>('Diaria', { nonNullable: true }),
+    diaSemana: new FormControl<DiaSemana | null>('Monday'),
+    diaMes: new FormControl<number | null>(1),
+    somenteDiasUteis: new FormControl(true, { nonNullable: true }),
+    tipoPrazo: new FormControl<TipoPrazo>('FimDoExpediente', { nonNullable: true }),
+    prazoDias: new FormControl<number | null>(1),
+    prazoHora: new FormControl('18:00', { nonNullable: true }),
+    prazoEmDiasUteis: new FormControl(true, { nonNullable: true }),
+    dataInicio: new FormControl(hojeIsoLocal(), {
       nonNullable: true,
       validators: [Validators.required],
     }),
-    dataFim: new FormControl(this.dados.modelo?.dataFim ?? '', { nonNullable: true }),
-    tempoEstimadoMinutos: new FormControl<number | null>(this.dados.modelo?.tempoEstimadoMinutos ?? null, {
+    dataFim: new FormControl('', { nonNullable: true }),
+    tempoEstimadoMinutos: new FormControl<number | null>(null, {
       validators: [Validators.min(5), Validators.max(2400)],
     }),
   });
+
+  constructor() {
+    effect(() => {
+      if (!this.aberto()) return;
+      const m = this.modelo();
+      this.previa.set([]);
+      this.erroPrevia.set(null);
+      this.checklistItems.set(
+        (m?.checklist ?? []).map((t, idx) => ({ id: `m-cl-${idx}`, title: t, done: false })),
+      );
+
+      this.form.reset(
+        {
+          titulo: m?.titulo ?? '',
+          descricao: m?.descricao ?? '',
+          prioridade: m?.prioridade ?? 'Media',
+          responsavelId: m?.responsavelId ?? '',
+          frequencia: m?.frequencia ?? 'Diaria',
+          diaSemana: m?.diaSemana ?? 'Monday',
+          diaMes: m?.diaMes ?? 1,
+          somenteDiasUteis: m?.somenteDiasUteis ?? true,
+          tipoPrazo: m?.tipoPrazo ?? 'FimDoExpediente',
+          prazoDias: m?.prazoDias ?? 1,
+          prazoHora: m?.prazoHora ? normalizarHora(m.prazoHora) : '18:00',
+          prazoEmDiasUteis: m?.prazoEmDiasUteis ?? true,
+          dataInicio: m?.dataInicio ?? hojeIsoLocal(),
+          dataFim: m?.dataFim ?? '',
+          tempoEstimadoMinutos: m?.tempoEstimadoMinutos ?? null,
+        },
+        { emitEvent: false },
+      );
+
+      if (m) {
+        this.form.controls.responsavelId.clearValidators();
+      } else {
+        this.form.controls.responsavelId.setValidators([Validators.required]);
+      }
+      this.form.controls.responsavelId.updateValueAndValidity({ emitEvent: false });
+      this.aoMudarFrequencia();
+      this.aoMudarTipoPrazo();
+
+      if (m) {
+        void this.atualizarPrevia();
+      }
+    });
+  }
 
   definirEstimativa(minutos: number | null): void {
     this.form.controls.tempoEstimadoMinutos.setValue(minutos);
   }
 
   ngOnInit(): void {
-    this.aoMudarFrequencia();
-    this.aoMudarTipoPrazo();
-
     this.form.valueChanges.pipe(debounceTime(300), takeUntilDestroyed(this.destroyRef)).subscribe(() => {
-      void this.atualizarPrevia();
+      if (this.aberto()) {
+        void this.atualizarPrevia();
+      }
     });
-
-    if (this.ehEdicao) {
-      void this.atualizarPrevia();
-    }
   }
 
   aoMudarFrequencia(): void {
@@ -576,7 +621,8 @@ export class DialogoModelo implements OnInit {
 
   async atualizarPrevia(): Promise<void> {
     const bruto = this.form.getRawValue();
-    const responsavelId = this.ehEdicao ? this.dados.modelo!.responsavelId : bruto.responsavelId;
+    const m = this.modelo();
+    const responsavelId = m ? m.responsavelId : bruto.responsavelId;
     if (!responsavelId || !bruto.dataInicio) {
       this.previa.set([]);
       this.erroPrevia.set(null);
@@ -611,17 +657,19 @@ export class DialogoModelo implements OnInit {
     this.form.markAllAsTouched();
     if (this.form.invalid) return;
     const bruto = this.form.getRawValue();
-    const cfg = montarConfiguracao({ ...bruto, checklist: this.checklist() });
+    const checklist = this.checklistItems().map((i) => i.title);
+    const cfg = montarConfiguracao({ ...bruto, checklist });
     if (!cfg.titulo) {
       this.form.controls.titulo.setErrors({ required: true });
       return;
     }
 
-    if (this.ehEdicao) {
-      this.referencia.close(cfg);
+    if (this.ehEdicao()) {
+      this.salvo.emit(cfg);
     } else {
       const criar: CriarModelo = { ...cfg, responsavelId: bruto.responsavelId };
-      this.referencia.close(criar);
+      this.salvo.emit(criar);
     }
+    this.aberto.set(false);
   }
 }

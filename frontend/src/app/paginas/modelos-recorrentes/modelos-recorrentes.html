@@ -7,198 +7,209 @@
   </div>
   <div class="acoes-topo">
     <button
-      mat-stroked-button
+      kui-button
+      variant="secondary"
       type="button"
       (click)="gerarAgora()"
+      [loading]="gerando()"
       [disabled]="gerando() || carregando()"
       data-testid="botao-gerar-agora"
     >
-      <mat-icon aria-hidden="true">bolt</mat-icon>
-      Gerar agora
+      ⚡ Gerar agora
     </button>
     <button
-      mat-flat-button
+      kui-button
+      variant="primary"
       type="button"
       (click)="novoModelo()"
       [disabled]="carregando()"
       data-testid="botao-novo-modelo"
     >
-      <mat-icon aria-hidden="true">add</mat-icon>
-      Novo modelo
+      + Novo modelo
     </button>
   </div>
 </div>
 
 @if (ultimoResultado(); as res) {
-  <mat-card appearance="outlined" class="banner-geracao" data-testid="resultado-geracao">
-    <mat-card-content>
-      <div class="banner-linha">
-        <mat-icon aria-hidden="true">task_alt</mat-icon>
-        <span>
-          <strong>Geração executada:</strong>
-          {{ res.ticketsGerados }} {{ res.ticketsGerados === 1 ? 'ticket gerado' : 'tickets gerados' }} ·
-          {{ res.modelosAvaliados }} {{ res.modelosAvaliados === 1 ? 'modelo avaliado' : 'modelos avaliados' }}
-          @if (res.modelosIgnorados > 0) {
-            · {{ res.modelosIgnorados }} ignorado(s)
-          }
-        </span>
-      </div>
-      @if (res.avisos.length > 0) {
-        <ul class="avisos-geracao">
-          @for (a of res.avisos; track a) {
-            <li>{{ a }}</li>
-          }
-        </ul>
+  <kui-callout tone="success" class="banner-geracao" data-testid="resultado-geracao">
+    <div>
+      <strong>Geração executada:</strong>
+      {{ res.ticketsGerados }} {{ res.ticketsGerados === 1 ? 'ticket gerado' : 'tickets gerados' }} ·
+      {{ res.modelosAvaliados }} {{ res.modelosAvaliados === 1 ? 'modelo avaliado' : 'modelos avaliados' }}
+      @if (res.modelosIgnorados > 0) {
+        · {{ res.modelosIgnorados }} ignorado(s)
       }
-    </mat-card-content>
-  </mat-card>
+    </div>
+    @if (res.avisos.length > 0) {
+      <ul class="avisos-geracao">
+        @for (a of res.avisos; track a) {
+          <li>{{ a }}</li>
+        }
+      </ul>
+    }
+  </kui-callout>
 }
 
-<mat-card appearance="outlined" class="card-filtros">
-  <mat-card-content>
-    <div class="filtros">
-      <mat-form-field appearance="outline" subscriptSizing="dynamic">
-        <mat-label>Filial</mat-label>
-        <mat-select [value]="filtroFilial()" (valueChange)="mudarFiltroFilial($event)" data-testid="filtro-modelo-filial">
-          <mat-option [value]="null">Todas as filiais</mat-option>
-          @for (f of filiais(); track f.id) {
-            <mat-option [value]="f.id">{{ f.nome }}</mat-option>
-          }
-        </mat-select>
-      </mat-form-field>
+<kui-card variant="elevated" padding="md" class="card-filtros">
+  <div class="filtros">
+    <kui-form-field label="Filial" forId="filtro-modelo-filial">
+      <select
+        kui-select
+        id="filtro-modelo-filial"
+        [value]="filtroFilial() ?? ''"
+        (change)="mudarFiltroFilial($event)"
+        data-testid="filtro-modelo-filial"
+      >
+        <option value="">Todas as filiais</option>
+        @for (f of filiais(); track f.id) {
+          <option [value]="f.id">{{ f.nome }}</option>
+        }
+      </select>
+    </kui-form-field>
 
-      <mat-form-field appearance="outline" subscriptSizing="dynamic">
-        <mat-label>Responsável</mat-label>
-        <mat-select
-          [value]="filtroResponsavel()"
-          (valueChange)="mudarFiltroResponsavel($event)"
-          data-testid="filtro-modelo-responsavel"
-        >
-          <mat-option [value]="null">Todos os responsáveis</mat-option>
-          @for (u of funcionarios(); track u.id) {
-            <mat-option [value]="u.id">{{ u.nome }}</mat-option>
-          }
-        </mat-select>
-      </mat-form-field>
+    <kui-form-field label="Responsável" forId="filtro-modelo-responsavel">
+      <select
+        kui-select
+        id="filtro-modelo-responsavel"
+        [value]="filtroResponsavel() ?? ''"
+        (change)="mudarFiltroResponsavel($event)"
+        data-testid="filtro-modelo-responsavel"
+      >
+        <option value="">Todos os responsáveis</option>
+        @for (u of funcionarios(); track u.id) {
+          <option [value]="u.id">{{ u.nome }}</option>
+        }
+      </select>
+    </kui-form-field>
 
-      <mat-form-field appearance="outline" subscriptSizing="dynamic">
-        <mat-label>Situação</mat-label>
-        <mat-select [value]="filtroAtivo()" (valueChange)="mudarFiltroAtivo($event)" data-testid="filtro-modelo-ativo">
-          <mat-option value="todos">Todos</mat-option>
-          <mat-option value="ativos">Ativos</mat-option>
-          <mat-option value="pausados">Pausados</mat-option>
-        </mat-select>
-      </mat-form-field>
-    </div>
-  </mat-card-content>
-</mat-card>
+    <kui-form-field label="Situação" forId="filtro-modelo-ativo">
+      <select
+        kui-select
+        id="filtro-modelo-ativo"
+        [value]="filtroAtivo()"
+        (change)="mudarFiltroAtivo($event)"
+        data-testid="filtro-modelo-ativo"
+      >
+        <option value="todos">Todos</option>
+        <option value="ativos">Ativos</option>
+        <option value="pausados">Pausados</option>
+      </select>
+    </kui-form-field>
+  </div>
+</kui-card>
 
 @if (carregando() || gerando()) {
-  <mat-progress-bar mode="indeterminate" class="progresso" />
+  <kui-progress-bar indeterminate size="xs" class="progresso" label="Carregando modelos" />
 }
 
 @if (!carregando() && modelos().length === 0) {
-  <mat-card appearance="outlined" class="vazio" data-testid="modelos-vazia">
-    <mat-card-content>
-      <mat-icon aria-hidden="true">event_repeat</mat-icon>
-      <p>Nenhum modelo recorrente encontrado.</p>
-      <button mat-flat-button type="button" (click)="novoModelo()">Criar primeiro modelo</button>
-    </mat-card-content>
-  </mat-card>
+  <kui-empty-state
+    icon="↻"
+    title="Nenhum modelo recorrente encontrado."
+    description="Crie rotinas diárias, semanais ou mensais com geração automática no expediente."
+    data-testid="modelos-vazia"
+  >
+    <button kui-button variant="primary" type="button" (click)="novoModelo()">Criar primeiro modelo</button>
+  </kui-empty-state>
 } @else {
   <div class="lista" data-testid="lista-modelos">
     @for (m of modelos(); track m.id) {
-      <mat-card
-        appearance="outlined"
+      <kui-card
+        variant="elevated"
+        padding="md"
         class="cartao"
         [class.cartao-pausado]="!m.ativo"
         [attr.data-testid]="'modelo-card-' + m.titulo"
       >
-        <mat-card-content>
-          <div class="topo-cartao">
-            <span class="selo" [class.selo-ativo]="m.ativo" [class.selo-pausado]="!m.ativo">
-              {{ m.ativo ? 'Ativo' : 'Pausado' }}
-            </span>
-            <span class="etiqueta" [class]="'etiqueta prioridade-' + m.prioridade">
-              {{ rotuloPrioridade[m.prioridade] }}
-            </span>
-          </div>
+        <div class="topo-cartao">
+          <kui-badge [tone]="m.ativo ? 'success' : 'neutral'" size="sm" dot>
+            {{ m.ativo ? 'Ativo' : 'Pausado' }}
+          </kui-badge>
+          <kui-badge [tone]="tomPrioridade(m.prioridade)" size="sm">
+            {{ rotuloPrioridade[m.prioridade] }}
+          </kui-badge>
+        </div>
 
-          <h2 class="titulo-modelo">{{ m.titulo }}</h2>
-          @if (m.descricao) {
-            <p class="descricao-modelo">{{ m.descricao }}</p>
+        <h2 class="titulo-modelo">{{ m.titulo }}</h2>
+        @if (m.descricao) {
+          <p class="descricao-modelo">{{ m.descricao }}</p>
+        }
+
+        <div class="metadados">
+          <span>↻ {{ descreverRegra(m) }}</span>
+          <span>⏱ Prazo: {{ descreverPrazo(m) }}</span>
+          <span>👤 {{ m.responsavelNome }} ({{ m.filialNome }})</span>
+          <span>
+            📅 Vigência: {{ formatarDataIso(m.dataInicio) }}
+            @if (m.dataFim) {
+              até {{ formatarDataIso(m.dataFim) }}
+            } @else {
+              em diante
+            }
+          </span>
+          @if ((m.checklist?.length ?? 0) > 0) {
+            <span data-testid="modelo-checklist-resumo">
+              ☑ {{ m.checklist!.length }} {{ m.checklist!.length === 1 ? 'subtarefa' : 'subtarefas' }}
+            </span>
           }
+          @if (m.tempoEstimadoMinutos) {
+            <span data-testid="modelo-estimativa-resumo">
+              ⏳ Estimado: {{ formatarDuracao(m.tempoEstimadoMinutos) }}
+            </span>
+          }
+        </div>
 
-          <div class="metadados">
-            <span>
-              <mat-icon aria-hidden="true">event_repeat</mat-icon>
-              {{ descreverRegra(m) }}
-            </span>
-            <span>
-              <mat-icon aria-hidden="true">schedule</mat-icon>
-              Prazo: {{ descreverPrazo(m) }}
-            </span>
-            <span>
-              <mat-icon aria-hidden="true">person</mat-icon>
-              {{ m.responsavelNome }} ({{ m.filialNome }})
-            </span>
-            <span>
-              <mat-icon aria-hidden="true">date_range</mat-icon>
-              Vigência: {{ formatarDataIso(m.dataInicio) }}
-              @if (m.dataFim) {
-                até {{ formatarDataIso(m.dataFim) }}
-              } @else {
-                em diante
-              }
-            </span>
-            @if ((m.checklist?.length ?? 0) > 0) {
-              <span data-testid="modelo-checklist-resumo">
-                <mat-icon aria-hidden="true">checklist</mat-icon>
-                {{ m.checklist!.length }} {{ m.checklist!.length === 1 ? 'subtarefa' : 'subtarefas' }}
-              </span>
-            }
-            @if (m.tempoEstimadoMinutos) {
-              <span data-testid="modelo-estimativa-resumo">
-                <mat-icon aria-hidden="true">timer</mat-icon>
-                Estimado: {{ formatarDuracao(m.tempoEstimadoMinutos) }}
-              </span>
-            }
-          </div>
-        </mat-card-content>
-
-        <mat-card-actions class="acoes">
+        <div class="acoes">
           <button
-            mat-stroked-button
+            kui-button
+            variant="secondary"
+            size="sm"
             type="button"
             (click)="editar(m)"
             [disabled]="ocupadoId() === m.id"
             data-testid="modelo-acao-editar"
           >
-            <mat-icon aria-hidden="true">edit</mat-icon>
             Editar
           </button>
           <button
-            mat-stroked-button
+            kui-button
+            variant="secondary"
+            size="sm"
             type="button"
             (click)="reatribuir(m)"
             [disabled]="ocupadoId() === m.id"
             data-testid="modelo-acao-reatribuir"
           >
-            <mat-icon aria-hidden="true">swap_horiz</mat-icon>
             Reatribuir
           </button>
           <button
-            mat-stroked-button
+            kui-button
+            variant="secondary"
+            size="sm"
             type="button"
             (click)="alternarAtivo(m)"
             [disabled]="ocupadoId() === m.id"
             data-testid="modelo-acao-alternar"
           >
-            <mat-icon aria-hidden="true">{{ m.ativo ? 'pause_circle' : 'play_circle' }}</mat-icon>
             {{ m.ativo ? 'Pausar' : 'Ativar' }}
           </button>
-        </mat-card-actions>
-      </mat-card>
+        </div>
+      </kui-card>
     }
   </div>
 }
+
+<app-dialogo-modelo
+  [(aberto)]="modalModeloAberto"
+  [modelo]="modeloEmEdicao()"
+  [responsaveis]="responsaveisModal()"
+  (salvo)="salvarModelo($event)"
+/>
+
+<app-modal-reatribuir
+  [(aberto)]="modalReatribuirAberto"
+  [codigo]="modeloReatribuindo()?.titulo ?? ''"
+  [responsavelAtualNome]="modeloReatribuindo()?.responsavelNome ?? ''"
+  [opcoes]="opcoesReatribuir()"
+  (confirmado)="confirmarReatribuir($event)"
+/>

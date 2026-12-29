@@ -1,19 +1,14 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, input, model, output, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { MatButtonModule } from '@angular/material/button';
-import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatIconModule } from '@angular/material/icon';
-import { MatInputModule } from '@angular/material/input';
-import { MatSelectModule } from '@angular/material/select';
+import {
+  KuiButton,
+  KuiFormField,
+  KuiInput,
+  KuiModal,
+} from '@kauhan/ui';
 import { AlteracaoUsuario, FilialResumo, NovoUsuario } from '../../admin/admin.modelos';
 import { Papel, Usuario } from '../../core/modelos';
 import { problemasDaSenha, REQUISITOS_SENHA, senhaForte } from '../../core/senha';
-
-export interface DadosDialogoUsuario {
-  usuario?: Usuario;
-  filiaisAtivas: FilialResumo[];
-}
 
 export type ResultadoDialogoUsuario = NovoUsuario | AlteracaoUsuario;
 
@@ -28,90 +23,105 @@ function gerarSenhaProvisoria(): string {
   return `Gd1-${corpo}`;
 }
 
-/** Diálogo para criar ou editar usuário (gestora). */
+/** Modal (@kauhan/ui) para criar ou editar usuário (gestora). */
 @Component({
   selector: 'app-dialogo-usuario',
-  imports: [
-    ReactiveFormsModule,
-    MatDialogModule,
-    MatFormFieldModule,
-    MatInputModule,
-    MatSelectModule,
-    MatButtonModule,
-    MatIconModule,
-  ],
+  imports: [ReactiveFormsModule, KuiModal, KuiFormField, KuiInput, KuiButton],
   template: `
-    <h2 mat-dialog-title>{{ ehEdicao ? 'Editar usuário' : 'Novo usuário' }}</h2>
-    <mat-dialog-content>
+    <kui-modal [(open)]="aberto" [title]="ehEdicao() ? 'Editar usuário' : 'Novo usuário'" size="md">
       <form [formGroup]="form" class="formulario">
-        <mat-form-field appearance="outline">
-          <mat-label>Nome completo</mat-label>
-          <input matInput maxlength="120" formControlName="nome" data-testid="usuario-nome" />
-          @if (form.controls.nome.hasError('required')) {
-            <mat-error>Informe o nome.</mat-error>
-          }
-        </mat-form-field>
+        <kui-form-field label="Nome completo" forId="usuario-nome" required [error]="erroNome()">
+          <input
+            kui-input
+            id="usuario-nome"
+            maxlength="120"
+            formControlName="nome"
+            [invalid]="!!erroNome()"
+            data-testid="usuario-nome"
+          />
+        </kui-form-field>
 
-        @if (!ehEdicao) {
-          <mat-form-field appearance="outline">
-            <mat-label>E-mail (login)</mat-label>
-            <input matInput type="email" maxlength="254" formControlName="email" data-testid="usuario-email" />
-            @if (form.controls.email.hasError('required')) {
-              <mat-error>Informe o e-mail.</mat-error>
-            } @else if (form.controls.email.hasError('email')) {
-              <mat-error>E-mail inválido.</mat-error>
-            }
-          </mat-form-field>
+        @if (!ehEdicao()) {
+          <kui-form-field label="E-mail (login)" forId="usuario-email" required [error]="erroEmail()">
+            <input
+              kui-input
+              id="usuario-email"
+              type="email"
+              maxlength="254"
+              formControlName="email"
+              [invalid]="!!erroEmail()"
+              data-testid="usuario-email"
+            />
+          </kui-form-field>
 
-          <mat-form-field appearance="outline">
-            <mat-label>Perfil</mat-label>
-            <mat-select formControlName="papel" (selectionChange)="aoMudarPapel($event.value)" data-testid="usuario-papel">
-              <mat-option value="Funcionario">Funcionário</mat-option>
-              <mat-option value="Gestora">Gestora</mat-option>
-            </mat-select>
-          </mat-form-field>
+          <kui-form-field label="Perfil" forId="usuario-papel">
+            <select
+              kui-select
+              id="usuario-papel"
+              formControlName="papel"
+              (change)="aoMudarPapel()"
+              data-testid="usuario-papel"
+            >
+              <option value="Funcionario">Funcionário</option>
+              <option value="Gestora">Gestora</option>
+            </select>
+          </kui-form-field>
         }
 
         @if (precisaFilial()) {
-          <mat-form-field appearance="outline">
-            <mat-label>Filial</mat-label>
-            <mat-select formControlName="filialId" data-testid="usuario-filial">
-              @for (f of dados.filiaisAtivas; track f.id) {
-                <mat-option [value]="f.id">{{ f.nome }}</mat-option>
+          <kui-form-field label="Filial" forId="usuario-filial" required [error]="erroFilial()">
+            <select
+              kui-select
+              id="usuario-filial"
+              formControlName="filialId"
+              [invalid]="!!erroFilial()"
+              data-testid="usuario-filial"
+            >
+              <option value="" disabled>Selecione uma filial...</option>
+              @for (f of filiaisAtivas(); track f.id) {
+                <option [value]="f.id">{{ f.nome }}</option>
               }
-            </mat-select>
-            @if (form.controls.filialId.hasError('required')) {
-              <mat-error>Selecione uma filial ativa.</mat-error>
-            }
-          </mat-form-field>
+            </select>
+          </kui-form-field>
         }
 
-        @if (!ehEdicao) {
-          <mat-form-field appearance="outline">
-            <mat-label>Senha provisória</mat-label>
-            <input
-              matInput
-              [type]="mostrarSenha() ? 'text' : 'password'"
-              maxlength="128"
-              formControlName="senhaInicial"
-              (input)="senhaDigitada.set(form.controls.senhaInicial.value)"
-              data-testid="usuario-senha"
-            />
-            <button
-              mat-icon-button
-              matSuffix
-              type="button"
-              (click)="mostrarSenha.set(!mostrarSenha())"
-              [attr.aria-label]="mostrarSenha() ? 'Ocultar senha' : 'Mostrar senha'"
-            >
-              <mat-icon>{{ mostrarSenha() ? 'visibility_off' : 'visibility' }}</mat-icon>
-            </button>
-            <mat-hint>O usuário será obrigado a trocar esta senha no primeiro acesso.</mat-hint>
-          </mat-form-field>
+        @if (!ehEdicao()) {
+          <kui-form-field
+            label="Senha provisória"
+            forId="usuario-senha"
+            required
+            hint="O usuário será obrigado a trocar esta senha no primeiro acesso."
+          >
+            <div class="campo-senha-inline">
+              <input
+                kui-input
+                id="usuario-senha"
+                [type]="mostrarSenha() ? 'text' : 'password'"
+                maxlength="128"
+                formControlName="senhaInicial"
+                (input)="senhaDigitada.set(form.controls.senhaInicial.value)"
+                data-testid="usuario-senha"
+              />
+              <button
+                type="button"
+                class="alternar-senha"
+                (click)="mostrarSenha.set(!mostrarSenha())"
+                [attr.aria-label]="mostrarSenha() ? 'Ocultar senha' : 'Mostrar senha'"
+              >
+                {{ mostrarSenha() ? 'Ocultar' : 'Mostrar' }}
+              </button>
+            </div>
+          </kui-form-field>
 
           <div class="gerador">
-            <button mat-stroked-button type="button" (click)="preencherSenhaForte()" data-testid="usuario-gerar-senha">
-              <mat-icon aria-hidden="true">password</mat-icon>
+            <button
+              kui-button
+              variant="secondary"
+              size="sm"
+              type="button"
+              (click)="preencherSenhaForte()"
+              data-testid="usuario-gerar-senha"
+            >
               Gerar senha forte
             </button>
           </div>
@@ -119,45 +129,69 @@ function gerarSenhaProvisoria(): string {
           <ul class="requisitos">
             @for (req of requisitos; track req.chave) {
               <li [class.ok]="!faltando().has(req.chave)">
-                <mat-icon aria-hidden="true">{{ faltando().has(req.chave) ? 'radio_button_unchecked' : 'check_circle' }}</mat-icon>
+                <span aria-hidden="true">{{ faltando().has(req.chave) ? '○' : '✓' }}</span>
                 <span>{{ req.mensagem }}</span>
               </li>
             }
           </ul>
         }
       </form>
-    </mat-dialog-content>
-    <mat-dialog-actions align="end">
-      <button mat-button type="button" [mat-dialog-close]="null">Cancelar</button>
-      <button
-        mat-flat-button
-        type="button"
-        (click)="confirmar()"
-        [disabled]="form.invalid"
-        data-testid="usuario-salvar"
-      >
-        {{ ehEdicao ? 'Salvar alterações' : 'Criar usuário' }}
-      </button>
-    </mat-dialog-actions>
+
+      <ng-container kuiModalFooter>
+        <button kui-button variant="ghost" type="button" (click)="aberto.set(false)">Cancelar</button>
+        <button
+          kui-button
+          variant="primary"
+          type="button"
+          (click)="confirmar()"
+          [disabled]="form.invalid"
+          data-testid="usuario-salvar"
+        >
+          {{ ehEdicao() ? 'Salvar alterações' : 'Criar usuário' }}
+        </button>
+      </ng-container>
+    </kui-modal>
   `,
   styles: `
     .formulario {
       display: flex;
       flex-direction: column;
-      gap: 6px;
-      min-width: min(460px, 80vw);
+      gap: 10px;
       padding-top: 4px;
     }
+    .campo-senha-inline {
+      position: relative;
+      display: flex;
+      align-items: center;
+
+      input.kui-control {
+        padding-right: 5.2rem;
+      }
+    }
+    .alternar-senha {
+      position: absolute;
+      right: 6px;
+      min-height: 32px;
+      padding: 0 10px;
+      border: 0;
+      border-radius: var(--kui-radius-sm, 8px);
+      background: var(--kui-bg-subtle);
+      color: var(--kui-text-secondary);
+      font-family: var(--kui-font-sans);
+      font-size: 0.75rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
     .gerador {
-      margin: 4px 0 6px;
+      margin: 2px 0 4px;
     }
     .requisitos {
       list-style: none;
       margin: 0;
       padding: 10px 12px;
       border-radius: 12px;
-      background: var(--superficie-suave);
-      border: 1px solid var(--borda-sutil);
+      background: var(--kui-bg-subtle);
+      border: 1px solid var(--kui-border-subtle);
       display: grid;
       gap: 4px;
 
@@ -166,17 +200,11 @@ function gerarSenhaProvisoria(): string {
         align-items: center;
         gap: 8px;
         font-size: 0.82rem;
-        color: var(--texto-secundario);
-
-        mat-icon {
-          font-size: 17px;
-          width: 17px;
-          height: 17px;
-        }
+        color: var(--kui-text-secondary);
 
         &.ok {
-          color: #1f7a38;
-          font-weight: 500;
+          color: var(--kui-success-text);
+          font-weight: 600;
         }
       }
     }
@@ -184,45 +212,93 @@ function gerarSenhaProvisoria(): string {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DialogoUsuario {
-  readonly dados = inject<DadosDialogoUsuario>(MAT_DIALOG_DATA);
-  private readonly referencia = inject(MatDialogRef<DialogoUsuario, ResultadoDialogoUsuario | null>);
+  readonly aberto = model<boolean>(false);
+  readonly usuario = input<Usuario | null>(null);
+  readonly filiaisAtivas = input<readonly FilialResumo[]>([]);
+  readonly salvo = output<ResultadoDialogoUsuario>();
 
-  readonly ehEdicao = Boolean(this.dados.usuario);
+  readonly ehEdicao = computed(() => Boolean(this.usuario()));
   readonly requisitos = REQUISITOS_SENHA;
   readonly mostrarSenha = signal(false);
-  readonly papelAtual = signal<Papel>(this.dados.usuario?.papel ?? 'Funcionario');
+  readonly papelAtual = signal<Papel>('Funcionario');
   readonly senhaDigitada = signal('');
 
   readonly precisaFilial = computed(() => this.papelAtual() === 'Funcionario');
   readonly faltando = computed(() => new Set(problemasDaSenha(this.senhaDigitada()).map((p) => p.chave)));
 
   readonly form = new FormGroup({
-    nome: new FormControl(this.dados.usuario?.nome ?? '', {
+    nome: new FormControl('', {
       nonNullable: true,
       validators: [Validators.required, Validators.maxLength(120)],
     }),
-    email: new FormControl(this.dados.usuario?.email ?? '', {
-      nonNullable: true,
-      validators: this.ehEdicao ? [] : [Validators.required, Validators.email, Validators.maxLength(254)],
-    }),
-    papel: new FormControl<Papel>(this.dados.usuario?.papel ?? 'Funcionario', { nonNullable: true }),
-    filialId: new FormControl<string | null>(this.dados.usuario?.filialId ?? null, {
-      validators: (this.dados.usuario?.papel ?? 'Funcionario') === 'Funcionario' ? [Validators.required] : [],
-    }),
-    senhaInicial: new FormControl('', {
-      nonNullable: true,
-      validators: this.ehEdicao ? [] : [Validators.required, senhaForte, Validators.maxLength(128)],
-    }),
+    email: new FormControl('', { nonNullable: true }),
+    papel: new FormControl<Papel>('Funcionario', { nonNullable: true }),
+    filialId: new FormControl<string>('', { nonNullable: true }),
+    senhaInicial: new FormControl('', { nonNullable: true }),
   });
 
-  aoMudarPapel(papel: Papel): void {
+  constructor() {
+    effect(() => {
+      if (!this.aberto()) return;
+      const u = this.usuario();
+      const papel = u?.papel ?? 'Funcionario';
+      this.papelAtual.set(papel);
+      this.mostrarSenha.set(false);
+      this.senhaDigitada.set('');
+
+      this.form.controls.nome.reset(u?.nome ?? '');
+      this.form.controls.email.reset(u?.email ?? '');
+      this.form.controls.papel.reset(papel);
+      this.form.controls.filialId.reset(u?.filialId ?? '');
+      this.form.controls.senhaInicial.reset('');
+
+      if (u) {
+        this.form.controls.email.clearValidators();
+        this.form.controls.senhaInicial.clearValidators();
+      } else {
+        this.form.controls.email.setValidators([Validators.required, Validators.email, Validators.maxLength(254)]);
+        this.form.controls.senhaInicial.setValidators([Validators.required, senhaForte, Validators.maxLength(128)]);
+      }
+
+      if (papel === 'Funcionario') {
+        this.form.controls.filialId.setValidators([Validators.required]);
+      } else {
+        this.form.controls.filialId.clearValidators();
+      }
+
+      this.form.controls.email.updateValueAndValidity({ emitEvent: false });
+      this.form.controls.senhaInicial.updateValueAndValidity({ emitEvent: false });
+      this.form.controls.filialId.updateValueAndValidity({ emitEvent: false });
+    });
+  }
+
+  erroNome(): string {
+    const c = this.form.controls.nome;
+    return c.touched && c.hasError('required') ? 'Informe o nome.' : '';
+  }
+
+  erroEmail(): string {
+    const c = this.form.controls.email;
+    if (!c.touched) return '';
+    if (c.hasError('required')) return 'Informe o e-mail.';
+    if (c.hasError('email')) return 'E-mail inválido.';
+    return '';
+  }
+
+  erroFilial(): string {
+    const c = this.form.controls.filialId;
+    return c.touched && c.hasError('required') ? 'Selecione uma filial ativa.' : '';
+  }
+
+  aoMudarPapel(): void {
+    const papel = this.form.controls.papel.value;
     this.papelAtual.set(papel);
     const ctrl = this.form.controls.filialId;
     if (papel === 'Funcionario') {
       ctrl.setValidators([Validators.required]);
     } else {
       ctrl.clearValidators();
-      ctrl.setValue(null);
+      ctrl.setValue('');
     }
     ctrl.updateValueAndValidity();
   }
@@ -246,21 +322,22 @@ export class DialogoUsuario {
       return;
     }
 
-    if (this.ehEdicao) {
+    if (this.ehEdicao()) {
       const alteracao: AlteracaoUsuario = {
         nome,
-        filialId: this.precisaFilial() ? bruto.filialId : null,
+        filialId: this.precisaFilial() ? bruto.filialId || null : null,
       };
-      this.referencia.close(alteracao);
+      this.salvo.emit(alteracao);
     } else {
       const novo: NovoUsuario = {
         nome,
         email: bruto.email.trim(),
         papel: bruto.papel,
-        filialId: bruto.papel === 'Funcionario' ? bruto.filialId : null,
+        filialId: bruto.papel === 'Funcionario' ? bruto.filialId || null : null,
         senhaInicial: bruto.senhaInicial,
       };
-      this.referencia.close(novo);
+      this.salvo.emit(novo);
     }
+    this.aberto.set(false);
   }
 }

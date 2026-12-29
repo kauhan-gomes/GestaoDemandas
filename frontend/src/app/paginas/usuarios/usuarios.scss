@@ -1,41 +1,7 @@
-.cabecalho {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 20px;
-}
-
-.titulo {
-  font-size: 1.75rem;
-  font-weight: 650;
-  letter-spacing: -0.025em;
-  line-height: 1.15;
-  margin: 0;
-}
-
-.subtitulo {
-  margin: 6px 0 0;
-  font-size: 0.9rem;
-  font-variant-numeric: tabular-nums;
-  color: var(--texto-secundario);
-}
-
-.card-filtros {
-  margin-bottom: 16px;
-}
-
 .filtros {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
   gap: 12px;
-}
-
-.progresso {
-  margin-bottom: 12px;
-  border-radius: 999px;
-  overflow: hidden;
 }
 
 .card-tabela {
@@ -46,23 +12,32 @@
   overflow-x: auto;
 }
 
-table {
+.tabela-padrao {
   width: 100%;
-  background: transparent;
+  border-collapse: collapse;
 
-  th.mat-mdc-header-cell {
+  th {
+    padding: 12px 16px;
+    text-align: left;
     font-size: 0.74rem;
-    font-weight: 600;
+    font-weight: 700;
     letter-spacing: 0.04em;
     text-transform: uppercase;
-    color: var(--texto-secundario);
-    background: var(--superficie-suave);
-    border-bottom-color: var(--borda-sutil);
+    color: var(--kui-text-secondary);
+    background: var(--kui-bg-subtle);
+    border-bottom: 1px solid var(--kui-border-subtle);
     white-space: nowrap;
   }
 
-  td.mat-mdc-cell {
-    border-bottom-color: var(--borda-sutil);
+  td {
+    padding: 12px 16px;
+    font-size: 0.875rem;
+    color: var(--kui-text-primary);
+    border-bottom: 1px solid var(--kui-border-subtle);
+  }
+
+  tbody tr:last-child td {
+    border-bottom: 0;
   }
 }
 
@@ -74,57 +49,11 @@ table {
 }
 
 .nome-usuario {
-  font-weight: 550;
-  letter-spacing: -0.01em;
-}
-
-.selo {
-  display: inline-flex;
-  align-items: center;
-  padding: 2px 9px;
-  border-radius: 999px;
-  font-size: 0.74rem;
   font-weight: 600;
-  white-space: nowrap;
-}
-
-.selo-ativo {
-  background: var(--badge-concluido-bg);
-  color: var(--badge-concluido-fg);
-}
-
-.selo-inativo {
-  background: var(--badge-neutro-bg);
-  color: var(--badge-neutro-fg);
-}
-
-.selo-aviso {
-  background: var(--badge-impedimento-bg);
-  color: var(--badge-impedimento-fg);
+  letter-spacing: -0.01em;
 }
 
 .col-acoes {
   text-align: right;
   white-space: nowrap;
-}
-
-.vazio {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
-  padding: 52px 16px;
-  text-align: center;
-  color: var(--texto-secundario);
-
-  mat-icon {
-    font-size: 40px;
-    width: 40px;
-    height: 40px;
-    opacity: 0.7;
-  }
-
-  p {
-    margin: 0;
-  }
 }

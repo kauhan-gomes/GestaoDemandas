@@ -1,13 +1,16 @@
 import { ChangeDetectionStrategy, Component, inject, OnInit, signal } from '@angular/core';
-import { MatButtonModule } from '@angular/material/button';
-import { MatCardModule } from '@angular/material/card';
-import { MatDialog } from '@angular/material/dialog';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatIconModule } from '@angular/material/icon';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
-import { MatSelectModule } from '@angular/material/select';
-import { MatSnackBar } from '@angular/material/snack-bar';
-import { firstValueFrom } from 'rxjs';
+import {
+  formatKuiDurationMinutes,
+  KuiBadge,
+  KuiButton,
+  KuiCallout,
+  KuiCard,
+  KuiEmptyState,
+  KuiFormField,
+  KuiInput,
+  KuiProgressBar,
+  KuiToastService,
+} from '@kauhan/ui';
 import { FilialResumo } from '../../admin/admin.modelos';
 import { FiliaisService } from '../../admin/filiais.service';
 import { UsuariosService } from '../../admin/usuarios.service';
@@ -20,23 +23,27 @@ import {
 } from '../../modelos/modelos.modelos';
 import { descreverPrazo, descreverRegra } from '../../modelos/modelos.regras';
 import { ModelosService } from '../../modelos/modelos.service';
-import { formatarDuracaoMinutos } from '../../dashboard/dashboard.regras';
-import { DadosDialogoReatribuir, DialogoReatribuir } from '../../tickets/dialogo-reatribuir';
+import { ModalReatribuir } from '../../tickets/dialogo-reatribuir';
 import { ResponsavelOpcao } from '../../tickets/dialogo-ticket';
 import { ROTULO_PRIORIDADE } from '../../tickets/tickets.modelos';
 import { formatarCargaResponsavel } from '../../tickets/tickets.regras';
-import { DadosDialogoModelo, DialogoModelo, ResultadoDialogoModelo } from './dialogo-modelo';
+import { prioridadeParaTomKui } from '../../tickets/tons-kui';
+import { DialogoModelo, ResultadoDialogoModelo } from './dialogo-modelo';
 
-/** Gestão de modelos recorrentes (gestora): cadastro com prévia ao vivo, pausar/ativar, reatribuir e "Gerar agora". */
+/** Gestão de modelos recorrentes (gestora) usando @kauhan/ui. */
 @Component({
   selector: 'app-modelos-recorrentes',
   imports: [
-    MatButtonModule,
-    MatCardModule,
-    MatFormFieldModule,
-    MatIconModule,
-    MatProgressBarModule,
-    MatSelectModule,
+    KuiBadge,
+    KuiButton,
+    KuiCallout,
+    KuiCard,
+    KuiEmptyState,
+    KuiFormField,
+    KuiInput,
+    KuiProgressBar,
+    DialogoModelo,
+    ModalReatribuir,
   ],
   templateUrl: './modelos-recorrentes.html',
   styleUrl: './modelos-recorrentes.scss',
@@ -46,13 +53,13 @@ export class ModelosRecorrentes implements OnInit {
   private readonly modelosApi = inject(ModelosService);
   private readonly filiaisApi = inject(FiliaisService);
   private readonly usuariosApi = inject(UsuariosService);
-  private readonly dialogo = inject(MatDialog);
-  private readonly avisos = inject(MatSnackBar);
+  private readonly avisos = inject(KuiToastService);
 
   readonly rotuloPrioridade = ROTULO_PRIORIDADE;
+  readonly tomPrioridade = prioridadeParaTomKui;
   readonly descreverRegra = descreverRegra;
   readonly descreverPrazo = descreverPrazo;
-  readonly formatarDuracao = formatarDuracaoMinutos;
+  readonly formatarDuracao = formatKuiDurationMinutes;
 
   readonly modelos = signal<ModeloRecorrente[]>([]);
   readonly filiais = signal<FilialResumo[]>([]);
@@ -64,6 +71,14 @@ export class ModelosRecorrentes implements OnInit {
   readonly gerando = signal(false);
   readonly ocupadoId = signal<string | null>(null);
   readonly ultimoResultado = signal<ResultadoGeracao | null>(null);
+
+  readonly modalModeloAberto = signal(false);
+  readonly modeloEmEdicao = signal<ModeloRecorrente | null>(null);
+  readonly responsaveisModal = signal<ResponsavelOpcao[]>([]);
+
+  readonly modalReatribuirAberto = signal(false);
+  readonly modeloReatribuindo = signal<ModeloRecorrente | null>(null);
+  readonly opcoesReatribuir = signal<ResponsavelOpcao[]>([]);
 
   ngOnInit(): void {
     void this.carregarTudo();
@@ -94,19 +109,24 @@ export class ModelosRecorrentes implements OnInit {
     }
   }
 
-  mudarFiltroFilial(filialId: string | null): void {
-    this.filtroFilial.set(filialId);
+  mudarFiltroFilial(evento: Event): void {
+    const filialId = (evento.target as HTMLSelectElement).value;
+    this.filtroFilial.set(filialId || null);
     void this.recarregarModelos();
   }
 
-  mudarFiltroResponsavel(responsavelId: string | null): void {
-    this.filtroResponsavel.set(responsavelId);
+  mudarFiltroResponsavel(evento: Event): void {
+    const responsavelId = (evento.target as HTMLSelectElement).value;
+    this.filtroResponsavel.set(responsavelId || null);
     void this.recarregarModelos();
   }
 
-  mudarFiltroAtivo(valor: 'todos' | 'ativos' | 'pausados'): void {
-    this.filtroAtivo.set(valor);
-    void this.recarregarModelos();
+  mudarFiltroAtivo(evento: Event): void {
+    const valor = (evento.target as HTMLSelectElement).value;
+    if (valor === 'todos' || valor === 'ativos' || valor === 'pausados') {
+      this.filtroAtivo.set(valor);
+      void this.recarregarModelos();
+    }
   }
 
   formatarDataIso(dataIso: string): string {
@@ -117,66 +137,58 @@ export class ModelosRecorrentes implements OnInit {
   async novoModelo(): Promise<void> {
     const responsaveis = await this.opcoesResponsaveisAtivos();
     if (responsaveis.length === 0) {
-      this.avisos.open('Cadastre ao menos uma filial ativa e um funcionário ativo antes de criar modelos.', 'OK', {
-        duration: 6000,
-      });
+      this.avisos.warning('Cadastre ao menos uma filial ativa e um funcionário ativo antes de criar modelos.');
+      return;
+    }
+    this.modeloEmEdicao.set(null);
+    this.responsaveisModal.set(responsaveis);
+    this.modalModeloAberto.set(true);
+  }
+
+  editar(modelo: ModeloRecorrente): void {
+    this.modeloEmEdicao.set(modelo);
+    this.modalModeloAberto.set(true);
+  }
+
+  async salvarModelo(resultado: ResultadoDialogoModelo): Promise<void> {
+    const editando = this.modeloEmEdicao();
+    if (editando) {
+      this.ocupadoId.set(editando.id);
+      try {
+        await this.modelosApi.atualizar(editando.id, resultado as ConfiguracaoModelo);
+        this.avisos.success('Modelo atualizado.');
+        await this.recarregarModelos();
+      } catch {
+        // Erro exibido pelo interceptor.
+      } finally {
+        this.ocupadoId.set(null);
+      }
       return;
     }
 
-    const resultado = await firstValueFrom(
-      this.dialogo
-        .open<DialogoModelo, DadosDialogoModelo, ResultadoDialogoModelo | null>(DialogoModelo, {
-          data: { responsaveis },
-          maxWidth: '94vw',
-        })
-        .afterClosed(),
-    );
-    if (!resultado) return;
     try {
       const criado = await this.modelosApi.criar(resultado as CriarModelo);
-      this.avisos.open(`Modelo "${criado.titulo}" criado.`, 'OK', { duration: 4000 });
+      this.avisos.success(`Modelo "${criado.titulo}" criado.`);
       await this.recarregarModelos();
     } catch {
       // Erro exibido pelo interceptor.
-    }
-  }
-
-  async editar(modelo: ModeloRecorrente): Promise<void> {
-    const resultado = await firstValueFrom(
-      this.dialogo
-        .open<DialogoModelo, DadosDialogoModelo, ResultadoDialogoModelo | null>(DialogoModelo, {
-          data: { modelo },
-          maxWidth: '94vw',
-        })
-        .afterClosed(),
-    );
-    if (!resultado) return;
-    this.ocupadoId.set(modelo.id);
-    try {
-      await this.modelosApi.atualizar(modelo.id, resultado as ConfiguracaoModelo);
-      this.avisos.open('Modelo atualizado.', 'OK', { duration: 4000 });
-      await this.recarregarModelos();
-    } catch {
-      // Erro exibido pelo interceptor.
-    } finally {
-      this.ocupadoId.set(null);
     }
   }
 
   async reatribuir(modelo: ModeloRecorrente): Promise<void> {
     const opcoes = (await this.opcoesResponsaveisAtivos()).filter((r) => r.id !== modelo.responsavelId);
-    const novoId = await firstValueFrom(
-      this.dialogo
-        .open<DialogoReatribuir, DadosDialogoReatribuir, string | null>(DialogoReatribuir, {
-          data: { codigo: modelo.titulo, responsavelAtualNome: modelo.responsavelNome, opcoes },
-        })
-        .afterClosed(),
-    );
-    if (!novoId) return;
+    this.modeloReatribuindo.set(modelo);
+    this.opcoesReatribuir.set(opcoes);
+    this.modalReatribuirAberto.set(true);
+  }
+
+  async confirmarReatribuir(novoId: string): Promise<void> {
+    const modelo = this.modeloReatribuindo();
+    if (!modelo) return;
     this.ocupadoId.set(modelo.id);
     try {
       await this.modelosApi.reatribuir(modelo.id, novoId);
-      this.avisos.open('Modelo reatribuído.', 'OK', { duration: 4000 });
+      this.avisos.success('Modelo reatribuído.');
       await this.recarregarModelos();
     } catch {
       // Erro exibido pelo interceptor.
@@ -190,10 +202,10 @@ export class ModelosRecorrentes implements OnInit {
     try {
       if (modelo.ativo) {
         await this.modelosApi.pausar(modelo.id);
-        this.avisos.open(`Modelo "${modelo.titulo}" pausado.`, 'OK', { duration: 4000 });
+        this.avisos.info(`Modelo "${modelo.titulo}" pausado.`);
       } else {
         await this.modelosApi.ativar(modelo.id);
-        this.avisos.open(`Modelo "${modelo.titulo}" ativado.`, 'OK', { duration: 4000 });
+        this.avisos.success(`Modelo "${modelo.titulo}" ativado.`);
       }
       await this.recarregarModelos();
     } catch {
@@ -214,7 +226,7 @@ export class ModelosRecorrentes implements OnInit {
         resultado.ticketsGerados === 0
           ? `Nenhum ticket pendente para gerar (${avaliados}).`
           : `${resultado.ticketsGerados} ${resultado.ticketsGerados === 1 ? 'ticket gerado' : 'tickets gerados'} (${avaliados}).`;
-      this.avisos.open(texto, 'OK', { duration: 5000 });
+      this.avisos.info(texto);
     } catch {
       // Erro exibido pelo interceptor.
     } finally {

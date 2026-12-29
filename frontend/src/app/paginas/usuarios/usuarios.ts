@@ -1,34 +1,38 @@
 import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
-import { MatButtonModule } from '@angular/material/button';
-import { MatCardModule } from '@angular/material/card';
-import { MatDialog } from '@angular/material/dialog';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatIconModule } from '@angular/material/icon';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
-import { MatSelectModule } from '@angular/material/select';
-import { MatSnackBar } from '@angular/material/snack-bar';
-import { MatTableModule } from '@angular/material/table';
-import { firstValueFrom } from 'rxjs';
+import {
+  KuiBadge,
+  KuiButton,
+  KuiCard,
+  KuiEmptyState,
+  KuiFormField,
+  KuiIconButton,
+  KuiInput,
+  KuiProgressBar,
+  KuiToastService,
+} from '@kauhan/ui';
 import { AlteracaoUsuario, FilialResumo, NovoUsuario } from '../../admin/admin.modelos';
 import { FiliaisService } from '../../admin/filiais.service';
 import { UsuariosService } from '../../admin/usuarios.service';
 import { AuthService } from '../../core/auth.service';
 import { Usuario } from '../../core/modelos';
 import { rotuloDoPapel } from '../../core/navegacao';
-import { DadosRedefinirSenha, DialogoRedefinirSenha } from './dialogo-redefinir-senha';
-import { DadosDialogoUsuario, DialogoUsuario, ResultadoDialogoUsuario } from './dialogo-usuario';
+import { DialogoRedefinirSenha } from './dialogo-redefinir-senha';
+import { DialogoUsuario, ResultadoDialogoUsuario } from './dialogo-usuario';
 
-/** Gestão de usuários (gestora): cadastro, edição, ativação/desativação e redefinição de senha. */
+/** Gestão de usuários (gestora) usando @kauhan/ui. */
 @Component({
   selector: 'app-usuarios',
   imports: [
-    MatButtonModule,
-    MatCardModule,
-    MatFormFieldModule,
-    MatIconModule,
-    MatProgressBarModule,
-    MatSelectModule,
-    MatTableModule,
+    KuiBadge,
+    KuiButton,
+    KuiCard,
+    KuiEmptyState,
+    KuiFormField,
+    KuiIconButton,
+    KuiInput,
+    KuiProgressBar,
+    DialogoUsuario,
+    DialogoRedefinirSenha,
   ],
   templateUrl: './usuarios.html',
   styleUrl: './usuarios.scss',
@@ -38,11 +42,9 @@ export class Usuarios implements OnInit {
   private readonly usuariosApi = inject(UsuariosService);
   private readonly filiaisApi = inject(FiliaisService);
   private readonly auth = inject(AuthService);
-  private readonly dialogo = inject(MatDialog);
-  private readonly avisos = inject(MatSnackBar);
+  private readonly avisos = inject(KuiToastService);
 
   readonly usuarioLogadoId = computed(() => this.auth.usuario()?.id ?? null);
-  readonly colunas = ['nome', 'email', 'papel', 'filial', 'status', 'acoes'];
 
   readonly usuarios = signal<Usuario[]>([]);
   readonly filiais = signal<FilialResumo[]>([]);
@@ -50,6 +52,14 @@ export class Usuarios implements OnInit {
   readonly filtroAtivo = signal<'todos' | 'ativos' | 'inativos'>('todos');
   readonly carregando = signal(false);
   readonly ocupadoId = signal<string | null>(null);
+
+  readonly modalUsuarioAberto = signal(false);
+  readonly usuarioEmEdicao = signal<Usuario | null>(null);
+
+  readonly modalRedefinirAberto = signal(false);
+  readonly usuarioRedefinindo = signal<Usuario | null>(null);
+
+  readonly filiaisAtivas = computed(() => this.filiais().filter((f) => f.ativa));
 
   readonly nomesFiliais = computed(() => {
     const mapa = new Map<string, string>();
@@ -81,14 +91,18 @@ export class Usuarios implements OnInit {
     }
   }
 
-  mudarFiltroFilial(filialId: string | null): void {
-    this.filtroFilial.set(filialId);
+  mudarFiltroFilial(evento: Event): void {
+    const filialId = (evento.target as HTMLSelectElement).value;
+    this.filtroFilial.set(filialId || null);
     void this.recarregarUsuarios();
   }
 
-  mudarFiltroAtivo(valor: 'todos' | 'ativos' | 'inativos'): void {
-    this.filtroAtivo.set(valor);
-    void this.recarregarUsuarios();
+  mudarFiltroAtivo(evento: Event): void {
+    const valor = (evento.target as HTMLSelectElement).value;
+    if (valor === 'todos' || valor === 'ativos' || valor === 'inativos') {
+      this.filtroAtivo.set(valor);
+      void this.recarregarUsuarios();
+    }
   }
 
   rotuloPapel(u: Usuario): string {
@@ -104,59 +118,52 @@ export class Usuarios implements OnInit {
     if (this.filiais().length === 0) {
       this.filiais.set(await this.filiaisApi.listar());
     }
-    const filiaisAtivas = this.filiais().filter((f) => f.ativa);
-    const resultado = await firstValueFrom(
-      this.dialogo
-        .open<DialogoUsuario, DadosDialogoUsuario, ResultadoDialogoUsuario | null>(DialogoUsuario, {
-          data: { filiaisAtivas },
-        })
-        .afterClosed(),
-    );
-    if (!resultado) return;
+    this.usuarioEmEdicao.set(null);
+    this.modalUsuarioAberto.set(true);
+  }
+
+  editar(usuario: Usuario): void {
+    this.usuarioEmEdicao.set(usuario);
+    this.modalUsuarioAberto.set(true);
+  }
+
+  async salvarUsuario(resultado: ResultadoDialogoUsuario): Promise<void> {
+    const editando = this.usuarioEmEdicao();
+    if (editando) {
+      this.ocupadoId.set(editando.id);
+      try {
+        await this.usuariosApi.alterar(editando.id, resultado as AlteracaoUsuario);
+        this.avisos.success('Usuário atualizado.');
+        await this.recarregarUsuarios();
+      } catch {
+        // Erro exibido pelo interceptor.
+      } finally {
+        this.ocupadoId.set(null);
+      }
+      return;
+    }
+
     try {
       const criado = await this.usuariosApi.criar(resultado as NovoUsuario);
-      this.avisos.open(`Usuário "${criado.nome}" criado.`, 'OK', { duration: 4000 });
+      this.avisos.success(`Usuário "${criado.nome}" criado.`);
       await this.recarregarUsuarios();
     } catch {
       // Erro exibido pelo interceptor.
     }
   }
 
-  async editar(usuario: Usuario): Promise<void> {
-    const filiaisAtivas = this.filiais().filter((f) => f.ativa);
-    const resultado = await firstValueFrom(
-      this.dialogo
-        .open<DialogoUsuario, DadosDialogoUsuario, ResultadoDialogoUsuario | null>(DialogoUsuario, {
-          data: { usuario, filiaisAtivas },
-        })
-        .afterClosed(),
-    );
-    if (!resultado) return;
-    this.ocupadoId.set(usuario.id);
-    try {
-      await this.usuariosApi.alterar(usuario.id, resultado as AlteracaoUsuario);
-      this.avisos.open('Usuário atualizado.', 'OK', { duration: 4000 });
-      await this.recarregarUsuarios();
-    } catch {
-      // Erro exibido pelo interceptor.
-    } finally {
-      this.ocupadoId.set(null);
-    }
+  redefinirSenha(usuario: Usuario): void {
+    this.usuarioRedefinindo.set(usuario);
+    this.modalRedefinirAberto.set(true);
   }
 
-  async redefinirSenha(usuario: Usuario): Promise<void> {
-    const novaSenha = await firstValueFrom(
-      this.dialogo
-        .open<DialogoRedefinirSenha, DadosRedefinirSenha, string | null>(DialogoRedefinirSenha, {
-          data: { nome: usuario.nome },
-        })
-        .afterClosed(),
-    );
-    if (!novaSenha) return;
+  async confirmarRedefinirSenha(novaSenha: string): Promise<void> {
+    const usuario = this.usuarioRedefinindo();
+    if (!usuario) return;
     this.ocupadoId.set(usuario.id);
     try {
       await this.usuariosApi.redefinirSenha(usuario.id, novaSenha);
-      this.avisos.open(`Senha provisória redefinida para "${usuario.nome}".`, 'OK', { duration: 5000 });
+      this.avisos.success(`Senha provisória redefinida para "${usuario.nome}".`);
       await this.recarregarUsuarios();
     } catch {
       // Erro exibido pelo interceptor.
@@ -170,10 +177,10 @@ export class Usuarios implements OnInit {
     try {
       if (usuario.ativo) {
         await this.usuariosApi.desativar(usuario.id);
-        this.avisos.open(`Usuário "${usuario.nome}" desativado.`, 'OK', { duration: 4000 });
+        this.avisos.info(`Usuário "${usuario.nome}" desativado.`);
       } else {
         await this.usuariosApi.ativar(usuario.id);
-        this.avisos.open(`Usuário "${usuario.nome}" ativado.`, 'OK', { duration: 4000 });
+        this.avisos.success(`Usuário "${usuario.nome}" ativado.`);
       }
       await this.recarregarUsuarios();
     } catch {

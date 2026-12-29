@@ -1,53 +1,3 @@
-.cabecalho {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 20px;
-}
-
-.titulo {
-  font-size: 1.75rem;
-  font-weight: 650;
-  letter-spacing: -0.025em;
-  line-height: 1.15;
-  margin: 0;
-}
-
-.subtitulo {
-  margin: 6px 0 0;
-  font-size: 0.9rem;
-  color: var(--texto-secundario);
-}
-
-.progresso {
-  margin-bottom: 14px;
-  border-radius: 999px;
-  overflow: hidden;
-}
-
-.vazio mat-card-content {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 12px;
-  padding: 52px 20px;
-  text-align: center;
-  color: var(--texto-secundario);
-
-  mat-icon {
-    font-size: 44px;
-    width: 44px;
-    height: 44px;
-    color: var(--acento);
-  }
-
-  p {
-    margin: 0;
-  }
-}
-
 .grade-layout {
   display: grid;
   grid-template-columns: 290px minmax(0, 1fr);
@@ -80,24 +30,24 @@
   cursor: pointer;
   transition:
     background-color 140ms ease,
-    transform 140ms var(--ease-out);
+    transform 140ms var(--kui-ease-out);
 
   &:active {
     transform: scale(0.985);
   }
 
   &.ativa-selecao {
-    background: var(--acento-suave);
+    background: var(--kui-primary-soft);
 
     .item-nome {
-      color: var(--acento);
+      color: var(--kui-primary-text);
     }
   }
 }
 
 @media (hover: hover) and (pointer: fine) {
   .item-filial:not(.ativa-selecao):hover {
-    background: var(--superficie-suave);
+    background: var(--kui-bg-subtle);
   }
 }
 
@@ -112,29 +62,12 @@
   font-weight: 600;
   font-size: 0.94rem;
   letter-spacing: -0.01em;
-  color: var(--texto-primario);
+  color: var(--kui-text-primary);
 }
 
 .item-fuso {
   font-size: 0.78rem;
-  color: var(--texto-secundario);
-}
-
-.selo {
-  padding: 1px 8px;
-  border-radius: 999px;
-  font-size: 0.72rem;
-  font-weight: 600;
-}
-
-.selo-ativa {
-  background: var(--badge-concluido-bg);
-  color: var(--badge-concluido-fg);
-}
-
-.selo-inativa {
-  background: var(--badge-neutro-bg);
-  color: var(--badge-neutro-fg);
+  color: var(--kui-text-secondary);
 }
 
 .painel-detalhe {
@@ -143,13 +76,15 @@
   gap: 16px;
 }
 
-mat-card-header {
-  margin-bottom: 12px;
+.titulo-secao-card {
+  margin: 0 0 14px;
+  font-size: 1rem;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  color: var(--kui-text-primary);
 
-  ::ng-deep .mat-mdc-card-title {
-    font-size: 1rem;
-    font-weight: 650;
-    letter-spacing: -0.015em;
+  &.sem-margem {
+    margin-bottom: 0;
   }
 }
 
@@ -159,6 +94,7 @@ mat-card-header {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+  margin-bottom: 12px;
 }
 
 .atalhos-grade {
@@ -169,7 +105,7 @@ mat-card-header {
 .linha-nome {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: flex-end;
   gap: 12px;
 }
 
@@ -186,12 +122,12 @@ mat-card-header {
   gap: 12px;
   margin-top: 14px;
   padding-top: 12px;
-  border-top: 1px solid var(--borda-sutil);
+  border-top: 1px solid var(--kui-border-subtle);
 }
 
 .texto-suave {
   font-size: 0.85rem;
-  color: var(--texto-secundario);
+  color: var(--kui-text-secondary);
 }
 
 .grade-expediente {
@@ -206,10 +142,10 @@ mat-card-header {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 6px 12px;
+  padding: 4px 12px;
   border-radius: 10px;
-  background: var(--superficie-suave);
-  border: 1px solid var(--borda-sutil);
+  background: var(--kui-bg-subtle);
+  border: 1px solid var(--kui-border-subtle);
 
   &.inativo .horarios {
     opacity: 0.45;
@@ -221,23 +157,21 @@ mat-card-header {
   align-items: center;
   gap: 8px;
   font-size: 0.85rem;
-  color: var(--texto-secundario);
+  color: var(--kui-text-secondary);
 
   input[type='time'] {
-    font-family: var(--font-sistema);
+    font-family: var(--kui-font-sans);
     font-variant-numeric: tabular-nums;
     padding: 5px 8px;
     border-radius: 8px;
-    border: 1px solid var(--borda-forte);
-    background: var(--superficie-cartao);
-    color: var(--texto-primario);
+    border: 1px solid var(--kui-border-strong);
+    background: var(--kui-bg-surface);
+    color: var(--kui-text-primary);
   }
 }
 
 .erro-grade {
-  margin: 10px 0 0;
-  color: var(--mat-sys-error);
-  font-size: 0.85rem;
+  margin-top: 10px;
 }
 
 .acoes-card {
@@ -249,7 +183,7 @@ mat-card-header {
 .form-feriado {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: flex-end;
   gap: 10px;
 }
 
@@ -277,8 +211,8 @@ mat-card-header {
     gap: 12px;
     padding: 6px 8px 6px 14px;
     border-radius: 10px;
-    background: var(--superficie-suave);
-    border: 1px solid var(--borda-sutil);
+    background: var(--kui-bg-subtle);
+    border: 1px solid var(--kui-border-subtle);
   }
 }
 
@@ -292,5 +226,5 @@ mat-card-header {
 .feriado-data {
   font-variant-numeric: tabular-nums;
   font-weight: 600;
-  color: var(--acento);
+  color: var(--kui-primary-text);
 }

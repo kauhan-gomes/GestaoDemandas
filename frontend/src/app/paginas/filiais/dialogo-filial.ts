@@ -1,11 +1,13 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, effect, model, output, signal } from '@angular/core';
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
-import { MatButtonModule } from '@angular/material/button';
-import { MatCheckboxModule } from '@angular/material/checkbox';
-import { MatDialogModule, MatDialogRef } from '@angular/material/dialog';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
-import { MatSelectModule } from '@angular/material/select';
+import {
+  KuiButton,
+  KuiCallout,
+  KuiCheckbox,
+  KuiFormField,
+  KuiInput,
+  KuiModal,
+} from '@kauhan/ui';
 import { DiaSemana, FUSOS_COMUNS, NovaFilial, ROTULO_DIA } from '../../admin/admin.modelos';
 import {
   gradeExpedientePadrao,
@@ -14,44 +16,54 @@ import {
   validarGradeExpediente,
 } from '../../admin/admin.regras';
 
-/** Diálogo para cadastrar uma nova filial com expediente semanal (inclusive sábado). */
+/** Modal (@kauhan/ui) para cadastrar uma nova filial com expediente semanal (inclusive sábado). */
 @Component({
   selector: 'app-dialogo-filial',
   imports: [
     ReactiveFormsModule,
-    MatDialogModule,
-    MatFormFieldModule,
-    MatInputModule,
-    MatSelectModule,
-    MatCheckboxModule,
-    MatButtonModule,
+    KuiModal,
+    KuiFormField,
+    KuiInput,
+    KuiCheckbox,
+    KuiButton,
+    KuiCallout,
   ],
   template: `
-    <h2 mat-dialog-title>Nova filial</h2>
-    <mat-dialog-content>
+    <kui-modal [(open)]="aberto" title="Nova filial" size="md">
       <div class="formulario">
-        <mat-form-field appearance="outline">
-          <mat-label>Nome da filial</mat-label>
-          <input matInput maxlength="80" [formControl]="nome" data-testid="filial-nome" />
-          @if (nome.hasError('required')) {
-            <mat-error>Informe o nome da filial.</mat-error>
-          }
-        </mat-form-field>
+        <kui-form-field label="Nome da filial" forId="nova-filial-nome" required [error]="erroNome()">
+          <input
+            kui-input
+            id="nova-filial-nome"
+            maxlength="80"
+            [formControl]="nome"
+            [invalid]="!!erroNome()"
+            data-testid="filial-nome"
+          />
+        </kui-form-field>
 
-        <mat-form-field appearance="outline">
-          <mat-label>Fuso horário</mat-label>
-          <mat-select [formControl]="fusoHorario" data-testid="filial-fuso">
+        <kui-form-field label="Fuso horário" forId="nova-filial-fuso">
+          <select kui-select id="nova-filial-fuso" [formControl]="fusoHorario" data-testid="filial-fuso">
             @for (f of fusos; track f.id) {
-              <mat-option [value]="f.id">{{ f.rotulo }}</mat-option>
+              <option [value]="f.id">{{ f.rotulo }}</option>
             }
-          </mat-select>
-        </mat-form-field>
+          </select>
+        </kui-form-field>
 
         <div class="cabecalho-grade">
           <span class="rotulo-secao">Expediente semanal</span>
           <div class="atalhos-grade">
-            <button mat-button type="button" (click)="aplicarPadrao(false)">Seg–Sex</button>
-            <button mat-button type="button" (click)="aplicarPadrao(true)" data-testid="atalho-com-sabado">
+            <button kui-button variant="ghost" size="sm" type="button" (click)="aplicarPadrao(false)">
+              Seg–Sex
+            </button>
+            <button
+              kui-button
+              variant="ghost"
+              size="sm"
+              type="button"
+              (click)="aplicarPadrao(true)"
+              data-testid="atalho-com-sabado"
+            >
               Seg–Sex + Sáb
             </button>
           </div>
@@ -60,13 +72,13 @@ import {
         <div class="grade-expediente">
           @for (linha of grade(); track linha.dia) {
             <div class="linha-dia" [class.inativo]="!linha.ativo">
-              <mat-checkbox
+              <kui-checkbox
                 [checked]="linha.ativo"
-                (change)="alterarAtivo(linha.dia, $event.checked)"
+                (checkedChange)="alterarAtivo(linha.dia, $event)"
                 [attr.data-testid]="'filial-dia-' + linha.dia"
               >
                 {{ rotuloDia[linha.dia] }}
-              </mat-checkbox>
+              </kui-checkbox>
               <div class="horarios">
                 <input
                   #campoInicio
@@ -93,29 +105,32 @@ import {
         </div>
 
         @if (erroGrade(); as erro) {
-          <p class="erro-grade" role="alert">{{ erro }}</p>
+          <kui-callout tone="danger">
+            <span role="alert">{{ erro }}</span>
+          </kui-callout>
         }
       </div>
-    </mat-dialog-content>
-    <mat-dialog-actions align="end">
-      <button mat-button type="button" [mat-dialog-close]="null">Cancelar</button>
-      <button
-        mat-flat-button
-        type="button"
-        (click)="confirmar()"
-        [disabled]="nome.invalid || Boolean(erroGrade())"
-        data-testid="filial-salvar"
-      >
-        Criar filial
-      </button>
-    </mat-dialog-actions>
+
+      <ng-container kuiModalFooter>
+        <button kui-button variant="ghost" type="button" (click)="aberto.set(false)">Cancelar</button>
+        <button
+          kui-button
+          variant="primary"
+          type="button"
+          (click)="confirmar()"
+          [disabled]="nome.invalid || Boolean(erroGrade())"
+          data-testid="filial-salvar"
+        >
+          Criar filial
+        </button>
+      </ng-container>
+    </kui-modal>
   `,
   styles: `
     .formulario {
       display: flex;
       flex-direction: column;
-      gap: 6px;
-      min-width: min(500px, 82vw);
+      gap: 12px;
       padding-top: 4px;
     }
     .cabecalho-grade {
@@ -123,14 +138,14 @@ import {
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      margin-top: 4px;
+      margin-top: 2px;
     }
     .rotulo-secao {
-      font-size: 0.82rem;
-      font-weight: 600;
+      font-size: 0.78rem;
+      font-weight: 700;
       text-transform: uppercase;
-      letter-spacing: 0.03em;
-      color: var(--texto-secundario);
+      letter-spacing: 0.04em;
+      color: var(--kui-text-secondary);
     }
     .atalhos-grade {
       display: flex;
@@ -142,8 +157,8 @@ import {
       gap: 6px;
       padding: 10px 12px;
       border-radius: 12px;
-      background: var(--superficie-suave);
-      border: 1px solid var(--borda-sutil);
+      background: var(--kui-bg-subtle);
+      border: 1px solid var(--kui-border-subtle);
     }
     .linha-dia {
       display: flex;
@@ -160,36 +175,49 @@ import {
       align-items: center;
       gap: 8px;
       font-size: 0.85rem;
-      color: var(--texto-secundario);
+      color: var(--kui-text-secondary);
 
       input[type='time'] {
-        font-family: var(--font-sistema);
+        font-family: var(--kui-font-sans);
         font-variant-numeric: tabular-nums;
         padding: 4px 8px;
         border-radius: 8px;
-        border: 1px solid var(--borda-forte);
-        background: var(--superficie-cartao);
-        color: var(--texto-primario);
+        border: 1px solid var(--kui-border-strong);
+        background: var(--kui-bg-surface);
+        color: var(--kui-text-primary);
       }
-    }
-    .erro-grade {
-      margin: 6px 0 0;
-      color: var(--mat-sys-error);
-      font-size: 0.84rem;
     }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DialogoFilial {
-  private readonly referencia = inject(MatDialogRef<DialogoFilial, NovaFilial | null>);
+  readonly aberto = model<boolean>(false);
+  readonly salvo = output<NovaFilial>();
 
   readonly fusos = FUSOS_COMUNS;
   readonly rotuloDia = ROTULO_DIA;
   readonly Boolean = Boolean;
 
-  readonly nome = new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.maxLength(80)] });
+  readonly nome = new FormControl('', {
+    nonNullable: true,
+    validators: [Validators.required, Validators.maxLength(80)],
+  });
   readonly fusoHorario = new FormControl('America/Sao_Paulo', { nonNullable: true });
   readonly grade = signal<LinhaExpediente[]>(gradeExpedientePadrao(false));
+
+  constructor() {
+    effect(() => {
+      if (this.aberto()) {
+        this.nome.reset('');
+        this.fusoHorario.setValue('America/Sao_Paulo');
+        this.grade.set(gradeExpedientePadrao(false));
+      }
+    });
+  }
+
+  erroNome(): string {
+    return this.nome.touched && this.nome.hasError('required') ? 'Informe o nome da filial.' : '';
+  }
 
   erroGrade(): string | null {
     return validarGradeExpediente(this.grade());
@@ -217,10 +245,11 @@ export class DialogoFilial {
     if (this.nome.invalid || this.erroGrade()) {
       return;
     }
-    this.referencia.close({
+    this.salvo.emit({
       nome: texto,
       fusoHorario: this.fusoHorario.value,
       expedientes: gradeParaExpedientes(this.grade()),
     });
+    this.aberto.set(false);
   }
 }

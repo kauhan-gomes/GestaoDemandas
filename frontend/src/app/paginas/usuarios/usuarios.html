@@ -5,125 +5,152 @@
       {{ usuarios().length }} {{ usuarios().length === 1 ? 'usuário encontrado' : 'usuários encontrados' }}
     </p>
   </div>
-  <button mat-flat-button type="button" (click)="novoUsuario()" [disabled]="carregando()" data-testid="botao-novo-usuario">
-    <mat-icon aria-hidden="true">person_add</mat-icon>
-    Novo usuário
+  <button
+    kui-button
+    variant="primary"
+    type="button"
+    (click)="novoUsuario()"
+    [disabled]="carregando()"
+    data-testid="botao-novo-usuario"
+  >
+    + Novo usuário
   </button>
 </div>
 
-<mat-card appearance="outlined" class="card-filtros">
-  <mat-card-content>
-    <div class="filtros">
-      <mat-form-field appearance="outline" subscriptSizing="dynamic">
-        <mat-label>Filial</mat-label>
-        <mat-select [value]="filtroFilial()" (valueChange)="mudarFiltroFilial($event)" data-testid="filtro-usuario-filial">
-          <mat-option [value]="null">Todas as filiais</mat-option>
-          @for (f of filiais(); track f.id) {
-            <mat-option [value]="f.id">{{ f.nome }}</mat-option>
-          }
-        </mat-select>
-      </mat-form-field>
+<kui-card variant="elevated" padding="md" class="card-filtros">
+  <div class="filtros">
+    <kui-form-field label="Filial" forId="filtro-usuario-filial">
+      <select
+        kui-select
+        id="filtro-usuario-filial"
+        [value]="filtroFilial() ?? ''"
+        (change)="mudarFiltroFilial($event)"
+        data-testid="filtro-usuario-filial"
+      >
+        <option value="">Todas as filiais</option>
+        @for (f of filiais(); track f.id) {
+          <option [value]="f.id">{{ f.nome }}</option>
+        }
+      </select>
+    </kui-form-field>
 
-      <mat-form-field appearance="outline" subscriptSizing="dynamic">
-        <mat-label>Situação</mat-label>
-        <mat-select [value]="filtroAtivo()" (valueChange)="mudarFiltroAtivo($event)" data-testid="filtro-usuario-ativo">
-          <mat-option value="todos">Todos</mat-option>
-          <mat-option value="ativos">Ativos</mat-option>
-          <mat-option value="inativos">Inativos</mat-option>
-        </mat-select>
-      </mat-form-field>
-    </div>
-  </mat-card-content>
-</mat-card>
+    <kui-form-field label="Situação" forId="filtro-usuario-ativo">
+      <select
+        kui-select
+        id="filtro-usuario-ativo"
+        [value]="filtroAtivo()"
+        (change)="mudarFiltroAtivo($event)"
+        data-testid="filtro-usuario-ativo"
+      >
+        <option value="todos">Todos</option>
+        <option value="ativos">Ativos</option>
+        <option value="inativos">Inativos</option>
+      </select>
+    </kui-form-field>
+  </div>
+</kui-card>
 
 @if (carregando()) {
-  <mat-progress-bar mode="indeterminate" class="progresso" />
+  <kui-progress-bar indeterminate size="xs" class="progresso" label="Carregando usuários" />
 }
 
-<mat-card appearance="outlined" class="card-tabela">
-  @if (!carregando() && usuarios().length === 0) {
-    <div class="vazio">
-      <mat-icon aria-hidden="true">group_off</mat-icon>
-      <p>Nenhum usuário encontrado para os filtros informados.</p>
-    </div>
-  } @else {
+@if (!carregando() && usuarios().length === 0) {
+  <kui-empty-state
+    icon="◉"
+    title="Nenhum usuário encontrado"
+    description="Nenhum usuário corresponde aos filtros selecionados."
+  />
+} @else {
+  <kui-card variant="elevated" padding="none" class="card-tabela">
     <div class="tabela-scroll">
-      <table mat-table [dataSource]="usuarios()" data-testid="tabela-usuarios">
-        <ng-container matColumnDef="nome">
-          <th mat-header-cell *matHeaderCellDef>Nome</th>
-          <td mat-cell *matCellDef="let u">
-            <div class="celula-nome">
-              <span class="nome-usuario">{{ u.nome }}</span>
-              @if (u.deveTrocarSenha) {
-                <span class="selo selo-aviso">Senha provisória</span>
-              }
-            </div>
-          </td>
-        </ng-container>
-
-        <ng-container matColumnDef="email">
-          <th mat-header-cell *matHeaderCellDef>E-mail</th>
-          <td mat-cell *matCellDef="let u">{{ u.email }}</td>
-        </ng-container>
-
-        <ng-container matColumnDef="papel">
-          <th mat-header-cell *matHeaderCellDef>Perfil</th>
-          <td mat-cell *matCellDef="let u">{{ rotuloPapel(u) }}</td>
-        </ng-container>
-
-        <ng-container matColumnDef="filial">
-          <th mat-header-cell *matHeaderCellDef>Filial</th>
-          <td mat-cell *matCellDef="let u">{{ nomeFilial(u) }}</td>
-        </ng-container>
-
-        <ng-container matColumnDef="status">
-          <th mat-header-cell *matHeaderCellDef>Situação</th>
-          <td mat-cell *matCellDef="let u">
-            <span class="selo" [class.selo-ativo]="u.ativo" [class.selo-inativo]="!u.ativo">
-              {{ u.ativo ? 'Ativo' : 'Inativo' }}
-            </span>
-          </td>
-        </ng-container>
-
-        <ng-container matColumnDef="acoes">
-          <th mat-header-cell *matHeaderCellDef class="col-acoes">Ações</th>
-          <td mat-cell *matCellDef="let u" class="col-acoes">
-            <button
-              mat-icon-button
-              type="button"
-              (click)="editar(u)"
-              [disabled]="ocupadoId() === u.id"
-              aria-label="Editar usuário"
-              [attr.data-testid]="'usuario-editar-' + u.email"
-            >
-              <mat-icon>edit</mat-icon>
-            </button>
-            <button
-              mat-icon-button
-              type="button"
-              (click)="redefinirSenha(u)"
-              [disabled]="ocupadoId() === u.id"
-              aria-label="Redefinir senha"
-              [attr.data-testid]="'usuario-redefinir-' + u.email"
-            >
-              <mat-icon>key</mat-icon>
-            </button>
-            <button
-              mat-icon-button
-              type="button"
-              (click)="alternarAtivo(u)"
-              [disabled]="ocupadoId() === u.id || (u.ativo && u.id === usuarioLogadoId())"
-              [attr.aria-label]="u.ativo ? 'Desativar usuário' : 'Ativar usuário'"
-              [attr.data-testid]="'usuario-alternar-' + u.email"
-            >
-              <mat-icon>{{ u.ativo ? 'person_off' : 'person_check' }}</mat-icon>
-            </button>
-          </td>
-        </ng-container>
-
-        <tr mat-header-row *matHeaderRowDef="colunas"></tr>
-        <tr mat-row *matRowDef="let row; columns: colunas" [attr.data-testid]="'linha-usuario-' + row.email"></tr>
+      <table class="tabela-padrao" data-testid="tabela-usuarios">
+        <thead>
+          <tr>
+            <th>Nome</th>
+            <th>E-mail</th>
+            <th>Perfil</th>
+            <th>Filial</th>
+            <th>Situação</th>
+            <th class="col-acoes">Ações</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (u of usuarios(); track u.id) {
+            <tr [attr.data-testid]="'linha-usuario-' + u.email">
+              <td>
+                <div class="celula-nome">
+                  <span class="nome-usuario">{{ u.nome }}</span>
+                  @if (u.deveTrocarSenha) {
+                    <kui-badge tone="warning" size="sm">Senha provisória</kui-badge>
+                  }
+                </div>
+              </td>
+              <td>{{ u.email }}</td>
+              <td>{{ rotuloPapel(u) }}</td>
+              <td>{{ nomeFilial(u) }}</td>
+              <td>
+                <kui-badge [tone]="u.ativo ? 'success' : 'neutral'" size="sm">
+                  {{ u.ativo ? 'Ativo' : 'Inativo' }}
+                </kui-badge>
+              </td>
+              <td class="col-acoes">
+                <button
+                  kui-icon-button
+                  variant="ghost"
+                  size="sm"
+                  type="button"
+                  (click)="editar(u)"
+                  [disabled]="ocupadoId() === u.id"
+                  title="Editar usuário"
+                  aria-label="Editar usuário"
+                  [attr.data-testid]="'usuario-editar-' + u.email"
+                >
+                  <span aria-hidden="true">✎</span>
+                </button>
+                <button
+                  kui-icon-button
+                  variant="ghost"
+                  size="sm"
+                  type="button"
+                  (click)="redefinirSenha(u)"
+                  [disabled]="ocupadoId() === u.id"
+                  title="Redefinir senha"
+                  aria-label="Redefinir senha"
+                  [attr.data-testid]="'usuario-redefinir-' + u.email"
+                >
+                  <span aria-hidden="true">🔑</span>
+                </button>
+                <button
+                  kui-icon-button
+                  variant="ghost"
+                  size="sm"
+                  type="button"
+                  (click)="alternarAtivo(u)"
+                  [disabled]="ocupadoId() === u.id || (u.ativo && u.id === usuarioLogadoId())"
+                  [title]="u.ativo ? 'Desativar usuário' : 'Ativar usuário'"
+                  [attr.aria-label]="u.ativo ? 'Desativar usuário' : 'Ativar usuário'"
+                  [attr.data-testid]="'usuario-alternar-' + u.email"
+                >
+                  <span aria-hidden="true">{{ u.ativo ? '⊘' : '✓' }}</span>
+                </button>
+              </td>
+            </tr>
+          }
+        </tbody>
       </table>
     </div>
-  }
-</mat-card>
+  </kui-card>
+}
+
+<app-dialogo-usuario
+  [(aberto)]="modalUsuarioAberto"
+  [usuario]="usuarioEmEdicao()"
+  [filiaisAtivas]="filiaisAtivas()"
+  (salvo)="salvarUsuario($event)"
+/>
+
+<app-dialogo-redefinir-senha
+  [(aberto)]="modalRedefinirAberto"
+  [nome]="usuarioRedefinindo()?.nome ?? ''"
+  (confirmado)="confirmarRedefinirSenha($event)"
+/>
