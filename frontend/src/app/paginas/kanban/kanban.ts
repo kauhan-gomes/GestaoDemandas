@@ -1,23 +1,29 @@
-import { CdkDrag, CdkDragDrop, CdkDragPlaceholder, CdkDropList, CdkDropListGroup } from '@angular/cdk/drag-drop';
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { MatButtonModule } from '@angular/material/button';
-import { MatCardModule } from '@angular/material/card';
-import { MatCheckboxModule } from '@angular/material/checkbox';
-import { MatDialog } from '@angular/material/dialog';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatIconModule } from '@angular/material/icon';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
-import { MatSelectModule } from '@angular/material/select';
-import { MatSnackBar } from '@angular/material/snack-bar';
 import { RouterLink } from '@angular/router';
-import { debounceTime, firstValueFrom } from 'rxjs';
+import {
+  formatKuiDurationMinutes,
+  KuiBadge,
+  KuiButton,
+  KuiCard,
+  KuiCheckbox,
+  KuiFormField,
+  KuiInput,
+  KuiKanbanBoard,
+  KuiKanbanCard,
+  KuiKanbanColumn,
+  KuiKanbanDropEvent,
+  KuiLiveTimerBadge,
+  KuiMultiSelect,
+  KuiProgressBar,
+  KuiSelectOption,
+  KuiToastService,
+} from '@kauhan/ui';
+import { debounceTime } from 'rxjs';
 import { AuthService } from '../../core/auth.service';
 import { Usuario } from '../../core/modelos';
-import { RelogioService } from '../../core/relogio.service';
 import { TempoRealService } from '../../core/tempo-real.service';
-import { formatarDuracaoMinutos } from '../../dashboard/dashboard.regras';
 import { DadosDialogoMotivo, DialogoMotivo } from '../../tickets/dialogo-motivo';
 import {
   PRIORIDADES,
@@ -26,33 +32,40 @@ import {
   ROTULO_STATUS,
   TicketResumo,
 } from '../../tickets/tickets.modelos';
-import { calcularMinutosExecucaoAoVivo, FILTRO_VAZIO } from '../../tickets/tickets.regras';
+import { FILTRO_VAZIO } from '../../tickets/tickets.regras';
 import { FilialResumo, TicketsService } from '../../tickets/tickets.service';
+import { prioridadeParaTomKui } from '../../tickets/tons-kui';
 import {
-  agruparPorColuna,
   COLUNAS_KANBAN,
   ColunaKanban,
   podeArrastarNoKanban,
   transicaoKanban,
 } from '../../tickets/visualizacoes.regras';
 
-/** Quadro Kanban com arrastar e soltar respeitando transições e permissões do domínio. */
+const COR_PONTO_COLUNA: Record<ColunaKanban, string> = {
+  Aberto: '#64748b',
+  EmAndamento: 'var(--kui-primary)',
+  EmImpedimento: 'var(--kui-warning-text)',
+  Concluido: 'var(--kui-success-text)',
+};
+
+/** Quadro Kanban (@kauhan/ui KuiKanbanBoard) respeitando transições e permissões do domínio. */
 @Component({
   selector: 'app-kanban',
   imports: [
     DatePipe,
     RouterLink,
-    CdkDropListGroup,
-    CdkDropList,
-    CdkDrag,
-    CdkDragPlaceholder,
-    MatButtonModule,
-    MatCardModule,
-    MatCheckboxModule,
-    MatFormFieldModule,
-    MatIconModule,
-    MatProgressBarModule,
-    MatSelectModule,
+    KuiBadge,
+    KuiButton,
+    KuiCard,
+    KuiCheckbox,
+    KuiFormField,
+    KuiInput,
+    KuiKanbanBoard,
+    KuiLiveTimerBadge,
+    KuiMultiSelect,
+    KuiProgressBar,
+    DialogoMotivo,
   ],
   templateUrl: './kanban.html',
   styleUrl: './kanban.scss',
@@ -61,18 +74,25 @@ import {
 export class Kanban implements OnInit {
   private readonly ticketsApi = inject(TicketsService);
   private readonly auth = inject(AuthService);
-  private readonly dialogo = inject(MatDialog);
-  private readonly avisos = inject(MatSnackBar);
+  private readonly avisos = inject(KuiToastService);
   private readonly tempoReal = inject(TempoRealService);
-  private readonly relogio = inject(RelogioService);
   private readonly destroyRef = inject(DestroyRef);
 
   readonly ehGestora = this.auth.ehGestora;
-  readonly colunas = COLUNAS_KANBAN;
-  readonly prioridades = PRIORIDADES;
-  readonly rotuloStatus = ROTULO_STATUS;
   readonly rotuloPrioridade = ROTULO_PRIORIDADE;
-  readonly formatarDuracao = formatarDuracaoMinutos;
+  readonly tomPrioridade = prioridadeParaTomKui;
+  readonly formatarDuracao = formatKuiDurationMinutes;
+
+  readonly opcoesPrioridade: readonly KuiSelectOption[] = PRIORIDADES.map((p) => ({
+    value: p,
+    label: ROTULO_PRIORIDADE[p],
+  }));
+
+  readonly colunasKui: readonly KuiKanbanColumn[] = COLUNAS_KANBAN.map((col) => ({
+    id: col,
+    label: ROTULO_STATUS[col],
+    dotColor: COR_PONTO_COLUNA[col],
+  }));
 
   readonly itens = signal<TicketResumo[]>([]);
   readonly total = signal(0);
@@ -87,14 +107,33 @@ export class Kanban implements OnInit {
   readonly carregando = signal(false);
   readonly ocupadoId = signal<string | null>(null);
 
-  readonly porColuna = computed(() => agruparPorColuna(this.itens()));
+  readonly modalMotivoAberto = signal(false);
+  readonly dadosMotivo = signal<DadosDialogoMotivo | null>(null);
+  private acaoPendenteMotivo: ((motivo: string) => Promise<void>) | null = null;
 
-  /** Predicados pré-construídos por coluna para evitar recriar funções a cada detecção de mudança. */
-  readonly predicadoPorColuna: Record<ColunaKanban, (drag: CdkDrag<TicketResumo>) => boolean> = {
-    Aberto: (drag) => this.permiteEntrada('Aberto', drag),
-    EmAndamento: (drag) => this.permiteEntrada('EmAndamento', drag),
-    EmImpedimento: (drag) => this.permiteEntrada('EmImpedimento', drag),
-    Concluido: (drag) => this.permiteEntrada('Concluido', drag),
+  readonly cartoesKanban = computed<readonly KuiKanbanCard[]>(() => {
+    const ocupado = this.ocupadoId();
+    return this.itens().map((t) => ({
+      id: t.id,
+      columnId: t.status,
+      code: t.codigo,
+      title: t.titulo,
+      badgeText: ROTULO_PRIORIDADE[t.prioridade],
+      badgeTone: prioridadeParaTomKui(t.prioridade),
+      alertText: t.atrasado ? 'Atrasado' : undefined,
+      draggable: this.podeArrastar(t),
+      disabled: ocupado === t.id,
+      data: t,
+    }));
+  });
+
+  readonly predicadoSoltura = (card: KuiKanbanCard, targetColumnId: string): boolean => {
+    const ticket = card.data as TicketResumo | undefined;
+    const usuario = this.auth.usuario();
+    if (!ticket || !usuario || ticket.status === 'Cancelado') {
+      return false;
+    }
+    return transicaoKanban(ticket.status, targetColumnId as ColunaKanban, ticket, usuario) !== null;
   };
 
   private chamada = 0;
@@ -113,27 +152,29 @@ export class Kanban implements OnInit {
       });
   }
 
+  ticketDoCartao(card: KuiKanbanCard): TicketResumo {
+    return card.data as TicketResumo;
+  }
+
   podeArrastar(ticket: TicketResumo): boolean {
     const u = this.auth.usuario();
     return Boolean(u && podeArrastarNoKanban(ticket, u));
   }
 
-  minutosAoVivo(ticket: TicketResumo): number | null {
-    return calcularMinutosExecucaoAoVivo(ticket, this.relogio.agoraMs());
-  }
-
-  mudarFilial(id: string | null): void {
-    this.filtroFilial.set(id);
+  mudarFilial(evento: Event): void {
+    const id = (evento.target as HTMLSelectElement).value;
+    this.filtroFilial.set(id || null);
     void this.carregar();
   }
 
-  mudarResponsavel(id: string | null): void {
-    this.filtroResponsavel.set(id);
+  mudarResponsavel(evento: Event): void {
+    const id = (evento.target as HTMLSelectElement).value;
+    this.filtroResponsavel.set(id || null);
     void this.carregar();
   }
 
-  mudarPrioridade(lista: Prioridade[]): void {
-    this.filtroPrioridade.set(lista);
+  mudarPrioridade(lista: readonly string[]): void {
+    this.filtroPrioridade.set([...lista] as Prioridade[]);
     void this.carregar();
   }
 
@@ -142,24 +183,19 @@ export class Kanban implements OnInit {
     void this.carregar();
   }
 
-  async aoSoltar(destino: ColunaKanban, evento: CdkDragDrop<TicketResumo[]>): Promise<void> {
-    const ticket = evento.item.data as TicketResumo | undefined;
+  aoSoltarCartao(evento: KuiKanbanDropEvent): void {
+    const ticket = evento.card.data as TicketResumo | undefined;
     const usuario = this.auth.usuario();
-    if (!ticket || !usuario || ticket.status === 'Cancelado') {
+    const destino = evento.toColumnId as ColunaKanban;
+    if (!ticket || !usuario || ticket.status === 'Cancelado' || ticket.status === destino) {
       return;
     }
 
-    const origem = ticket.status;
-    if (origem === destino) {
-      return;
-    }
-
-    const acao = transicaoKanban(origem, destino, ticket, usuario);
+    const acao = transicaoKanban(ticket.status, destino, ticket, usuario);
     if (!acao) {
       return;
     }
 
-    let motivo: string | null = null;
     if (acao === 'impedimento' || acao === 'reabrir' || acao === 'finalizar') {
       const dados: DadosDialogoMotivo =
         acao === 'impedimento'
@@ -184,38 +220,55 @@ export class Kanban implements OnInit {
                 descricao: 'O ticket voltará para "Em andamento". Informe o motivo da reabertura.',
                 rotuloConfirmar: 'Confirmar reabertura',
               };
-      motivo = (await firstValueFrom(this.dialogo.open(DialogoMotivo, { data: dados }).afterClosed())) ?? null;
-      if (!motivo) {
-        return;
-      }
+
+      this.dadosMotivo.set(dados);
+      this.acaoPendenteMotivo = (motivo) => this.executarTransicao(ticket, acao, motivo);
+      this.modalMotivoAberto.set(true);
+      return;
     }
 
+    void this.executarTransicao(ticket, acao, null);
+  }
+
+  aoConfirmarMotivo(motivo: string): void {
+    const fn = this.acaoPendenteMotivo;
+    this.acaoPendenteMotivo = null;
+    if (fn) {
+      void fn(motivo);
+    }
+  }
+
+  private async executarTransicao(
+    ticket: TicketResumo,
+    acao: 'iniciar' | 'impedimento' | 'retomar' | 'finalizar' | 'reabrir',
+    motivo: string | null,
+  ): Promise<void> {
     this.ocupadoId.set(ticket.id);
     try {
       switch (acao) {
         case 'iniciar':
           await this.ticketsApi.iniciar(ticket.id);
-          this.avisos.open(`${ticket.codigo} iniciado.`, 'OK', { duration: 4000 });
+          this.avisos.success(`${ticket.codigo} iniciado.`);
           break;
         case 'impedimento':
           await this.ticketsApi.sinalizarImpedimento(ticket.id, motivo!);
-          this.avisos.open(`Impedimento registrado em ${ticket.codigo}.`, 'OK', { duration: 4000 });
+          this.avisos.success(`Impedimento registrado em ${ticket.codigo}.`);
           break;
         case 'retomar':
           await this.ticketsApi.retomar(ticket.id);
-          this.avisos.open(`${ticket.codigo} retomado.`, 'OK', { duration: 4000 });
+          this.avisos.success(`${ticket.codigo} retomado.`);
           break;
         case 'finalizar':
           await this.ticketsApi.finalizar(ticket.id, motivo!);
-          this.avisos.open(`${ticket.codigo} finalizado.`, 'OK', { duration: 4000 });
+          this.avisos.success(`${ticket.codigo} finalizado.`);
           break;
         case 'reabrir':
           await this.ticketsApi.reabrir(ticket.id, motivo!);
-          this.avisos.open(`${ticket.codigo} reaberto.`, 'OK', { duration: 4000 });
+          this.avisos.success(`${ticket.codigo} reaberto.`);
           break;
       }
     } catch {
-      // Erro exibido pelo interceptor; recarrega para refletir o estado real do servidor.
+      // Erro exibido pelo interceptor.
     } finally {
       this.ocupadoId.set(null);
       await this.carregar();
@@ -245,18 +298,6 @@ export class Kanban implements OnInit {
         this.carregando.set(false);
       }
     }
-  }
-
-  private permiteEntrada(destino: ColunaKanban, drag: CdkDrag<TicketResumo>): boolean {
-    const ticket = drag.data;
-    const usuario = this.auth.usuario();
-    if (!ticket || !usuario || ticket.status === 'Cancelado') {
-      return false;
-    }
-    if (ticket.status === destino) {
-      return true;
-    }
-    return transicaoKanban(ticket.status, destino, ticket, usuario) !== null;
   }
 
   private async carregarOpcoes(): Promise<void> {

@@ -5,184 +5,139 @@
   </div>
 
   <div class="controles-topo">
-    <div class="segmentado" role="group" aria-label="Modo de exibição">
-      <button
-        type="button"
-        [class.ativo]="modo() === 'mes'"
-        (click)="mudarModo('mes')"
-        data-testid="calendario-modo-mes"
-      >
-        Mês
-      </button>
-      <button
-        type="button"
-        [class.ativo]="modo() === 'semana'"
-        (click)="mudarModo('semana')"
-        data-testid="calendario-modo-semana"
-      >
-        Semana
-      </button>
-    </div>
+    <kui-segmented-control
+      [options]="opcoesModo"
+      [value]="modo()"
+      (valueChange)="mudarModo($event)"
+      ariaLabel="Modo de exibição"
+      data-testid="calendario-modos"
+    />
 
     <div class="navegacao-data">
-      <button mat-icon-button type="button" (click)="navegar(-1)" aria-label="Período anterior" data-testid="calendario-anterior">
-        <mat-icon>chevron_left</mat-icon>
+      <button
+        kui-icon-button
+        variant="secondary"
+        size="sm"
+        type="button"
+        (click)="navegar(-1)"
+        aria-label="Período anterior"
+        data-testid="calendario-anterior"
+      >
+        <span aria-hidden="true">‹</span>
       </button>
-      <button mat-stroked-button type="button" (click)="irParaHoje()" data-testid="calendario-hoje">Hoje</button>
-      <button mat-icon-button type="button" (click)="navegar(1)" aria-label="Próximo período" data-testid="calendario-proximo">
-        <mat-icon>chevron_right</mat-icon>
+      <button kui-button variant="secondary" size="sm" type="button" (click)="irParaHoje()" data-testid="calendario-hoje">
+        Hoje
+      </button>
+      <button
+        kui-icon-button
+        variant="secondary"
+        size="sm"
+        type="button"
+        (click)="navegar(1)"
+        aria-label="Próximo período"
+        data-testid="calendario-proximo"
+      >
+        <span aria-hidden="true">›</span>
       </button>
     </div>
   </div>
 </div>
 
-<mat-card appearance="outlined" class="card-filtros">
-  <mat-card-content>
-    <div class="filtros">
-      @if (ehGestora()) {
-        <mat-form-field appearance="outline" subscriptSizing="dynamic">
-          <mat-label>Filial</mat-label>
-          <mat-select [value]="filtroFilial()" (valueChange)="mudarFilial($event)" data-testid="calendario-filtro-filial">
-            <mat-option [value]="null">Todas as filiais</mat-option>
+<kui-card variant="elevated" padding="md" class="card-filtros">
+  <div class="filtros">
+    @if (ehGestora()) {
+      <div class="item-filtro">
+        <kui-form-field label="Filial" forId="calendario-filtro-filial">
+          <select
+            kui-select
+            id="calendario-filtro-filial"
+            [value]="filtroFilial() ?? ''"
+            (change)="mudarFilial($event)"
+            data-testid="calendario-filtro-filial"
+          >
+            <option value="">Todas as filiais</option>
             @for (f of filiais(); track f.id) {
-              <mat-option [value]="f.id">{{ f.nome }}</mat-option>
+              <option [value]="f.id">{{ f.nome }}</option>
             }
-          </mat-select>
-        </mat-form-field>
+          </select>
+        </kui-form-field>
+      </div>
 
-        <mat-form-field appearance="outline" subscriptSizing="dynamic">
-          <mat-label>Responsável</mat-label>
-          <mat-select
-            [value]="filtroResponsavel()"
-            (valueChange)="mudarResponsavel($event)"
+      <div class="item-filtro">
+        <kui-form-field label="Responsável" forId="calendario-filtro-responsavel">
+          <select
+            kui-select
+            id="calendario-filtro-responsavel"
+            [value]="filtroResponsavel() ?? ''"
+            (change)="mudarResponsavel($event)"
             data-testid="calendario-filtro-responsavel"
           >
-            <mat-option [value]="null">Todos os responsáveis</mat-option>
+            <option value="">Todos os responsáveis</option>
             @for (u of funcionarios(); track u.id) {
-              <mat-option [value]="u.id">{{ u.nome }}</mat-option>
+              <option [value]="u.id">{{ u.nome }}</option>
             }
-          </mat-select>
-        </mat-form-field>
-      }
+          </select>
+        </kui-form-field>
+      </div>
+    }
 
-      <mat-checkbox
+    <div class="check-concluidos">
+      <kui-checkbox
         [checked]="incluirConcluidos()"
-        (change)="mudarIncluirConcluidos($event.checked)"
+        (checkedChange)="mudarIncluirConcluidos($event)"
         data-testid="calendario-incluir-concluidos"
       >
         Incluir concluídos
-      </mat-checkbox>
+      </kui-checkbox>
     </div>
-  </mat-card-content>
-</mat-card>
+  </div>
+</kui-card>
 
 @if (carregando()) {
-  <mat-progress-bar mode="indeterminate" class="progresso" />
+  <kui-progress-bar indeterminate size="xs" class="progresso" label="Carregando calendário" />
 }
 
 <div class="layout-calendario">
-  <mat-card appearance="outlined" class="card-grade">
-    <div class="cabecalho-semana">
-      @for (dia of cabecalhoSemana; track dia) {
-        <div
-          [class.cabecalho-util]="ehDiaUtilNaSemana($index)"
-          [class.cabecalho-nao-util]="!ehDiaUtilNaSemana($index)"
-        >
-          {{ dia }}
-        </div>
-      }
-    </div>
-
-    <div class="grade-dias" [class.modo-semana]="modo() === 'semana'" data-testid="grade-calendario">
-      @for (celula of celulasClassificadas(); track celula.chave) {
-        @let eventos = ticketsDoDia(celula.chave);
-        <div
-          class="celula-dia"
-          [class.dia-util]="celula.diaUtil"
-          [class.dia-nao-util]="!celula.diaUtil"
-          [class.dia-feriado]="celula.feriado !== null"
-          [class.fora-mes]="!celula.doMesAtual"
-          [class.hoje]="celula.ehHoje"
-          [attr.data-dia-util]="celula.diaUtil ? 'true' : 'false'"
-          [attr.data-testid]="'calendario-dia-' + celula.chave"
-        >
-          <div class="topo-dia">
-            @if (celula.feriado) {
-              <span class="selo-feriado" [title]="celula.feriado">{{ celula.feriado }}</span>
-            }
-            <span class="numero-dia">{{ celula.dia }}</span>
-          </div>
-
-          <div class="eventos-dia">
-            @for (t of eventos; track t.id) {
-              <a
-                class="evento-pill"
-                [routerLink]="['/tickets', t.id]"
-                [class.pill-atrasado]="t.atrasado"
-                [class.pill-impedimento]="!t.atrasado && t.status === 'EmImpedimento'"
-                [class.pill-concluido]="t.status === 'Concluido'"
-                [class.pill-andamento]="!t.atrasado && t.status === 'EmAndamento'"
-                [attr.data-testid]="'calendario-evento-' + t.codigo"
-                [title]="t.codigo + ' · ' + t.titulo"
-              >
-                <span class="evento-hora">{{ t.prazo | date: 'HH:mm' }}</span>
-                <span class="evento-titulo">{{ t.titulo }}</span>
-              </a>
-            }
-          </div>
-        </div>
-      }
-    </div>
-
-    <div class="legenda-calendario" data-testid="calendario-legenda">
-      <div class="legenda-itens">
-        <span class="legenda-item">
-          <span class="amostra amostra-util" aria-hidden="true"></span>
-          Dia útil
-        </span>
-        <span class="legenda-item">
-          <span class="amostra amostra-nao-util" aria-hidden="true"></span>
-          Sem expediente
-        </span>
-      </div>
-      <span class="legenda-expediente">
-        Expediente: {{ rotuloExpediente() }}
-      </span>
-    </div>
-  </mat-card>
+  <kui-calendar-view
+    [cells]="celulasKui()"
+    [events]="eventosKui()"
+    [mode]="modo() === 'mes' ? 'month' : 'week'"
+    [weekdayHeaders]="cabecalhoSemana"
+    [businessWeekdays]="configExpediente().diasUteisSemana"
+    [footerSummary]="'Expediente: ' + rotuloExpediente()"
+    (eventClick)="abrirEvento($event)"
+    data-testid="calendario-legenda"
+  />
 
   <aside class="painel-lateral" data-testid="painel-sem-prazo">
-    <mat-card appearance="outlined">
-      <mat-card-header>
-        <mat-card-title>Sem prazo definido ({{ ticketsSemPrazo().length }})</mat-card-title>
-      </mat-card-header>
-      <mat-card-content>
-        @if (ticketsSemPrazo().length === 0) {
-          <p class="vazio-lateral">Nenhum ticket pendente sem prazo.</p>
-        } @else {
-          <ul class="lista-sem-prazo">
-            @for (t of ticketsSemPrazo(); track t.id) {
-              <li>
-                <a class="item-sem-prazo" [routerLink]="['/tickets', t.id]" [attr.data-testid]="'sem-prazo-' + t.codigo">
-                  <div class="item-topo">
-                    <span class="codigo-ticket">{{ t.codigo }}</span>
-                    <span class="etiqueta" [class]="'etiqueta prioridade-' + t.prioridade">
-                      {{ rotuloPrioridade[t.prioridade] }}
-                    </span>
-                  </div>
-                  <div class="item-titulo">{{ t.titulo }}</div>
-                  <div class="item-meta">
-                    <span>{{ rotuloStatus[t.status] }}</span>
-                    @if (ehGestora()) {
-                      <span>· {{ t.responsavelNome }}</span>
-                    }
-                  </div>
-                </a>
-              </li>
-            }
-          </ul>
-        }
-      </mat-card-content>
-    </mat-card>
+    <kui-card variant="elevated" padding="md">
+      <h2 class="titulo-secao-card">Sem prazo definido ({{ ticketsSemPrazo().length }})</h2>
+
+      @if (ticketsSemPrazo().length === 0) {
+        <p class="vazio-lateral">Nenhum ticket pendente sem prazo.</p>
+      } @else {
+        <ul class="lista-sem-prazo">
+          @for (t of ticketsSemPrazo(); track t.id) {
+            <li>
+              <a class="item-sem-prazo" [routerLink]="['/tickets', t.id]" [attr.data-testid]="'sem-prazo-' + t.codigo">
+                <div class="item-topo">
+                  <span class="codigo-ticket">{{ t.codigo }}</span>
+                  <kui-badge [tone]="tomPrioridade(t.prioridade)" size="sm">
+                    {{ rotuloPrioridade[t.prioridade] }}
+                  </kui-badge>
+                </div>
+                <div class="item-titulo">{{ t.titulo }}</div>
+                <div class="item-meta">
+                  <span>{{ rotuloStatus[t.status] }}</span>
+                  @if (ehGestora()) {
+                    <span>· {{ t.responsavelNome }}</span>
+                  }
+                </div>
+              </a>
+            </li>
+          }
+        </ul>
+      }
+    </kui-card>
   </aside>
 </div>

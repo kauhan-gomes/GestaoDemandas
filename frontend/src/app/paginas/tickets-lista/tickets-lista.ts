@@ -2,32 +2,29 @@ import { DatePipe, formatDate } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
-import { MatButtonModule } from '@angular/material/button';
-import { MatCardModule } from '@angular/material/card';
-import { MatCheckboxModule } from '@angular/material/checkbox';
-import { MatDialog } from '@angular/material/dialog';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatIconModule } from '@angular/material/icon';
-import { MatInputModule } from '@angular/material/input';
-import { MatPaginatorIntl, MatPaginatorModule, PageEvent } from '@angular/material/paginator';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
-import { MatSelectModule } from '@angular/material/select';
-import { MatSnackBar } from '@angular/material/snack-bar';
-import { MatTableModule } from '@angular/material/table';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { debounceTime, distinctUntilChanged, firstValueFrom } from 'rxjs';
+import {
+  buildKuiCsv,
+  downloadKuiCsv,
+  KuiBadge,
+  KuiButton,
+  KuiCard,
+  KuiCheckbox,
+  KuiEmptyState,
+  KuiFormField,
+  KuiInput,
+  KuiMultiSelect,
+  KuiPaginator,
+  KuiProgressBar,
+  KuiSelectOption,
+  KuiToastService,
+} from '@kauhan/ui';
+import { debounceTime, distinctUntilChanged } from 'rxjs';
 import { AuthService } from '../../core/auth.service';
-import { baixarCsv, gerarCsv } from '../../core/exportacao';
 import { Usuario } from '../../core/modelos';
-import { PaginadorPtBr } from '../../core/paginador-pt';
 import { TempoRealService } from '../../core/tempo-real.service';
 import { hojeIsoLocal } from '../../modelos/modelos.regras';
-import {
-  DadosDialogoTicket,
-  DialogoTicket,
-  ResponsavelOpcao,
-  ResultadoDialogoTicket,
-} from '../../tickets/dialogo-ticket';
+import { DialogoTicket, ResponsavelOpcao, ResultadoDialogoTicket } from '../../tickets/dialogo-ticket';
 import {
   Pagina,
   PERIODICIDADES,
@@ -43,49 +40,55 @@ import {
 } from '../../tickets/tickets.modelos';
 import { FILTRO_VAZIO, filtroDaUrl, FiltroLista, filtroParaUrl, formatarCargaResponsavel } from '../../tickets/tickets.regras';
 import { FilialResumo, NovoTicket, TicketsService } from '../../tickets/tickets.service';
+import { prioridadeParaTomKui, statusParaTomKui } from '../../tickets/tons-kui';
 
 const PAGINA_VAZIA: Pagina<TicketResumo> = { itens: [], pagina: 1, tamanhoPagina: 20, total: 0, totalPaginas: 0 };
 
-/** Lista de tickets com filtros refletidos na URL e paginação no servidor. */
+/** Lista de tickets (@kauhan/ui) com filtros refletidos na URL, paginação no servidor e exportação CSV/PDF. */
 @Component({
   selector: 'app-tickets-lista',
   imports: [
     DatePipe,
     ReactiveFormsModule,
     RouterLink,
-    MatButtonModule,
-    MatCardModule,
-    MatCheckboxModule,
-    MatFormFieldModule,
-    MatIconModule,
-    MatInputModule,
-    MatPaginatorModule,
-    MatProgressBarModule,
-    MatSelectModule,
-    MatTableModule,
+    KuiBadge,
+    KuiButton,
+    KuiCard,
+    KuiCheckbox,
+    KuiEmptyState,
+    KuiFormField,
+    KuiInput,
+    KuiMultiSelect,
+    KuiPaginator,
+    KuiProgressBar,
+    DialogoTicket,
   ],
   templateUrl: './tickets-lista.html',
   styleUrl: './tickets-lista.scss',
-  providers: [{ provide: MatPaginatorIntl, useClass: PaginadorPtBr }],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TicketsLista implements OnInit {
   private readonly tickets = inject(TicketsService);
   private readonly auth = inject(AuthService);
-  private readonly dialogo = inject(MatDialog);
-  private readonly avisos = inject(MatSnackBar);
+  private readonly avisos = inject(KuiToastService);
   private readonly rota = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
   private readonly tempoReal = inject(TempoRealService);
 
   readonly ehGestora = this.auth.ehGestora;
-  readonly statusOpcoes = STATUS;
-  readonly prioridadeOpcoes = PRIORIDADES;
-  readonly periodicidadeOpcoes = PERIODICIDADES;
-  readonly rotuloStatus = ROTULO_STATUS;
-  readonly rotuloPrioridade = ROTULO_PRIORIDADE;
-  readonly rotuloPeriodicidade = ROTULO_PERIODICIDADE;
+  readonly tomStatus = statusParaTomKui;
+  readonly tomPrioridade = prioridadeParaTomKui;
+
+  readonly opcoesStatus: readonly KuiSelectOption[] = STATUS.map((s) => ({ value: s, label: ROTULO_STATUS[s] }));
+  readonly opcoesPrioridade: readonly KuiSelectOption[] = PRIORIDADES.map((p) => ({
+    value: p,
+    label: ROTULO_PRIORIDADE[p],
+  }));
+  readonly opcoesPeriodicidade: readonly KuiSelectOption[] = PERIODICIDADES.map((p) => ({
+    value: p,
+    label: ROTULO_PERIODICIDADE[p],
+  }));
 
   readonly buscaCtrl = new FormControl('', { nonNullable: true });
 
@@ -96,11 +99,8 @@ export class TicketsLista implements OnInit {
   readonly carregando = signal(false);
   readonly exportando = signal(false);
 
-  readonly colunas = computed(() =>
-    this.ehGestora()
-      ? ['codigo', 'titulo', 'status', 'prioridade', 'periodicidade', 'filial', 'responsavel', 'prazo']
-      : ['codigo', 'titulo', 'status', 'prioridade', 'periodicidade', 'prazo'],
-  );
+  readonly modalNovoAberto = signal(false);
+  readonly responsaveisNovo = signal<ResponsavelOpcao[]>([]);
 
   readonly temFiltrosAtivos = computed(() => {
     const f = this.filtro();
@@ -152,31 +152,35 @@ export class TicketsLista implements OnInit {
     this.atualizarFiltro({ busca: this.buscaCtrl.value.trim() });
   }
 
-  atualizarStatus(status: StatusTicket[]): void {
-    this.atualizarFiltro({ status });
+  atualizarStatus(valores: readonly string[]): void {
+    this.atualizarFiltro({ status: [...valores] as StatusTicket[] });
   }
 
-  atualizarPrioridade(prioridade: Prioridade[]): void {
-    this.atualizarFiltro({ prioridade });
+  atualizarPrioridade(valores: readonly string[]): void {
+    this.atualizarFiltro({ prioridade: [...valores] as Prioridade[] });
   }
 
-  atualizarPeriodicidade(periodicidade: Periodicidade[]): void {
-    this.atualizarFiltro({ periodicidade });
+  atualizarPeriodicidade(valores: readonly string[]): void {
+    this.atualizarFiltro({ periodicidade: [...valores] as Periodicidade[] });
   }
 
-  atualizarFilial(filialId: string | null): void {
-    this.atualizarFiltro({ filialId });
+  atualizarFilial(evento: Event): void {
+    const filialId = (evento.target as HTMLSelectElement).value;
+    this.atualizarFiltro({ filialId: filialId || null });
   }
 
-  atualizarResponsavel(responsavelId: string | null): void {
-    this.atualizarFiltro({ responsavelId });
+  atualizarResponsavel(evento: Event): void {
+    const responsavelId = (evento.target as HTMLSelectElement).value;
+    this.atualizarFiltro({ responsavelId: responsavelId || null });
   }
 
-  atualizarDe(de: string): void {
+  atualizarDe(evento: Event): void {
+    const de = (evento.target as HTMLInputElement).value;
     this.atualizarFiltro({ de: de || null });
   }
 
-  atualizarAte(ate: string): void {
+  atualizarAte(evento: Event): void {
+    const ate = (evento.target as HTMLInputElement).value;
     this.atualizarFiltro({ ate: ate || null });
   }
 
@@ -189,11 +193,10 @@ export class TicketsLista implements OnInit {
     void this.router.navigate([], { relativeTo: this.rota, queryParams: {} });
   }
 
-  mudarPagina(evento: PageEvent): void {
+  mudarPagina(novaPagina: number): void {
     const novo: FiltroLista = {
       ...this.filtro(),
-      pagina: evento.pageIndex + 1,
-      tamanhoPagina: evento.pageSize,
+      pagina: novaPagina,
     };
     void this.router.navigate([], { relativeTo: this.rota, queryParams: filtroParaUrl(novo) });
   }
@@ -219,25 +222,18 @@ export class TicketsLista implements OnInit {
       }));
 
     if (responsaveis.length === 0) {
-      this.avisos.open('Cadastre ao menos uma filial ativa e um funcionário ativo antes de criar tickets.', 'OK', {
-        duration: 6000,
-      });
+      this.avisos.warning('Cadastre ao menos uma filial ativa e um funcionário ativo antes de criar tickets.');
       return;
     }
 
-    const resultado = await firstValueFrom(
-      this.dialogo
-        .open<DialogoTicket, DadosDialogoTicket, ResultadoDialogoTicket | null>(DialogoTicket, {
-          data: { responsaveis },
-        })
-        .afterClosed(),
-    );
-    if (!resultado) {
-      return;
-    }
+    this.responsaveisNovo.set(responsaveis);
+    this.modalNovoAberto.set(true);
+  }
+
+  async salvarNovoTicket(resultado: ResultadoDialogoTicket): Promise<void> {
     try {
       const criado = await this.tickets.criar(resultado as NovoTicket);
-      this.avisos.open(`${criado.codigo} criado.`, 'OK', { duration: 4000 });
+      this.avisos.success(`${criado.codigo} criado.`);
       await this.carregar(this.filtro());
     } catch {
       // Erro tratado pelo interceptor.
@@ -312,10 +308,8 @@ export class TicketsLista implements OnInit {
         fmtData(t.finalizadoEm),
       ]);
 
-      baixarCsv(`tickets-${hojeIsoLocal()}.csv`, gerarCsv(cabecalhos, linhas));
-      this.avisos.open(`Relatório CSV exportado (${itens.length} ${itens.length === 1 ? 'ticket' : 'tickets'}).`, 'OK', {
-        duration: 4000,
-      });
+      downloadKuiCsv(`tickets-${hojeIsoLocal()}.csv`, buildKuiCsv(cabecalhos, linhas));
+      this.avisos.success(`Relatório CSV exportado (${itens.length} ${itens.length === 1 ? 'ticket' : 'tickets'}).`);
     } finally {
       this.exportando.set(false);
     }

@@ -1,14 +1,23 @@
-import { DatePipe } from '@angular/common';
+import { formatDate } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { MatButtonModule } from '@angular/material/button';
-import { MatCardModule } from '@angular/material/card';
-import { MatCheckboxModule } from '@angular/material/checkbox';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatIconModule } from '@angular/material/icon';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
-import { MatSelectModule } from '@angular/material/select';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
+import {
+  KuiBadge,
+  KuiBadgeTone,
+  KuiButton,
+  KuiCalendarCell,
+  KuiCalendarEvent,
+  KuiCalendarView,
+  KuiCard,
+  KuiCheckbox,
+  KuiFormField,
+  KuiIconButton,
+  KuiInput,
+  KuiOptionPill,
+  KuiProgressBar,
+  KuiSegmentedControl,
+} from '@kauhan/ui';
 import { debounceTime } from 'rxjs';
 import { FilialDetalhe } from '../../admin/admin.modelos';
 import { FiliaisService } from '../../admin/filiais.service';
@@ -23,8 +32,8 @@ import {
 } from '../../tickets/tickets.modelos';
 import { FILTRO_VAZIO } from '../../tickets/tickets.regras';
 import { FilialResumo, TicketsService } from '../../tickets/tickets.service';
+import { prioridadeParaTomKui } from '../../tickets/tons-kui';
 import {
-  agruparTicketsPorDia,
   CABECALHO_SEMANA,
   CelulaCalendario,
   classificarDiaCalendario,
@@ -53,19 +62,29 @@ const MESES_PT = [
   'Dezembro',
 ];
 
-/** Visão de calendário (mensal/semanal) dos tickets com prazo + painel lateral dos tickets sem prazo. */
+function tomEventoCalendario(t: TicketResumo): KuiBadgeTone {
+  if (t.atrasado) return 'danger';
+  if (t.status === 'Concluido') return 'success';
+  if (t.status === 'EmImpedimento') return 'warning';
+  if (t.status === 'EmAndamento') return 'primary';
+  return 'neutral';
+}
+
+/** Visão de calendário (@kauhan/ui KuiCalendarView) dos tickets com prazo + painel lateral sem prazo. */
 @Component({
   selector: 'app-calendario',
   imports: [
-    DatePipe,
     RouterLink,
-    MatButtonModule,
-    MatCardModule,
-    MatCheckboxModule,
-    MatFormFieldModule,
-    MatIconModule,
-    MatProgressBarModule,
-    MatSelectModule,
+    KuiBadge,
+    KuiButton,
+    KuiCalendarView,
+    KuiCard,
+    KuiCheckbox,
+    KuiFormField,
+    KuiIconButton,
+    KuiInput,
+    KuiProgressBar,
+    KuiSegmentedControl,
   ],
   templateUrl: './calendario.html',
   styleUrl: './calendario.scss',
@@ -75,6 +94,7 @@ export class Calendario implements OnInit {
   private readonly ticketsApi = inject(TicketsService);
   private readonly filiaisApi = inject(FiliaisService);
   private readonly auth = inject(AuthService);
+  private readonly router = inject(Router);
   private readonly tempoReal = inject(TempoRealService);
   private readonly destroyRef = inject(DestroyRef);
 
@@ -82,6 +102,12 @@ export class Calendario implements OnInit {
   readonly cabecalhoSemana = CABECALHO_SEMANA;
   readonly rotuloStatus = ROTULO_STATUS;
   readonly rotuloPrioridade = ROTULO_PRIORIDADE;
+  readonly tomPrioridade = prioridadeParaTomKui;
+
+  readonly opcoesModo: readonly KuiOptionPill[] = [
+    { value: 'mes', label: 'Mês' },
+    { value: 'semana', label: 'Semana' },
+  ];
 
   readonly modo = signal<ModoCalendario>('mes');
   readonly referencia = signal<Date>(new Date());
@@ -103,12 +129,42 @@ export class Calendario implements OnInit {
     return this.modo() === 'mes' ? gerarGradeMensal(ref.getFullYear(), ref.getMonth()) : gerarGradeSemanal(ref);
   });
 
-  readonly celulasClassificadas = computed(() => {
+  readonly celulasKui = computed<readonly KuiCalendarCell[]>(() => {
     const config = this.configExpediente();
-    return this.celulas().map((c) => ({ ...c, ...classificarDiaCalendario(c, config) }));
+    return this.celulas().map((c) => {
+      const cls = classificarDiaCalendario(c, config);
+      return {
+        key: c.chave,
+        date: c.data,
+        day: c.dia,
+        weekdayIndex: c.diaSemanaIndice,
+        inCurrentMonth: c.doMesAtual,
+        isToday: c.ehHoje,
+        isBusinessDay: cls.diaUtil,
+        holidayLabel: cls.feriado,
+      };
+    });
   });
 
-  readonly porDia = computed(() => agruparTicketsPorDia(this.ticketsComPrazo()));
+  readonly eventosKui = computed<readonly KuiCalendarEvent[]>(() => {
+    const lista: KuiCalendarEvent[] = [];
+    for (const t of this.ticketsComPrazo()) {
+      if (!t.prazo) continue;
+      const d = new Date(t.prazo);
+      const pad = (n: number) => String(n).padStart(2, '0');
+      const dateKey = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+      lista.push({
+        id: t.codigo,
+        dateKey,
+        timeLabel: formatDate(d, 'HH:mm', 'pt-BR'),
+        title: t.titulo,
+        tooltip: `${t.codigo} · ${t.titulo}`,
+        tone: tomEventoCalendario(t),
+        data: t,
+      });
+    }
+    return lista;
+  });
 
   readonly tituloPeriodo = computed(() => {
     const ref = this.referencia();
@@ -140,10 +196,18 @@ export class Calendario implements OnInit {
       });
   }
 
-  mudarModo(modo: ModoCalendario): void {
-    if (this.modo() === modo) return;
-    this.modo.set(modo);
-    void this.carregar();
+  mudarModo(valor: string): void {
+    if ((valor === 'mes' || valor === 'semana') && this.modo() !== valor) {
+      this.modo.set(valor);
+      void this.carregar();
+    }
+  }
+
+  abrirEvento(ev: KuiCalendarEvent): void {
+    const t = ev.data as TicketResumo | undefined;
+    if (t) {
+      void this.router.navigate(['/tickets', t.id]);
+    }
   }
 
   irParaHoje(): void {
@@ -164,18 +228,16 @@ export class Calendario implements OnInit {
     void this.carregar();
   }
 
-  ehDiaUtilNaSemana(indice: number): boolean {
-    return this.configExpediente().diasUteisSemana.has(indice);
-  }
-
-  mudarFilial(id: string | null): void {
-    this.filtroFilial.set(id);
+  mudarFilial(evento: Event): void {
+    const id = (evento.target as HTMLSelectElement).value;
+    this.filtroFilial.set(id || null);
     void this.atualizarExpedienteFilial();
     void this.carregar();
   }
 
-  mudarResponsavel(id: string | null): void {
-    this.filtroResponsavel.set(id);
+  mudarResponsavel(evento: Event): void {
+    const id = (evento.target as HTMLSelectElement).value;
+    this.filtroResponsavel.set(id || null);
     void this.atualizarExpedienteFilial();
     void this.carregar();
   }
@@ -183,10 +245,6 @@ export class Calendario implements OnInit {
   mudarIncluirConcluidos(valor: boolean): void {
     this.incluirConcluidos.set(valor);
     void this.carregar();
-  }
-
-  ticketsDoDia(chave: string): TicketResumo[] {
-    return this.porDia()[chave] ?? [];
   }
 
   async carregar(): Promise<void> {

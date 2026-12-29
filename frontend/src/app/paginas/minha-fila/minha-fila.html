@@ -12,188 +12,192 @@
       }
     </p>
   </div>
-  <button mat-stroked-button type="button" (click)="carregar()" [disabled]="carregando()">
-    <mat-icon aria-hidden="true">refresh</mat-icon>
-    Atualizar
+  <button kui-button variant="secondary" type="button" (click)="carregar()" [disabled]="carregando()">
+    ↻ Atualizar
   </button>
 </div>
 
 @if (carregando()) {
-  <mat-progress-bar mode="indeterminate" class="progresso" />
+  <kui-progress-bar indeterminate size="xs" class="progresso" label="Carregando fila" />
 }
 
 @if (!carregando() && pagina().itens.length === 0) {
-  <mat-card appearance="outlined" class="vazio" data-testid="fila-vazia">
-    <mat-card-content>
-      <mat-icon aria-hidden="true">task_alt</mat-icon>
-      <p>Você não tem tickets abertos, em andamento ou em impedimento.</p>
-      <a mat-stroked-button routerLink="/tickets">Ver todos os meus tickets</a>
-    </mat-card-content>
-  </mat-card>
+  <kui-empty-state
+    icon="✓"
+    title="Tudo em dia na sua fila"
+    description="Você não tem tickets abertos, em andamento ou em impedimento."
+    data-testid="fila-vazia"
+  >
+    <a kui-button variant="secondary" routerLink="/tickets">Ver todos os meus tickets</a>
+  </kui-empty-state>
 } @else {
   <div class="lista" data-testid="lista-minha-fila">
     @for (t of pagina().itens; track t.id) {
-      <mat-card
-        appearance="outlined"
+      <kui-card
+        variant="elevated"
+        padding="md"
         class="cartao"
         [class.cartao-atrasado]="t.atrasado"
         [class.cartao-impedimento]="!t.atrasado && t.status === 'EmImpedimento'"
         [class.cartao-andamento]="!t.atrasado && t.status === 'EmAndamento'"
         [attr.data-testid]="'fila-card-' + t.codigo"
       >
-        <mat-card-content>
+        <div class="corpo-cartao" data-testid="fila-card-corpo">
           <div class="topo-cartao">
-            <span class="codigo-ticket">{{ t.codigo }}</span>
-            <span class="etiqueta" [class]="'etiqueta status-' + t.status">
-              @if (t.status === 'EmImpedimento') {
-                <mat-icon aria-hidden="true">pause_circle</mat-icon>
-              }
+            <kui-badge tone="neutral" size="sm" mono>{{ t.codigo }}</kui-badge>
+            <kui-badge [tone]="tomStatus(t.status)" size="sm">
               {{ rotuloStatus[t.status] }}
-            </span>
-            <span class="etiqueta" [class]="'etiqueta prioridade-' + t.prioridade">
+            </kui-badge>
+            <kui-badge [tone]="tomPrioridade(t.prioridade)" size="sm">
               {{ rotuloPrioridade[t.prioridade] }}
-            </span>
+            </kui-badge>
             @if (t.emPausa) {
-              <span class="etiqueta status-EmImpedimento" data-testid="selo-pausado">
-                <mat-icon aria-hidden="true">pause</mat-icon>
-                Pausado
-              </span>
+              <kui-badge tone="warning" size="sm" data-testid="selo-pausado">⏸ Pausado</kui-badge>
             }
             @if (t.atrasado) {
-              <span class="etiqueta etiqueta-atrasado" data-testid="selo-atrasado">
-                <mat-icon aria-hidden="true">warning</mat-icon>
-                Atrasado
-              </span>
+              <kui-badge tone="danger" appearance="solid" size="sm" data-testid="selo-atrasado">
+                ⚠ Atrasado
+              </kui-badge>
+            }
+            @if (t.iniciadoEm && !t.finalizadoEm) {
+              <kui-live-timer-badge
+                [startedAt]="t.iniciadoEm"
+                [paused]="t.emPausa"
+                [accumulatedPausedMinutes]="t.minutosPausadosAcumulados ?? 0"
+                [currentPauseStartedAt]="t.pausaAtualInicioEm"
+                data-testid="fila-cronometro"
+              />
             }
           </div>
 
-          <a class="titulo-ticket" [routerLink]="['/tickets', t.id]">{{ t.titulo }}</a>
+          <a class="titulo-ticket" [routerLink]="['/tickets', t.id]">
+            {{ t.titulo }}
+          </a>
 
           <div class="metadados">
             <span>
-              <mat-icon aria-hidden="true">event</mat-icon>
+              📅
               @if (t.prazo) {
                 Prazo: {{ t.prazo | date: 'dd/MM/yyyy HH:mm' }}
               } @else {
                 Sem prazo definido
               }
             </span>
-            <span>
-              <mat-icon aria-hidden="true">repeat</mat-icon>
-              {{ rotuloPeriodicidade[t.periodicidade] }}
-            </span>
-            <span>
-              <mat-icon aria-hidden="true">store</mat-icon>
-              {{ t.filialNome }}
-            </span>
+            <span>↻ {{ rotuloPeriodicidade[t.periodicidade] }}</span>
+            <span>🏢 {{ t.filialNome }}</span>
             @if ((t.checklistTotal ?? 0) > 0) {
               <span data-testid="fila-checklist-resumo">
-                <mat-icon aria-hidden="true">checklist</mat-icon>
-                {{ t.checklistConcluidos ?? 0 }}/{{ t.checklistTotal }}
-              </span>
-            }
-            @if (t.iniciadoEm && !t.finalizadoEm) {
-              <span data-testid="fila-cronometro">
-                <mat-icon aria-hidden="true">{{ t.emPausa ? 'pause' : 'timer' }}</mat-icon>
-                {{ t.emPausa ? 'Pausado · ' : 'Em execução · ' }}{{ formatarDuracao(minutosAoVivo(t)) }}
+                ☑ {{ t.checklistConcluidos ?? 0 }}/{{ t.checklistTotal }}
               </span>
             }
             @if (t.tempoEstimadoMinutos) {
               <span data-testid="fila-estimativa">
-                <mat-icon aria-hidden="true">hourglass_bottom</mat-icon>
-                Previsto: {{ formatarDuracao(t.tempoEstimadoMinutos) }}
+                ⏳ Previsto: {{ formatarDuracao(t.tempoEstimadoMinutos) }}
               </span>
             }
           </div>
-        </mat-card-content>
+        </div>
 
-        <mat-card-actions class="acoes">
+        <div class="acoes">
           @if (t.status === 'Aberto') {
             <button
-              mat-flat-button
+              kui-button
+              variant="primary"
+              size="sm"
               type="button"
               (click)="iniciar(t)"
               [disabled]="ocupadoId() === t.id"
               data-testid="acao-iniciar"
             >
-              <mat-icon aria-hidden="true">play_arrow</mat-icon>
-              Iniciar
+              ▶ Iniciar
             </button>
           }
           @if (t.status === 'EmAndamento') {
             <button
-              mat-flat-button
+              kui-button
+              variant="primary"
+              size="sm"
               type="button"
               (click)="finalizar(t)"
               [disabled]="ocupadoId() === t.id"
               data-testid="acao-finalizar"
             >
-              <mat-icon aria-hidden="true">check_circle</mat-icon>
-              Finalizar
+              ✓ Finalizar
             </button>
             @if (t.emPausa) {
               <button
-                mat-stroked-button
+                kui-button
+                variant="secondary"
+                size="sm"
                 type="button"
                 (click)="retomarPausa(t)"
                 [disabled]="ocupadoId() === t.id"
                 data-testid="acao-retomar-pausa"
               >
-                <mat-icon aria-hidden="true">play_arrow</mat-icon>
-                Retomar foco
+                ▶ Retomar foco
               </button>
             } @else {
               <button
-                mat-stroked-button
+                kui-button
+                variant="secondary"
+                size="sm"
                 type="button"
                 (click)="pausar(t)"
                 [disabled]="ocupadoId() === t.id"
                 data-testid="acao-pausar"
               >
-                <mat-icon aria-hidden="true">pause</mat-icon>
-                Pausar
+                ⏸ Pausar
               </button>
             }
           }
           @if (t.status === 'Aberto' || t.status === 'EmAndamento') {
             <button
-              mat-stroked-button
+              kui-button
+              variant="secondary"
+              size="sm"
               type="button"
               (click)="sinalizarImpedimento(t)"
               [disabled]="ocupadoId() === t.id"
               data-testid="acao-impedimento"
             >
-              <mat-icon aria-hidden="true">pause_circle</mat-icon>
-              Impedimento
+              ⊘ Impedimento
             </button>
           }
           @if (t.status === 'EmImpedimento') {
             <button
-              mat-flat-button
+              kui-button
+              variant="primary"
+              size="sm"
               type="button"
               (click)="retomar(t)"
               [disabled]="ocupadoId() === t.id"
               data-testid="acao-retomar"
             >
-              <mat-icon aria-hidden="true">play_arrow</mat-icon>
-              Retomar
+              ▶ Retomar
             </button>
           }
           <span class="espaco"></span>
-          <a mat-button [routerLink]="['/tickets', t.id]" data-testid="acao-detalhes">Detalhes</a>
-        </mat-card-actions>
-      </mat-card>
+          <a kui-button variant="ghost" size="sm" [routerLink]="['/tickets', t.id]" data-testid="acao-detalhes">
+            Detalhes
+          </a>
+        </div>
+      </kui-card>
     }
   </div>
 
   @if (pagina().total > 0) {
-    <mat-paginator
+    <kui-paginator
       class="paginador"
-      [length]="pagina().total"
-      [pageIndex]="paginaAtual() - 1"
+      [total]="pagina().total"
       [pageSize]="tamanhoPagina()"
-      [pageSizeOptions]="[10, 20, 50]"
-      (page)="mudarPagina($event)"
+      [page]="paginaAtual()"
+      (pageChange)="mudarPagina($event)"
     />
   }
 }
+
+<app-dialogo-motivo
+  [(aberto)]="modalMotivoAberto"
+  [dados]="dadosMotivo()"
+  (confirmado)="aoConfirmarMotivo($event)"
+/>

@@ -1,8 +1,3 @@
-.subtitulo {
-  font-size: 0.95rem;
-  font-weight: 500;
-}
-
 .controles-topo {
   display: flex;
   flex-wrap: wrap;
@@ -19,25 +14,23 @@
 .filtros {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: flex-end;
   gap: 12px;
+}
 
-  mat-form-field {
-    min-width: 190px;
-    flex: 1 1 190px;
-    max-width: 260px;
+.item-filtro {
+  min-width: 190px;
+  flex: 1 1 190px;
+  max-width: 260px;
 
-    @media (max-width: 599px) {
-      max-width: none;
-      width: 100%;
-    }
+  @media (max-width: 599px) {
+    max-width: none;
+    width: 100%;
   }
 }
 
-.progresso {
-  margin-bottom: 12px;
-  border-radius: 999px;
-  overflow: hidden;
+.check-concluidos {
+  padding-bottom: 2px;
 }
 
 .layout-calendario {
@@ -51,260 +44,18 @@
   }
 }
 
-.card-grade {
-  overflow: hidden;
-}
-
-.cabecalho-semana {
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  background: var(--superficie-suave);
-  border-bottom: 1px solid var(--borda-sutil);
-
-  div {
-    padding: 10px 8px;
-    text-align: center;
-    font-size: 0.74rem;
-    font-weight: 600;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    color: var(--texto-secundario);
-    border-right: 1px solid var(--borda-sutil);
-
-    &:last-child {
-      border-right: 0;
-    }
-
-    &.cabecalho-util {
-      background: var(--calendario-dia-util-topo);
-      color: var(--texto-primario);
-      box-shadow: inset 0 -2px 0 var(--acento);
-    }
-
-    &.cabecalho-nao-util {
-      background: var(--calendario-nao-util-bg);
-      color: var(--texto-secundario);
-      opacity: 0.85;
-    }
-  }
-}
-
-.grade-dias {
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-}
-
-.celula-dia {
-  min-height: 108px;
-  padding: 6px;
-  border-right: 1px solid var(--borda-sutil);
-  border-bottom: 1px solid var(--borda-sutil);
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-  background: var(--calendario-dia-util-bg);
-
-  &:nth-child(7n) {
-    border-right: 0;
-  }
-
-  &.dia-util .numero-dia {
-    font-weight: 650;
-    color: var(--texto-primario);
-  }
-
-  &.dia-nao-util {
-    background: var(--calendario-nao-util-bg);
-
-    .numero-dia {
-      font-weight: 500;
-      color: var(--texto-secundario);
-    }
-  }
-
-  &.fora-mes {
-    background: var(--calendario-fora-mes-bg);
-
-    &.dia-nao-util {
-      background: var(--calendario-nao-util-bg);
-    }
-
-    .numero-dia {
-      opacity: 0.42;
-    }
-  }
-
-  &.hoje .numero-dia {
-    background: var(--acento);
-    color: #ffffff;
-    opacity: 1;
-  }
-}
-
-.grade-dias.modo-semana .celula-dia {
-  min-height: 280px;
-}
-
-.topo-dia {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 6px;
-}
-
-.selo-feriado {
-  margin-right: auto;
-  font-size: 0.68rem;
-  font-weight: 600;
-  padding: 1px 6px;
-  border-radius: 999px;
-  background: var(--badge-impedimento-bg);
-  color: var(--badge-impedimento-fg);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  max-width: calc(100% - 34px);
-}
-
-.legenda-calendario {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 10px 14px;
-  background: var(--superficie-suave);
-  border-top: 1px solid var(--borda-sutil);
-  font-size: 0.78rem;
-  color: var(--texto-secundario);
-}
-
-.legenda-itens {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 14px;
-}
-
-.legenda-item {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.amostra {
-  width: 12px;
-  height: 12px;
-  border-radius: 4px;
-  border: 1px solid var(--borda-forte);
-}
-
-.amostra-util {
-  background: var(--calendario-dia-util-bg);
-  box-shadow: inset 0 2px 0 var(--acento);
-}
-
-.amostra-nao-util {
-  background: var(--calendario-nao-util-bg);
-}
-
-.legenda-expediente {
-  font-weight: 500;
-}
-
-.numero-dia {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 26px;
-  height: 26px;
-  border-radius: 999px;
-  font-size: 0.8rem;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  color: var(--texto-primario);
-}
-
-.eventos-dia {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  min-width: 0;
-}
-
-.evento-pill {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  padding: 3px 6px;
-  border-radius: 6px;
-  font-size: 0.74rem;
-  text-decoration: none;
-  background: var(--badge-aberto-bg);
-  color: var(--badge-aberto-fg);
-  overflow: hidden;
-  transition:
-    filter 140ms ease,
-    transform 140ms var(--ease-out);
-
-  &:active {
-    transform: scale(0.98);
-  }
-
-  &.pill-andamento {
-    background: var(--badge-andamento-bg);
-    color: var(--badge-andamento-fg);
-  }
-
-  &.pill-impedimento {
-    background: var(--badge-impedimento-bg);
-    color: var(--badge-impedimento-fg);
-  }
-
-  &.pill-concluido {
-    background: var(--badge-concluido-bg);
-    color: var(--badge-concluido-fg);
-  }
-
-  &.pill-atrasado {
-    background: var(--cor-perigo);
-    color: #ffffff;
-  }
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .evento-pill:hover {
-    filter: brightness(0.95);
-  }
-}
-
-.evento-hora {
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  flex-shrink: 0;
-}
-
-.evento-titulo {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.painel-lateral mat-card-header {
-  margin-bottom: 10px;
-
-  ::ng-deep .mat-mdc-card-title {
-    font-size: 0.96rem;
-    font-weight: 650;
-    letter-spacing: -0.015em;
-  }
+.titulo-secao-card {
+  margin: 0 0 12px;
+  font-size: 0.96rem;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  color: var(--kui-text-primary);
 }
 
 .vazio-lateral {
   margin: 0;
   font-size: 0.85rem;
-  color: var(--texto-secundario);
+  color: var(--kui-text-secondary);
 }
 
 .lista-sem-prazo {
@@ -320,8 +71,8 @@
   display: block;
   padding: 10px 12px;
   border-radius: 12px;
-  background: var(--superficie-suave);
-  border: 1px solid var(--borda-sutil);
+  background: var(--kui-bg-subtle);
+  border: 1px solid var(--kui-border-subtle);
   text-decoration: none;
   color: inherit;
   transition:
@@ -329,8 +80,8 @@
     background-color 140ms ease;
 
   &:hover {
-    border-color: var(--borda-forte);
-    background: var(--superficie-cartao);
+    border-color: var(--kui-border-strong);
+    background: var(--kui-bg-surface);
   }
 }
 
@@ -342,6 +93,13 @@
   margin-bottom: 4px;
 }
 
+.codigo-ticket {
+  font-family: var(--kui-font-mono);
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--kui-text-secondary);
+}
+
 .item-titulo {
   font-size: 0.88rem;
   font-weight: 600;
@@ -351,7 +109,7 @@
 
 .item-meta {
   font-size: 0.78rem;
-  color: var(--texto-secundario);
+  color: var(--kui-text-secondary);
   display: flex;
   gap: 4px;
 }

@@ -5,20 +5,10 @@
   gap: 10px;
 }
 
-.card-filtros {
-  margin-bottom: 16px;
-}
-
 .filtros {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
   gap: 12px;
-}
-
-.progresso {
-  margin-bottom: 14px;
-  border-radius: 999px;
-  overflow: hidden;
 }
 
 .grade-kpis {
@@ -36,50 +26,6 @@
   }
 }
 
-.kpi mat-card-content {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.kpi-rotulo {
-  font-size: 0.75rem;
-  font-weight: 600;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
-  color: var(--texto-secundario);
-}
-
-.kpi-valor {
-  font-size: 1.7rem;
-  font-weight: 700;
-  letter-spacing: -0.03em;
-  font-variant-numeric: tabular-nums;
-  line-height: 1.15;
-  color: var(--texto-primario);
-}
-
-.kpi-detalhe {
-  font-size: 0.78rem;
-  color: var(--texto-secundario);
-}
-
-.kpi-alerta .kpi-valor {
-  color: var(--cor-perigo);
-}
-
-.kpi-aviso .kpi-valor {
-  color: var(--cor-aviso);
-}
-
-.kpi-positivo .kpi-valor {
-  color: var(--cor-sucesso);
-}
-
-.kpi-destaque .kpi-valor {
-  color: var(--acento);
-}
-
 .grade-graficos {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -91,102 +37,20 @@
   }
 }
 
-mat-card-header {
-  margin-bottom: 12px;
-
-  ::ng-deep .mat-mdc-card-title {
-    font-size: 1rem;
-    font-weight: 650;
-    letter-spacing: -0.015em;
-  }
-}
-
-.donut-layout {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 24px;
-}
-
-.donut-caixa {
-  position: relative;
-  width: 148px;
-  height: 148px;
-  flex-shrink: 0;
-}
-
-.donut-svg {
-  width: 100%;
-  height: 100%;
-}
-
-.donut-centro {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  pointer-events: none;
-
-  strong {
-    font-size: 1.55rem;
-    font-weight: 700;
-    font-variant-numeric: tabular-nums;
-    line-height: 1.1;
-  }
-
-  span {
-    font-size: 0.74rem;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-    color: var(--texto-secundario);
-  }
-}
-
-.legenda {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  flex: 1;
-  min-width: 180px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-
-  li {
-    display: grid;
-    grid-template-columns: 10px 1fr auto auto;
-    align-items: center;
-    gap: 10px;
-    font-size: 0.86rem;
-    font-variant-numeric: tabular-nums;
-  }
-}
-
-.ponto {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-}
-
-.legenda-num {
-  font-weight: 600;
-}
-
-.legenda-pct {
-  color: var(--texto-secundario);
-  min-width: 44px;
-  text-align: right;
+.titulo-secao-card {
+  margin: 0 0 12px;
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  color: var(--kui-text-primary);
 }
 
 .vazio {
   margin: 8px 0 0;
   font-size: 0.88rem;
-  color: var(--texto-secundario);
+  color: var(--kui-text-secondary);
 }
 
-.lista-barras,
 .lista-grupos {
   list-style: none;
   margin: 0;
@@ -196,7 +60,6 @@ mat-card-header {
   gap: 12px;
 }
 
-.barra-topo,
 .grupo-topo {
   display: flex;
   flex-wrap: wrap;
@@ -207,44 +70,41 @@ mat-card-header {
   font-size: 0.88rem;
 }
 
-.barra-valor,
 .grupo-numeros {
   font-size: 0.8rem;
   font-variant-numeric: tabular-nums;
-  color: var(--texto-secundario);
+  color: var(--kui-text-secondary);
 }
 
 .texto-atraso {
-  color: var(--cor-perigo);
+  color: var(--kui-danger-text);
   font-weight: 600;
 }
 
 .texto-aviso {
-  color: var(--cor-aviso);
+  color: var(--kui-warning-text);
   font-weight: 600;
 }
 
 .trilha {
   height: 8px;
   border-radius: 999px;
-  background: var(--fundo-sutil);
+  background: var(--kui-bg-subtle);
   overflow: hidden;
 }
 
 .preenchimento {
+  width: 100%;
   height: 100%;
   border-radius: 999px;
-  transition: width 320ms var(--ease-out);
-}
-
-.preenchimento-ambar {
-  background: var(--cor-aviso);
+  transform-origin: left center;
+  transition: transform 220ms var(--kui-ease-out);
 }
 
 .preenchimento-verde {
-  background: var(--cor-sucesso-vivo);
+  background: var(--kui-success-text);
 }
 
 .preenchimento-azul {
-  background: var(--acento);
+  background: var(--kui-primary);
 }

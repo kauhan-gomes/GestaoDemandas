@@ -1,16 +1,23 @@
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { MatButtonModule } from '@angular/material/button';
-import { MatCardModule } from '@angular/material/card';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatIconModule } from '@angular/material/icon';
-import { MatInputModule } from '@angular/material/input';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
-import { MatSelectModule } from '@angular/material/select';
-import { MatSnackBar } from '@angular/material/snack-bar';
+import {
+  buildKuiCsv,
+  downloadKuiCsv,
+  KuiBarChart,
+  KuiButton,
+  KuiCard,
+  KuiChartDatum,
+  KuiDonutChart,
+  KuiFormField,
+  KuiInput,
+  KuiOptionPill,
+  KuiProgressBar,
+  KuiSegmentedControl,
+  KuiStatCard,
+  KuiToastService,
+} from '@kauhan/ui';
 import { debounceTime } from 'rxjs';
 import { AuthService } from '../../core/auth.service';
-import { baixarCsv, gerarCsv } from '../../core/exportacao';
 import { Usuario } from '../../core/modelos';
 import { TempoRealService } from '../../core/tempo-real.service';
 import { DashboardResumo } from '../../dashboard/dashboard.modelos';
@@ -26,17 +33,19 @@ import { FilialResumo, TicketsService } from '../../tickets/tickets.service';
 
 type AtalhoPeriodo = '7d' | '30d' | 'tudo' | 'personalizado';
 
-/** Painel de indicadores operacionais: status, atrasos, % no prazo, tempo corrido x útil líquido e quebras. */
+/** Painel BI (@kauhan/ui KuiStatCard, KuiDonutChart, KuiBarChart): status, atrasos, SLA e impedimentos. */
 @Component({
   selector: 'app-dashboard',
   imports: [
-    MatButtonModule,
-    MatCardModule,
-    MatFormFieldModule,
-    MatIconModule,
-    MatInputModule,
-    MatProgressBarModule,
-    MatSelectModule,
+    KuiBarChart,
+    KuiButton,
+    KuiCard,
+    KuiDonutChart,
+    KuiFormField,
+    KuiInput,
+    KuiProgressBar,
+    KuiSegmentedControl,
+    KuiStatCard,
   ],
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.scss',
@@ -46,13 +55,19 @@ export class Dashboard implements OnInit {
   private readonly dashboardApi = inject(DashboardService);
   private readonly ticketsApi = inject(TicketsService);
   private readonly auth = inject(AuthService);
-  private readonly avisos = inject(MatSnackBar);
+  private readonly avisos = inject(KuiToastService);
   private readonly tempoReal = inject(TempoRealService);
   private readonly destroyRef = inject(DestroyRef);
 
   readonly ehGestora = this.auth.ehGestora;
   readonly formatarDuracao = formatarDuracaoMinutos;
   readonly percentualBarra = calcularPercentualBarra;
+
+  readonly opcoesPeriodo: readonly KuiOptionPill[] = [
+    { value: '7d', label: '7 dias' },
+    { value: '30d', label: '30 dias' },
+    { value: 'tudo', label: 'Tudo' },
+  ];
 
   readonly resumo = signal<DashboardResumo | null>(null);
   readonly filiais = signal<FilialResumo[]>([]);
@@ -65,15 +80,25 @@ export class Dashboard implements OnInit {
   readonly filialId = signal<string | null>(null);
   readonly responsavelId = signal<string | null>(null);
 
-  readonly segmentosDonut = computed(() => {
+  readonly dadosDonutStatus = computed<readonly KuiChartDatum[]>(() => {
     const r = this.resumo();
-    return r ? calcularSegmentosDonut(r) : [];
+    if (!r) return [];
+    return calcularSegmentosDonut(r).map((s) => ({
+      key: s.chave,
+      label: s.rotulo,
+      value: s.quantidade,
+      color: s.cor,
+    }));
   });
 
-  readonly maxMotivo = computed(() => {
-    const lista = this.resumo()?.topMotivosImpedimento ?? [];
-    return lista.length > 0 ? lista[0].quantidade : 0;
-  });
+  readonly dadosBarrasMotivos = computed<readonly KuiChartDatum[]>(() =>
+    (this.resumo()?.topMotivosImpedimento ?? []).map((m, i) => ({
+      key: `motivo-${i}`,
+      label: m.motivo,
+      value: m.quantidade,
+      color: 'var(--kui-warning)',
+    })),
+  );
 
   private chamada = 0;
 
@@ -89,7 +114,8 @@ export class Dashboard implements OnInit {
       });
   }
 
-  aplicarAtalho(tipo: '7d' | '30d' | 'tudo'): void {
+  aplicarAtalho(tipo: string): void {
+    if (tipo !== '7d' && tipo !== '30d' && tipo !== 'tudo') return;
     this.atalho.set(tipo);
     if (tipo === 'tudo') {
       this.de.set(null);
@@ -102,25 +128,29 @@ export class Dashboard implements OnInit {
     void this.carregar();
   }
 
-  mudarDe(valor: string): void {
+  mudarDe(evento: Event): void {
+    const valor = (evento.target as HTMLInputElement).value;
     this.atalho.set('personalizado');
     this.de.set(valor || null);
     void this.carregar();
   }
 
-  mudarAte(valor: string): void {
+  mudarAte(evento: Event): void {
+    const valor = (evento.target as HTMLInputElement).value;
     this.atalho.set('personalizado');
     this.ate.set(valor || null);
     void this.carregar();
   }
 
-  mudarFilial(id: string | null): void {
-    this.filialId.set(id);
+  mudarFilial(evento: Event): void {
+    const id = (evento.target as HTMLSelectElement).value;
+    this.filialId.set(id || null);
     void this.carregar();
   }
 
-  mudarResponsavel(id: string | null): void {
-    this.responsavelId.set(id);
+  mudarResponsavel(evento: Event): void {
+    const id = (evento.target as HTMLSelectElement).value;
+    this.responsavelId.set(id || null);
     void this.carregar();
   }
 
@@ -168,8 +198,33 @@ export class Dashboard implements OnInit {
       }
     }
 
-    baixarCsv(`dashboard-${hojeIsoLocal()}.csv`, gerarCsv(['Indicador', 'Valor'], linhas));
-    this.avisos.open('Relatório do Dashboard exportado em CSV.', 'OK', { duration: 4000 });
+    downloadKuiCsv(`dashboard-${hojeIsoLocal()}.csv`, buildKuiCsv(['Indicador', 'Valor'], linhas));
+    this.avisos.success('Relatório do Dashboard exportado em CSV.');
+  }
+
+  detalheTotal(r: DashboardResumo): string {
+    const conc = `${r.concluidos} ${r.concluidos === 1 ? 'concluído' : 'concluídos'}`;
+    const ativosNum = r.abertos + r.emAndamento;
+    const ativos = `${ativosNum} ${ativosNum === 1 ? 'ativo' : 'ativos'}`;
+    return `${conc} · ${ativos}`;
+  }
+
+  detalheNoPrazo(r: DashboardResumo): string {
+    return r.concluidosComPrazo > 0
+      ? `${r.concluidosNoPrazo} de ${r.concluidosComPrazo} com prazo`
+      : 'Nenhum concluído com prazo';
+  }
+
+  detalheEstimado(r: DashboardResumo): string {
+    return (r.tempoEstimadoTotalMinutos ?? 0) > 0
+      ? `Carga prevista: ${this.formatarDuracao(r.tempoEstimadoTotalMinutos ?? 0)}`
+      : `Corrido médio: ${this.formatarDuracao(r.tempoMedioCorridoMinutos)}`;
+  }
+
+  detalheTempoUtil(r: DashboardResumo): string {
+    return r.tempoMedioCorridoMinutos !== null
+      ? `Expediente menos pausas e impedimentos · Corrido: ${this.formatarDuracao(r.tempoMedioCorridoMinutos)}`
+      : 'Expediente menos pausas e impedimentos';
   }
 
   async carregar(): Promise<void> {

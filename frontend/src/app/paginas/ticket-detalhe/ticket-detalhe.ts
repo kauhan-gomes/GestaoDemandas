@@ -3,32 +3,36 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, input, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AbstractControl, FormControl, FormGroup, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
-import { MatButtonModule } from '@angular/material/button';
-import { MatCardModule } from '@angular/material/card';
-import { MatCheckboxModule } from '@angular/material/checkbox';
-import { MatDialog } from '@angular/material/dialog';
-import { MatDividerModule } from '@angular/material/divider';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatIconModule } from '@angular/material/icon';
-import { MatInputModule } from '@angular/material/input';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
-import { MatSnackBar } from '@angular/material/snack-bar';
 import { RouterLink } from '@angular/router';
-import { debounceTime, firstValueFrom } from 'rxjs';
+import {
+  formatKuiDurationMinutes,
+  KuiBadge,
+  KuiButton,
+  KuiCard,
+  KuiCheckbox,
+  KuiDivider,
+  KuiEmptyState,
+  KuiFormField,
+  KuiIconButton,
+  KuiInput,
+  KuiLiveTimerBadge,
+  KuiProgressBar,
+  KuiToastService,
+} from '@kauhan/ui';
+import { debounceTime } from 'rxjs';
 import { AuthService } from '../../core/auth.service';
 import { mensagemDeErro } from '../../core/erros';
+import { Usuario } from '../../core/modelos';
 import { RelogioService } from '../../core/relogio.service';
 import { TempoRealService } from '../../core/tempo-real.service';
-import { formatarDuracaoMinutos } from '../../dashboard/dashboard.regras';
 import {
   DadosDialogoHorarios,
   DialogoHorarios,
   ResultadoDialogoHorarios,
 } from '../../tickets/dialogo-horarios';
 import { DadosDialogoMotivo, DialogoMotivo } from '../../tickets/dialogo-motivo';
-import { DadosDialogoReatribuir, DialogoReatribuir } from '../../tickets/dialogo-reatribuir';
+import { ModalReatribuir } from '../../tickets/dialogo-reatribuir';
 import {
-  DadosDialogoTicket,
   DialogoTicket,
   ResponsavelOpcao,
   ResultadoDialogoTicket,
@@ -50,7 +54,7 @@ import {
   formatarCargaResponsavel,
 } from '../../tickets/tickets.regras';
 import { EdicaoTicket, FilialResumo, TicketsService } from '../../tickets/tickets.service';
-import { Usuario } from '../../core/modelos';
+import { prioridadeParaTomKui, statusParaTomKui } from '../../tickets/tons-kui';
 
 interface EventoExibido {
   evento: EventoTicket;
@@ -62,21 +66,28 @@ function comentarioNaoVazio(control: AbstractControl<string>): ValidationErrors 
   return (control.value ?? '').trim().length > 0 ? null : { required: true };
 }
 
-/** Detalhe completo de um ticket: estado, ações permitidas (com If-Match), relato de conclusão, comentários, impedimentos e histórico. */
+/** Detalhe completo de um ticket (@kauhan/ui): estado, ações com If-Match, checklist, comentários e auditoria. */
 @Component({
   selector: 'app-ticket-detalhe',
   imports: [
     DatePipe,
     RouterLink,
     ReactiveFormsModule,
-    MatButtonModule,
-    MatCardModule,
-    MatCheckboxModule,
-    MatDividerModule,
-    MatFormFieldModule,
-    MatIconModule,
-    MatInputModule,
-    MatProgressBarModule,
+    KuiBadge,
+    KuiButton,
+    KuiCard,
+    KuiCheckbox,
+    KuiDivider,
+    KuiEmptyState,
+    KuiFormField,
+    KuiIconButton,
+    KuiInput,
+    KuiLiveTimerBadge,
+    KuiProgressBar,
+    DialogoTicket,
+    ModalReatribuir,
+    DialogoMotivo,
+    DialogoHorarios,
   ],
   templateUrl: './ticket-detalhe.html',
   styleUrl: './ticket-detalhe.scss',
@@ -85,8 +96,7 @@ function comentarioNaoVazio(control: AbstractControl<string>): ValidationErrors 
 export class TicketDetalhe {
   private readonly tickets = inject(TicketsService);
   private readonly auth = inject(AuthService);
-  private readonly dialogo = inject(MatDialog);
-  private readonly avisos = inject(MatSnackBar);
+  private readonly avisos = inject(KuiToastService);
   private readonly tempoReal = inject(TempoRealService);
   private readonly relogio = inject(RelogioService);
   private readonly destroyRef = inject(DestroyRef);
@@ -96,7 +106,9 @@ export class TicketDetalhe {
   readonly rotuloStatus = ROTULO_STATUS;
   readonly rotuloPrioridade = ROTULO_PRIORIDADE;
   readonly rotuloPeriodicidade = ROTULO_PERIODICIDADE;
-  readonly formatarDuracao = formatarDuracaoMinutos;
+  readonly tomStatus = statusParaTomKui;
+  readonly tomPrioridade = prioridadeParaTomKui;
+  readonly formatarDuracao = formatKuiDurationMinutes;
 
   readonly ticket = signal<Ticket | null>(null);
   readonly historico = signal<EventoTicket[]>([]);
@@ -109,6 +121,17 @@ export class TicketDetalhe {
   readonly atualizandoChecklist = signal(false);
   readonly naoEncontrado = signal(false);
   readonly erroCarregamento = signal<string | null>(null);
+
+  readonly modalEditarAberto = signal(false);
+  readonly modalReatribuirAberto = signal(false);
+  readonly opcoesReatribuir = signal<ResponsavelOpcao[]>([]);
+
+  readonly modalHorariosAberto = signal(false);
+  readonly dadosHorarios = signal<DadosDialogoHorarios | null>(null);
+
+  readonly modalMotivoAberto = signal(false);
+  readonly dadosMotivo = signal<DadosDialogoMotivo | null>(null);
+  private acaoPendenteMotivo: ((texto: string) => Promise<void>) | null = null;
 
   readonly comentario = new FormControl('', {
     nonNullable: true,
@@ -220,22 +243,23 @@ export class TicketDetalhe {
     await this.executar(() => this.tickets.iniciar(t.id, t.versao), 'Execução iniciada.');
   }
 
-  async finalizar(): Promise<void> {
+  finalizar(): void {
     const t = this.ticket();
     if (!t) return;
-    const resolucao = await this.pedirMotivo({
-      titulo: `Finalizar ticket · ${t.codigo}`,
-      descricao: 'Descreva o que foi feito para concluir esta demanda.',
-      rotuloCampo: 'O que foi feito',
-      placeholder: 'Ex.: Caixa conferido, divergência ajustada e comprovante arquivado.',
-      valorInicial: t.resolucao ?? '',
-      rotuloConfirmar: 'Concluir ticket',
-      maxLength: 4000,
-      linhas: 5,
-      erroObrigatorio: 'Descreva o que foi feito.',
-    });
-    if (!resolucao) return;
-    await this.executar(() => this.tickets.finalizar(t.id, resolucao, t.versao), 'Ticket finalizado.');
+    this.abrirModalMotivo(
+      {
+        titulo: `Finalizar ticket · ${t.codigo}`,
+        descricao: 'Descreva o que foi feito para concluir esta demanda.',
+        rotuloCampo: 'O que foi feito',
+        placeholder: 'Ex.: Caixa conferido, divergência ajustada e comprovante arquivado.',
+        valorInicial: t.resolucao ?? '',
+        rotuloConfirmar: 'Concluir ticket',
+        maxLength: 4000,
+        linhas: 5,
+        erroObrigatorio: 'Descreva o que foi feito.',
+      },
+      (resolucao) => this.executar(() => this.tickets.finalizar(t.id, resolucao, t.versao), 'Ticket finalizado.'),
+    );
   }
 
   async enviarComentario(): Promise<void> {
@@ -250,7 +274,7 @@ export class TicketDetalhe {
       const atualizado = await this.tickets.comentar(t.id, texto);
       this.ticket.set(atualizado);
       this.comentario.reset('');
-      this.avisos.open('Comentário registrado.', 'OK', { duration: 3500 });
+      this.avisos.success('Comentário registrado.');
     } catch {
       // Erro exibido pelo interceptor.
     } finally {
@@ -328,49 +352,48 @@ export class TicketDetalhe {
     await this.executar(() => this.tickets.retomarPausa(t.id, t.versao), 'Foco retomado.');
   }
 
-  async sinalizarImpedimento(): Promise<void> {
+  sinalizarImpedimento(): void {
     const t = this.ticket();
     if (!t) return;
-    const motivo = await this.pedirMotivo({
-      titulo: `Sinalizar impedimento · ${t.codigo}`,
-      descricao: 'Informe o motivo que está impedindo a execução deste ticket.',
-      rotuloConfirmar: 'Registrar impedimento',
-    });
-    if (!motivo) return;
-    await this.executar(() => this.tickets.sinalizarImpedimento(t.id, motivo, t.versao), 'Impedimento registrado.');
+    this.abrirModalMotivo(
+      {
+        titulo: `Sinalizar impedimento · ${t.codigo}`,
+        descricao: 'Informe o motivo que está impedindo a execução deste ticket.',
+        rotuloConfirmar: 'Registrar impedimento',
+      },
+      (motivo) =>
+        this.executar(() => this.tickets.sinalizarImpedimento(t.id, motivo, t.versao), 'Impedimento registrado.'),
+    );
   }
 
-  async ajustarHorarios(): Promise<void> {
+  ajustarHorarios(): void {
     const t = this.ticket();
     if (!t?.iniciadoEm) return;
-    const dados: DadosDialogoHorarios = {
+    this.dadosHorarios.set({
       iniciadoEm: t.iniciadoEm,
       finalizadoEm: t.finalizadoEm,
       concluido: t.status === 'Concluido',
-    };
-    const resultado = await firstValueFrom(
-      this.dialogo.open<DialogoHorarios, DadosDialogoHorarios, ResultadoDialogoHorarios | null>(DialogoHorarios, {
-        data: dados,
-      }).afterClosed(),
-    );
-    if (!resultado) return;
+    });
+    this.modalHorariosAberto.set(true);
+  }
+
+  async confirmarAjusteHorarios(resultado: ResultadoDialogoHorarios): Promise<void> {
+    const t = this.ticket();
+    if (!t) return;
     await this.executar(
       () => this.tickets.ajustarHorarios(t.id, resultado.inicio, resultado.fim, resultado.motivo, t.versao),
       'Horários ajustados.',
     );
   }
 
-  async editar(): Promise<void> {
+  editar(): void {
+    if (!this.ticket()) return;
+    this.modalEditarAberto.set(true);
+  }
+
+  async confirmarEdicao(resultado: ResultadoDialogoTicket): Promise<void> {
     const t = this.ticket();
     if (!t) return;
-    const resultado = await firstValueFrom(
-      this.dialogo
-        .open<DialogoTicket, DadosDialogoTicket, ResultadoDialogoTicket | null>(DialogoTicket, {
-          data: { ticket: t },
-        })
-        .afterClosed(),
-    );
-    if (!resultado) return;
     await this.executar(() => this.tickets.editar(t.id, resultado as EdicaoTicket, t.versao), 'Ticket atualizado.');
   }
 
@@ -384,7 +407,14 @@ export class TicketDetalhe {
     const mapaCarga = new Map(cargas.map((c) => [c.usuarioId, c]));
     const filiaisAtivas = new Map(this.filiaisCache.filter((f) => f.ativa).map((f) => [f.id, f.nome]));
     const opcoes: ResponsavelOpcao[] = this.usuariosCache
-      .filter((u) => u.papel === 'Funcionario' && u.ativo && u.id !== t.responsavelId && u.filialId && filiaisAtivas.has(u.filialId))
+      .filter(
+        (u) =>
+          u.papel === 'Funcionario' &&
+          u.ativo &&
+          u.id !== t.responsavelId &&
+          u.filialId &&
+          filiaisAtivas.has(u.filialId),
+      )
       .map((u) => ({
         id: u.id,
         nome: u.nome,
@@ -392,43 +422,54 @@ export class TicketDetalhe {
         resumoCarga: formatarCargaResponsavel(mapaCarga.get(u.id)),
       }));
 
-    const novoResponsavelId = await firstValueFrom(
-      this.dialogo
-        .open<DialogoReatribuir, DadosDialogoReatribuir, string | null>(DialogoReatribuir, {
-          data: { codigo: t.codigo, responsavelAtualNome: t.responsavelNome, opcoes },
-        })
-        .afterClosed(),
-    );
-    if (!novoResponsavelId) return;
+    this.opcoesReatribuir.set(opcoes);
+    this.modalReatribuirAberto.set(true);
+  }
+
+  async confirmarReatribuir(novoResponsavelId: string): Promise<void> {
+    const t = this.ticket();
+    if (!t) return;
     await this.executar(() => this.tickets.reatribuir(t.id, novoResponsavelId, t.versao), 'Ticket reatribuído.');
   }
 
-  async cancelar(): Promise<void> {
+  cancelar(): void {
     const t = this.ticket();
     if (!t) return;
-    const motivo = await this.pedirMotivo({
-      titulo: `Cancelar ticket · ${t.codigo}`,
-      descricao: 'Tickets cancelados não podem ser reabertos. Informe o motivo do cancelamento.',
-      rotuloConfirmar: 'Confirmar cancelamento',
-    });
-    if (!motivo) return;
-    await this.executar(() => this.tickets.cancelar(t.id, motivo, t.versao), 'Ticket cancelado.');
+    this.abrirModalMotivo(
+      {
+        titulo: `Cancelar ticket · ${t.codigo}`,
+        descricao: 'Tickets cancelados não podem ser reabertos. Informe o motivo do cancelamento.',
+        rotuloConfirmar: 'Confirmar cancelamento',
+      },
+      (motivo) => this.executar(() => this.tickets.cancelar(t.id, motivo, t.versao), 'Ticket cancelado.'),
+    );
   }
 
-  async reabrir(): Promise<void> {
+  reabrir(): void {
     const t = this.ticket();
     if (!t) return;
-    const motivo = await this.pedirMotivo({
-      titulo: `Reabrir ticket · ${t.codigo}`,
-      descricao: 'O ticket voltará para "Em andamento". Informe o motivo da reabertura.',
-      rotuloConfirmar: 'Confirmar reabertura',
-    });
-    if (!motivo) return;
-    await this.executar(() => this.tickets.reabrir(t.id, motivo, t.versao), 'Ticket reaberto.');
+    this.abrirModalMotivo(
+      {
+        titulo: `Reabrir ticket · ${t.codigo}`,
+        descricao: 'O ticket voltará para "Em andamento". Informe o motivo da reabertura.',
+        rotuloConfirmar: 'Confirmar reabertura',
+      },
+      (motivo) => this.executar(() => this.tickets.reabrir(t.id, motivo, t.versao), 'Ticket reaberto.'),
+    );
   }
 
-  private pedirMotivo(dados: DadosDialogoMotivo): Promise<string | null | undefined> {
-    return firstValueFrom(this.dialogo.open<DialogoMotivo, DadosDialogoMotivo, string | null>(DialogoMotivo, { data: dados }).afterClosed());
+  aoConfirmarMotivo(texto: string): void {
+    const fn = this.acaoPendenteMotivo;
+    this.acaoPendenteMotivo = null;
+    if (fn) {
+      void fn(texto);
+    }
+  }
+
+  private abrirModalMotivo(dados: DadosDialogoMotivo, aoConfirmar: (texto: string) => Promise<void>): void {
+    this.dadosMotivo.set(dados);
+    this.acaoPendenteMotivo = aoConfirmar;
+    this.modalMotivoAberto.set(true);
   }
 
   private async executar(acao: () => Promise<Ticket>, mensagem: string): Promise<void> {
@@ -441,7 +482,7 @@ export class TicketDetalhe {
       const atualizado = await acao();
       this.ticket.set(atualizado);
       this.historico.set(await this.tickets.historico(atualizado.id));
-      this.avisos.open(mensagem, 'OK', { duration: 4000 });
+      this.avisos.success(mensagem);
     } catch (erro: unknown) {
       if (erro instanceof HttpErrorResponse && erro.status === 409) {
         await this.carregar(atual.id);

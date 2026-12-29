@@ -5,265 +5,254 @@
       {{ pagina().total }} {{ pagina().total === 1 ? 'ticket encontrado' : 'tickets encontrados' }}
     </p>
   </div>
-  <div class="acoes-cabecalho nao-imprimir">
+  <div class="acoes-cabecalho kui-no-print nao-imprimir">
     <button
-      mat-stroked-button
+      kui-button
+      variant="secondary"
+      size="sm"
       type="button"
       (click)="exportarCsv()"
+      [loading]="exportando()"
       [disabled]="exportando() || carregando() || pagina().total === 0"
       data-testid="botao-exportar-tickets-csv"
     >
-      <mat-icon aria-hidden="true">download</mat-icon>
-      Exportar CSV
+      ⬇ Exportar CSV
     </button>
     <button
-      mat-stroked-button
+      kui-button
+      variant="secondary"
+      size="sm"
       type="button"
       (click)="imprimir()"
       [disabled]="carregando() || pagina().total === 0"
       data-testid="botao-imprimir-tickets"
     >
-      <mat-icon aria-hidden="true">print</mat-icon>
-      Imprimir / PDF
+      🖨 Imprimir / PDF
     </button>
     @if (ehGestora()) {
-      <button mat-flat-button type="button" (click)="novoTicket()" data-testid="botao-novo-ticket">
-        <mat-icon aria-hidden="true">add</mat-icon>
-        Novo ticket
+      <button kui-button variant="primary" size="sm" type="button" (click)="novoTicket()" data-testid="botao-novo-ticket">
+        + Novo ticket
       </button>
     }
   </div>
 </div>
 
-<mat-card appearance="outlined" class="card-filtros">
-  <mat-card-content>
-    <div class="grade-filtros">
-      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="campo-busca">
-        <mat-label>Buscar por código ou título</mat-label>
+<kui-card variant="elevated" padding="md" class="card-filtros kui-no-print">
+  <div class="grade-filtros">
+    <div class="campo-busca">
+      <kui-form-field label="Buscar por código ou título" forId="filtro-busca">
         <input
-          matInput
+          kui-input
+          id="filtro-busca"
           [formControl]="buscaCtrl"
           (keydown.enter)="aplicarBuscaAgora()"
           placeholder="Ex.: TK-0001 ou fechamento"
           data-testid="filtro-busca"
         />
-        <mat-icon matSuffix aria-hidden="true">search</mat-icon>
-      </mat-form-field>
-
-      <mat-form-field appearance="outline" subscriptSizing="dynamic">
-        <mat-label>Status</mat-label>
-        <mat-select
-          multiple
-          [value]="filtro().status"
-          (valueChange)="atualizarStatus($event)"
-          data-testid="filtro-status"
-        >
-          @for (s of statusOpcoes; track s) {
-            <mat-option [value]="s">{{ rotuloStatus[s] }}</mat-option>
-          }
-        </mat-select>
-      </mat-form-field>
-
-      <mat-form-field appearance="outline" subscriptSizing="dynamic">
-        <mat-label>Prioridade</mat-label>
-        <mat-select
-          multiple
-          [value]="filtro().prioridade"
-          (valueChange)="atualizarPrioridade($event)"
-          data-testid="filtro-prioridade"
-        >
-          @for (p of prioridadeOpcoes; track p) {
-            <mat-option [value]="p">{{ rotuloPrioridade[p] }}</mat-option>
-          }
-        </mat-select>
-      </mat-form-field>
-
-      <mat-form-field appearance="outline" subscriptSizing="dynamic">
-        <mat-label>Periodicidade</mat-label>
-        <mat-select
-          multiple
-          [value]="filtro().periodicidade"
-          (valueChange)="atualizarPeriodicidade($event)"
-          data-testid="filtro-periodicidade"
-        >
-          @for (p of periodicidadeOpcoes; track p) {
-            <mat-option [value]="p">{{ rotuloPeriodicidade[p] }}</mat-option>
-          }
-        </mat-select>
-      </mat-form-field>
-
-      @if (ehGestora()) {
-        <mat-form-field appearance="outline" subscriptSizing="dynamic">
-          <mat-label>Filial</mat-label>
-          <mat-select
-            [value]="filtro().filialId"
-            (valueChange)="atualizarFilial($event)"
-            data-testid="filtro-filial"
-          >
-            <mat-option [value]="null">Todas as filiais</mat-option>
-            @for (f of filiais(); track f.id) {
-              <mat-option [value]="f.id">{{ f.nome }}</mat-option>
-            }
-          </mat-select>
-        </mat-form-field>
-
-        <mat-form-field appearance="outline" subscriptSizing="dynamic">
-          <mat-label>Responsável</mat-label>
-          <mat-select
-            [value]="filtro().responsavelId"
-            (valueChange)="atualizarResponsavel($event)"
-            data-testid="filtro-responsavel"
-          >
-            <mat-option [value]="null">Todos os responsáveis</mat-option>
-            @for (u of funcionarios(); track u.id) {
-              <mat-option [value]="u.id">{{ u.nome }}</mat-option>
-            }
-          </mat-select>
-        </mat-form-field>
-      }
-
-      <mat-form-field appearance="outline" subscriptSizing="dynamic">
-        <mat-label>Prazo de</mat-label>
-        <input
-          #campoDe
-          matInput
-          type="date"
-          [value]="filtro().de ?? ''"
-          (change)="atualizarDe(campoDe.value)"
-          data-testid="filtro-de"
-        />
-      </mat-form-field>
-
-      <mat-form-field appearance="outline" subscriptSizing="dynamic">
-        <mat-label>Prazo até</mat-label>
-        <input
-          #campoAte
-          matInput
-          type="date"
-          [value]="filtro().ate ?? ''"
-          (change)="atualizarAte(campoAte.value)"
-          data-testid="filtro-ate"
-        />
-      </mat-form-field>
+      </kui-form-field>
     </div>
 
-    <div class="barra-filtros-extra">
-      <mat-checkbox
-        [checked]="filtro().atrasados"
-        (change)="atualizarAtrasados($event.checked)"
-        data-testid="filtro-atrasados"
-      >
-        Somente atrasados
-      </mat-checkbox>
+    <kui-form-field label="Status">
+      <kui-multi-select
+        [options]="opcoesStatus"
+        [values]="filtro().status"
+        (valuesChange)="atualizarStatus($event)"
+        placeholder="Todos os status"
+        ariaLabel="Filtrar por status"
+        data-testid="filtro-status"
+      />
+    </kui-form-field>
 
-      @if (temFiltrosAtivos()) {
-        <button mat-button type="button" (click)="limparFiltros()" data-testid="botao-limpar-filtros">
-          <mat-icon aria-hidden="true">filter_alt_off</mat-icon>
-          Limpar filtros
-        </button>
-      }
-    </div>
-  </mat-card-content>
-</mat-card>
+    <kui-form-field label="Prioridade">
+      <kui-multi-select
+        [options]="opcoesPrioridade"
+        [values]="filtro().prioridade"
+        (valuesChange)="atualizarPrioridade($event)"
+        placeholder="Todas as prioridades"
+        ariaLabel="Filtrar por prioridade"
+        data-testid="filtro-prioridade"
+      />
+    </kui-form-field>
+
+    <kui-form-field label="Periodicidade">
+      <kui-multi-select
+        [options]="opcoesPeriodicidade"
+        [values]="filtro().periodicidade"
+        (valuesChange)="atualizarPeriodicidade($event)"
+        placeholder="Todas"
+        ariaLabel="Filtrar por periodicidade"
+        data-testid="filtro-periodicidade"
+      />
+    </kui-form-field>
+
+    @if (ehGestora()) {
+      <kui-form-field label="Filial" forId="filtro-filial">
+        <select
+          kui-select
+          id="filtro-filial"
+          [value]="filtro().filialId ?? ''"
+          (change)="atualizarFilial($event)"
+          data-testid="filtro-filial"
+        >
+          <option value="">Todas as filiais</option>
+          @for (f of filiais(); track f.id) {
+            <option [value]="f.id">{{ f.nome }}</option>
+          }
+        </select>
+      </kui-form-field>
+
+      <kui-form-field label="Responsável" forId="filtro-responsavel">
+        <select
+          kui-select
+          id="filtro-responsavel"
+          [value]="filtro().responsavelId ?? ''"
+          (change)="atualizarResponsavel($event)"
+          data-testid="filtro-responsavel"
+        >
+          <option value="">Todos os responsáveis</option>
+          @for (u of funcionarios(); track u.id) {
+            <option [value]="u.id">{{ u.nome }}</option>
+          }
+        </select>
+      </kui-form-field>
+    }
+
+    <kui-form-field label="Prazo de" forId="filtro-de">
+      <input
+        kui-input
+        id="filtro-de"
+        type="date"
+        [value]="filtro().de ?? ''"
+        (change)="atualizarDe($event)"
+        data-testid="filtro-de"
+      />
+    </kui-form-field>
+
+    <kui-form-field label="Prazo até" forId="filtro-ate">
+      <input
+        kui-input
+        id="filtro-ate"
+        type="date"
+        [value]="filtro().ate ?? ''"
+        (change)="atualizarAte($event)"
+        data-testid="filtro-ate"
+      />
+    </kui-form-field>
+  </div>
+
+  <div class="barra-filtros-extra">
+    <kui-checkbox
+      [checked]="filtro().atrasados"
+      (checkedChange)="atualizarAtrasados($event)"
+      data-testid="filtro-atrasados"
+    >
+      Somente atrasados
+    </kui-checkbox>
+
+    @if (temFiltrosAtivos()) {
+      <button kui-button variant="ghost" size="sm" type="button" (click)="limparFiltros()" data-testid="botao-limpar-filtros">
+        ✕ Limpar filtros
+      </button>
+    }
+  </div>
+</kui-card>
 
 @if (carregando()) {
-  <mat-progress-bar mode="indeterminate" class="progresso" />
+  <kui-progress-bar indeterminate size="xs" class="progresso" label="Carregando tickets" />
 }
 
-<mat-card appearance="outlined" class="card-tabela">
+<kui-card variant="elevated" padding="none" class="card-tabela">
   @if (!carregando() && pagina().itens.length === 0) {
-    <div class="vazio" data-testid="lista-vazia">
-      <mat-icon aria-hidden="true">search_off</mat-icon>
-      <p>Nenhum ticket encontrado para os filtros informados.</p>
+    <div class="vazio-interno" data-testid="lista-vazia">
+      <kui-empty-state
+        icon="▤"
+        title="Nenhum ticket encontrado"
+        description="Nenhum ticket encontrado para os filtros informados."
+      />
     </div>
   } @else {
     <div class="tabela-scroll">
-      <table mat-table [dataSource]="pagina().itens" data-testid="tabela-tickets">
-        <ng-container matColumnDef="codigo">
-          <th mat-header-cell *matHeaderCellDef>Código</th>
-          <td mat-cell *matCellDef="let t">
-            <a class="link-codigo codigo-ticket" [routerLink]="['/tickets', t.id]" (click)="$event.stopPropagation()">
-              {{ t.codigo }}
-            </a>
-          </td>
-        </ng-container>
-
-        <ng-container matColumnDef="titulo">
-          <th mat-header-cell *matHeaderCellDef>Título</th>
-          <td mat-cell *matCellDef="let t">
-            <a class="link-titulo" [routerLink]="['/tickets', t.id]" (click)="$event.stopPropagation()">
-              {{ t.titulo }}
-            </a>
-          </td>
-        </ng-container>
-
-        <ng-container matColumnDef="status">
-          <th mat-header-cell *matHeaderCellDef>Status</th>
-          <td mat-cell *matCellDef="let t">
-            <div class="celula-etiquetas">
-              <span class="etiqueta" [class]="'etiqueta status-' + t.status">
-                {{ rotuloDeStatus(t.status) }}
-              </span>
-              @if (t.atrasado) {
-                <span class="etiqueta etiqueta-atrasado">Atrasado</span>
-              }
-            </div>
-          </td>
-        </ng-container>
-
-        <ng-container matColumnDef="prioridade">
-          <th mat-header-cell *matHeaderCellDef>Prioridade</th>
-          <td mat-cell *matCellDef="let t">
-            <span class="etiqueta" [class]="'etiqueta prioridade-' + t.prioridade">
-              {{ rotuloDePrioridade(t.prioridade) }}
-            </span>
-          </td>
-        </ng-container>
-
-        <ng-container matColumnDef="periodicidade">
-          <th mat-header-cell *matHeaderCellDef>Periodicidade</th>
-          <td mat-cell *matCellDef="let t">{{ rotuloDePeriodicidade(t.periodicidade) }}</td>
-        </ng-container>
-
-        <ng-container matColumnDef="filial">
-          <th mat-header-cell *matHeaderCellDef>Filial</th>
-          <td mat-cell *matCellDef="let t">{{ t.filialNome }}</td>
-        </ng-container>
-
-        <ng-container matColumnDef="responsavel">
-          <th mat-header-cell *matHeaderCellDef>Responsável</th>
-          <td mat-cell *matCellDef="let t">{{ t.responsavelNome }}</td>
-        </ng-container>
-
-        <ng-container matColumnDef="prazo">
-          <th mat-header-cell *matHeaderCellDef>Prazo</th>
-          <td mat-cell *matCellDef="let t" [class.prazo-atrasado]="t.atrasado">
-            @if (t.prazo) {
-              {{ t.prazo | date: 'dd/MM/yyyy HH:mm' }}
-            } @else {
-              Indefinido
+      <table class="tabela-padrao" data-testid="tabela-tickets">
+        <thead>
+          <tr>
+            <th>Código</th>
+            <th>Título</th>
+            <th>Status</th>
+            <th>Prioridade</th>
+            <th>Periodicidade</th>
+            @if (ehGestora()) {
+              <th>Filial</th>
+              <th>Responsável</th>
             }
-          </td>
-        </ng-container>
-
-        <tr mat-header-row *matHeaderRowDef="colunas()"></tr>
-        <tr
-          mat-row
-          *matRowDef="let row; columns: colunas()"
-          class="linha-clicavel"
-          [attr.data-testid]="'linha-ticket-' + row.codigo"
-          (click)="abrir(row)"
-        ></tr>
+            <th>Prazo</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (t of pagina().itens; track t.id) {
+            <tr
+              class="linha-clicavel"
+              [attr.data-testid]="'linha-ticket-' + t.codigo"
+              (click)="abrir(t)"
+            >
+              <td>
+                <a class="link-codigo" [routerLink]="['/tickets', t.id]" (click)="$event.stopPropagation()">
+                  {{ t.codigo }}
+                </a>
+              </td>
+              <td>
+                <a class="link-titulo" [routerLink]="['/tickets', t.id]" (click)="$event.stopPropagation()">
+                  {{ t.titulo }}
+                </a>
+              </td>
+              <td>
+                <div class="celula-etiquetas">
+                  <kui-badge [tone]="tomStatus(t.status)" size="sm">
+                    {{ rotuloDeStatus(t.status) }}
+                  </kui-badge>
+                  @if (t.emPausa) {
+                    <kui-badge tone="warning" size="sm">Pausado</kui-badge>
+                  }
+                  @if (t.atrasado) {
+                    <kui-badge tone="danger" appearance="solid" size="sm">Atrasado</kui-badge>
+                  }
+                </div>
+              </td>
+              <td>
+                <kui-badge [tone]="tomPrioridade(t.prioridade)" size="sm">
+                  {{ rotuloDePrioridade(t.prioridade) }}
+                </kui-badge>
+              </td>
+              <td>{{ rotuloDePeriodicidade(t.periodicidade) }}</td>
+              @if (ehGestora()) {
+                <td>{{ t.filialNome }}</td>
+                <td>{{ t.responsavelNome }}</td>
+              }
+              <td [class.prazo-atrasado]="t.atrasado">
+                @if (t.prazo) {
+                  {{ t.prazo | date: 'dd/MM/yyyy HH:mm' }}
+                } @else {
+                  Indefinido
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
       </table>
     </div>
   }
 
-  <mat-paginator
-    [length]="pagina().total"
-    [pageIndex]="filtro().pagina - 1"
+  <kui-paginator
+    [total]="pagina().total"
     [pageSize]="filtro().tamanhoPagina"
-    [pageSizeOptions]="[10, 20, 50, 100]"
-    (page)="mudarPagina($event)"
+    [page]="filtro().pagina"
+    (pageChange)="mudarPagina($event)"
     data-testid="paginador-tickets"
   />
-</mat-card>
+</kui-card>
+
+<app-dialogo-ticket
+  [(aberto)]="modalNovoAberto"
+  [ticket]="null"
+  [responsaveis]="responsaveisNovo()"
+  (salvo)="salvarNovoTicket($event)"
+/>

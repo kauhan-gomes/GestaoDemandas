@@ -1,59 +1,6 @@
-.cabecalho {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 20px;
-}
-
-.titulo {
-  font-size: 1.75rem;
-  font-weight: 650;
-  letter-spacing: -0.025em;
-  line-height: 1.15;
-  margin: 0;
-  color: var(--texto-primario);
-}
-
-.subtitulo {
-  margin: 6px 0 0;
-  font-size: 0.9rem;
-  font-variant-numeric: tabular-nums;
-  color: var(--texto-secundario);
-}
-
 .destaque-atraso {
-  color: var(--cor-perigo);
+  color: var(--kui-danger-text);
   font-weight: 600;
-}
-
-.progresso {
-  margin-bottom: 14px;
-  border-radius: 999px;
-  overflow: hidden;
-}
-
-.vazio mat-card-content {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 12px;
-  padding: 52px 20px;
-  text-align: center;
-  color: var(--texto-secundario);
-
-  mat-icon {
-    font-size: 44px;
-    width: 44px;
-    height: 44px;
-    color: var(--acento);
-  }
-
-  p {
-    margin: 0;
-    font-size: 0.95rem;
-  }
 }
 
 .lista {
@@ -63,63 +10,41 @@
 }
 
 .cartao {
-  position: relative;
-  overflow: hidden;
-  border-left: 3.5px solid var(--borda-forte);
-  transition:
-    transform 180ms var(--ease-out),
-    box-shadow 180ms var(--ease-out),
-    border-color 180ms ease;
-
-  @starting-style {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-
-  mat-card-content {
-    position: relative;
-    cursor: pointer;
-  }
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .cartao:hover {
-    box-shadow: var(--sombra-cartao-hover);
-    transform: translateY(-1px);
-  }
-
-  .cartao mat-card-content:hover .titulo-ticket {
-    color: var(--acento);
-  }
+  border-left: 3.5px solid var(--kui-border-strong);
 }
 
 .cartao-atrasado {
-  border-left-color: var(--cor-perigo);
+  border-left-color: var(--kui-danger-text);
 }
 
 .cartao-impedimento {
-  border-left-color: var(--cor-aviso);
+  border-left-color: var(--kui-warning-text);
 }
 
 .cartao-andamento {
-  border-left-color: var(--acento);
+  border-left-color: var(--kui-primary-text);
+}
+
+.corpo-cartao {
+  position: relative;
+  cursor: pointer;
 }
 
 .topo-cartao {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   margin-bottom: 8px;
 }
 
 .titulo-ticket {
   display: block;
   font-size: 1.05rem;
-  font-weight: 600;
+  font-weight: 650;
   letter-spacing: -0.015em;
   line-height: 1.35;
-  color: var(--texto-primario);
+  color: var(--kui-text-primary);
   text-decoration: none;
   margin-bottom: 10px;
   transition: color 140ms ease;
@@ -129,9 +54,11 @@
     position: absolute;
     inset: 0;
   }
+}
 
-  &:hover {
-    color: var(--acento);
+@media (hover: hover) and (pointer: fine) {
+  .corpo-cartao:hover .titulo-ticket {
+    color: var(--kui-primary-text);
   }
 }
 
@@ -141,20 +68,7 @@
   gap: 8px 20px;
   font-size: 0.83rem;
   font-variant-numeric: tabular-nums;
-  color: var(--texto-secundario);
-
-  span {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-  }
-
-  mat-icon {
-    font-size: 16px;
-    width: 16px;
-    height: 16px;
-    opacity: 0.85;
-  }
+  color: var(--kui-text-secondary);
 }
 
 .acoes {
@@ -162,7 +76,9 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  padding: 2px 16px 14px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--kui-border-subtle);
 }
 
 .espaco {
@@ -171,5 +87,4 @@
 
 .paginador {
   margin-top: 12px;
-  background: transparent;
 }

@@ -9,161 +9,145 @@
       }
     </p>
   </div>
-  <button mat-stroked-button type="button" (click)="carregar()" [disabled]="carregando()">
-    <mat-icon aria-hidden="true">refresh</mat-icon>
-    Atualizar
+  <button kui-button variant="secondary" type="button" (click)="carregar()" [disabled]="carregando()">
+    ↻ Atualizar
   </button>
 </div>
 
-<mat-card appearance="outlined" class="card-filtros">
-  <mat-card-content>
-    <div class="filtros">
-      @if (ehGestora()) {
-        <mat-form-field appearance="outline" subscriptSizing="dynamic">
-          <mat-label>Filial</mat-label>
-          <mat-select [value]="filtroFilial()" (valueChange)="mudarFilial($event)" data-testid="kanban-filtro-filial">
-            <mat-option [value]="null">Todas as filiais</mat-option>
+<kui-card variant="elevated" padding="md" class="card-filtros">
+  <div class="filtros">
+    @if (ehGestora()) {
+      <div class="item-filtro">
+        <kui-form-field label="Filial" forId="kanban-filtro-filial">
+          <select
+            kui-select
+            id="kanban-filtro-filial"
+            [value]="filtroFilial() ?? ''"
+            (change)="mudarFilial($event)"
+            data-testid="kanban-filtro-filial"
+          >
+            <option value="">Todas as filiais</option>
             @for (f of filiais(); track f.id) {
-              <mat-option [value]="f.id">{{ f.nome }}</mat-option>
+              <option [value]="f.id">{{ f.nome }}</option>
             }
-          </mat-select>
-        </mat-form-field>
+          </select>
+        </kui-form-field>
+      </div>
 
-        <mat-form-field appearance="outline" subscriptSizing="dynamic">
-          <mat-label>Responsável</mat-label>
-          <mat-select
-            [value]="filtroResponsavel()"
-            (valueChange)="mudarResponsavel($event)"
+      <div class="item-filtro">
+        <kui-form-field label="Responsável" forId="kanban-filtro-responsavel">
+          <select
+            kui-select
+            id="kanban-filtro-responsavel"
+            [value]="filtroResponsavel() ?? ''"
+            (change)="mudarResponsavel($event)"
             data-testid="kanban-filtro-responsavel"
           >
-            <mat-option [value]="null">Todos os responsáveis</mat-option>
+            <option value="">Todos os responsáveis</option>
             @for (u of funcionarios(); track u.id) {
-              <mat-option [value]="u.id">{{ u.nome }}</mat-option>
+              <option [value]="u.id">{{ u.nome }}</option>
             }
-          </mat-select>
-        </mat-form-field>
-      }
+          </select>
+        </kui-form-field>
+      </div>
+    }
 
-      <mat-form-field appearance="outline" subscriptSizing="dynamic">
-        <mat-label>Prioridade</mat-label>
-        <mat-select
-          multiple
-          [value]="filtroPrioridade()"
-          (valueChange)="mudarPrioridade($event)"
+    <div class="item-filtro">
+      <kui-form-field label="Prioridade">
+        <kui-multi-select
+          [options]="opcoesPrioridade"
+          [values]="filtroPrioridade()"
+          (valuesChange)="mudarPrioridade($event)"
+          placeholder="Todas as prioridades"
+          ariaLabel="Filtrar Kanban por prioridade"
           data-testid="kanban-filtro-prioridade"
-        >
-          @for (p of prioridades; track p) {
-            <mat-option [value]="p">{{ rotuloPrioridade[p] }}</mat-option>
-          }
-        </mat-select>
-      </mat-form-field>
+        />
+      </kui-form-field>
+    </div>
 
-      <mat-checkbox
-        class="check-atrasados"
+    <div class="check-atrasados">
+      <kui-checkbox
         [checked]="filtroAtrasados()"
-        (change)="mudarAtrasados($event.checked)"
+        (checkedChange)="mudarAtrasados($event)"
         data-testid="kanban-filtro-atrasados"
       >
         Somente atrasados
-      </mat-checkbox>
+      </kui-checkbox>
     </div>
+  </div>
 
-    @if (total() > 100) {
-      <p class="aviso-limite">Exibindo os 100 tickets mais prioritários de {{ total() }}. Refine os filtros para ver os demais.</p>
-    }
-  </mat-card-content>
-</mat-card>
+  @if (total() > 100) {
+    <p class="aviso-limite">
+      Exibindo os 100 tickets mais prioritários de {{ total() }}. Refine os filtros para ver os demais.
+    </p>
+  }
+</kui-card>
 
 @if (carregando()) {
-  <mat-progress-bar mode="indeterminate" class="progresso" />
+  <kui-progress-bar indeterminate size="xs" class="progresso" label="Carregando Kanban" />
 }
 
-<div class="quadro" cdkDropListGroup data-testid="quadro-kanban">
-  @for (coluna of colunas; track coluna) {
-    @let listaColuna = porColuna()[coluna];
-    <section class="coluna" [attr.data-testid]="'kanban-coluna-' + coluna">
-      <header class="topo-coluna">
-        <span class="ponto" [class]="'ponto ponto-' + coluna" aria-hidden="true"></span>
-        <h2>{{ rotuloStatus[coluna] }}</h2>
-        <span class="contador" [attr.data-testid]="'kanban-contador-' + coluna">{{ listaColuna.length }}</span>
-      </header>
+<kui-kanban-board
+  [columns]="colunasKui"
+  [cards]="cartoesKanban()"
+  [canDropPredicate]="predicadoSoltura"
+  emptyColumnLabel="Nenhum ticket"
+  (cardDropped)="aoSoltarCartao($event)"
+  data-testid="quadro-kanban"
+>
+  <ng-template #kuiKanbanCard let-card>
+    @let t = ticketDoCartao(card);
+    <div class="cartao-topo">
+      <span class="kui-kanban__code">{{ t.codigo }}</span>
+      <kui-badge [tone]="tomPrioridade(t.prioridade)" size="sm">
+        {{ rotuloPrioridade[t.prioridade] }}
+      </kui-badge>
+      @if (t.emPausa) {
+        <kui-badge tone="warning" size="sm" data-testid="kanban-selo-pausado">Pausado</kui-badge>
+      }
+      @if (t.atrasado) {
+        <kui-badge tone="danger" appearance="solid" size="sm">Atrasado</kui-badge>
+      }
+    </div>
 
-      <div
-        class="lista-coluna"
-        cdkDropList
-        [cdkDropListData]="listaColuna"
-        [cdkDropListEnterPredicate]="predicadoPorColuna[coluna]"
-        (cdkDropListDropped)="aoSoltar(coluna, $event)"
-        [attr.data-testid]="'kanban-drop-' + coluna"
-      >
-        @if (listaColuna.length === 0) {
-          <div class="vazio-coluna">Nenhum ticket</div>
+    <a class="cartao-titulo" [routerLink]="['/tickets', t.id]">{{ t.titulo }}</a>
+
+    <div class="cartao-meta">
+      <span>
+        📅
+        @if (t.prazo) {
+          {{ t.prazo | date: 'dd/MM HH:mm' }}
+        } @else {
+          Sem prazo
         }
+      </span>
+      @if ((t.checklistTotal ?? 0) > 0) {
+        <span data-testid="kanban-checklist-resumo">
+          ☑ {{ t.checklistConcluidos ?? 0 }}/{{ t.checklistTotal }}
+        </span>
+      }
+      @if (t.iniciadoEm && !t.finalizadoEm) {
+        <kui-live-timer-badge
+          [startedAt]="t.iniciadoEm"
+          [paused]="t.emPausa"
+          [accumulatedPausedMinutes]="t.minutosPausadosAcumulados ?? 0"
+          [currentPauseStartedAt]="t.pausaAtualInicioEm"
+          compact
+          data-testid="kanban-cronometro"
+        />
+      }
+      @if (t.tempoEstimadoMinutos) {
+        <span data-testid="kanban-estimativa">⏳ {{ formatarDuracao(t.tempoEstimadoMinutos) }}</span>
+      }
+      @if (ehGestora()) {
+        <span>👤 {{ t.responsavelNome }}</span>
+      }
+    </div>
+  </ng-template>
+</kui-kanban-board>
 
-        @for (t of listaColuna; track t.id) {
-          <article
-            class="cartao-kanban"
-            cdkDrag
-            [cdkDragData]="t"
-            [cdkDragDisabled]="!podeArrastar(t) || ocupadoId() === t.id"
-            [class.arrastavel]="podeArrastar(t)"
-            [class.cartao-atrasado]="t.atrasado"
-            [attr.data-testid]="'kanban-card-' + t.codigo"
-          >
-            <div *cdkDragPlaceholder class="placeholder"></div>
-
-            <div class="cartao-topo">
-              <span class="codigo-ticket">{{ t.codigo }}</span>
-              <span class="etiqueta" [class]="'etiqueta prioridade-' + t.prioridade">
-                {{ rotuloPrioridade[t.prioridade] }}
-              </span>
-              @if (t.emPausa) {
-                <span class="etiqueta status-EmImpedimento" data-testid="kanban-selo-pausado">Pausado</span>
-              }
-              @if (t.atrasado) {
-                <span class="etiqueta etiqueta-atrasado">Atrasado</span>
-              }
-            </div>
-
-            <a class="cartao-titulo" [routerLink]="['/tickets', t.id]">{{ t.titulo }}</a>
-
-            <div class="cartao-meta">
-              <span>
-                <mat-icon aria-hidden="true">event</mat-icon>
-                @if (t.prazo) {
-                  {{ t.prazo | date: 'dd/MM HH:mm' }}
-                } @else {
-                  Sem prazo
-                }
-              </span>
-              @if ((t.checklistTotal ?? 0) > 0) {
-                <span data-testid="kanban-checklist-resumo">
-                  <mat-icon aria-hidden="true">checklist</mat-icon>
-                  {{ t.checklistConcluidos ?? 0 }}/{{ t.checklistTotal }}
-                </span>
-              }
-              @if (t.iniciadoEm && !t.finalizadoEm) {
-                <span data-testid="kanban-cronometro">
-                  <mat-icon aria-hidden="true">{{ t.emPausa ? 'pause' : 'timer' }}</mat-icon>
-                  {{ formatarDuracao(minutosAoVivo(t)) }}
-                </span>
-              }
-              @if (t.tempoEstimadoMinutos) {
-                <span data-testid="kanban-estimativa">
-                  <mat-icon aria-hidden="true">hourglass_bottom</mat-icon>
-                  {{ formatarDuracao(t.tempoEstimadoMinutos) }}
-                </span>
-              }
-              @if (ehGestora()) {
-                <span>
-                  <mat-icon aria-hidden="true">person</mat-icon>
-                  {{ t.responsavelNome }}
-                </span>
-              }
-            </div>
-          </article>
-        }
-      </div>
-    </section>
-  }
-</div>
+<app-dialogo-motivo
+  [(aberto)]="modalMotivoAberto"
+  [dados]="dadosMotivo()"
+  (confirmado)="aoConfirmarMotivo($event)"
+/>

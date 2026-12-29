@@ -1,160 +1,197 @@
-<div class="navegacao-volta">
-  <a mat-button routerLink="/tickets">
-    <mat-icon aria-hidden="true">arrow_back</mat-icon>
-    Voltar para tickets
-  </a>
+<div class="navegacao-volta kui-no-print">
+  <a kui-button variant="ghost" size="sm" routerLink="/tickets">← Voltar para tickets</a>
 </div>
 
 @if (carregando() || executando()) {
-  <mat-progress-bar mode="indeterminate" class="progresso" />
+  <kui-progress-bar indeterminate size="xs" class="progresso" label="Carregando ticket" />
 }
 
 @if (naoEncontrado()) {
-  <mat-card appearance="outlined" class="estado-vazio" data-testid="ticket-nao-encontrado">
-    <mat-card-content>
-      <mat-icon aria-hidden="true">search_off</mat-icon>
-      <h1>Ticket não encontrado</h1>
-      <p>O ticket solicitado não existe ou não está disponível para o seu perfil.</p>
-      <a mat-flat-button routerLink="/tickets">Ir para tickets</a>
-    </mat-card-content>
-  </mat-card>
+  <kui-empty-state
+    icon="⌕"
+    title="Ticket não encontrado"
+    description="O ticket solicitado não existe ou não está disponível para o seu perfil."
+    data-testid="ticket-nao-encontrado"
+  >
+    <a kui-button variant="primary" routerLink="/tickets">Ir para tickets</a>
+  </kui-empty-state>
 } @else if (erroCarregamento(); as erro) {
-  <mat-card appearance="outlined" class="estado-vazio" data-testid="ticket-erro">
-    <mat-card-content>
-      <mat-icon aria-hidden="true">error_outline</mat-icon>
-      <p>{{ erro }}</p>
-      <button mat-flat-button type="button" (click)="recarregar()">Tentar novamente</button>
-    </mat-card-content>
-  </mat-card>
+  <kui-empty-state icon="⚠" title="Erro ao carregar" [description]="erro" data-testid="ticket-erro">
+    <button kui-button variant="primary" type="button" (click)="recarregar()">Tentar novamente</button>
+  </kui-empty-state>
 } @else if (ticket(); as t) {
-  <header class="cabecalho">
+  <header class="cabecalho-detalhe">
     <div class="etiquetas">
-      <span class="codigo-ticket" data-testid="detalhe-codigo">{{ t.codigo }}</span>
-      <span class="etiqueta" [class]="'etiqueta status-' + t.status" data-testid="detalhe-status">
+      <kui-badge tone="neutral" mono data-testid="detalhe-codigo">{{ t.codigo }}</kui-badge>
+      <kui-badge [tone]="tomStatus(t.status)" data-testid="detalhe-status">
         {{ rotuloStatus[t.status] }}
-      </span>
-      <span class="etiqueta" [class]="'etiqueta prioridade-' + t.prioridade" data-testid="detalhe-prioridade">
+      </kui-badge>
+      <kui-badge [tone]="tomPrioridade(t.prioridade)" data-testid="detalhe-prioridade">
         {{ rotuloPrioridade[t.prioridade] }}
-      </span>
-      <span class="etiqueta etiqueta-neutra">{{ rotuloPeriodicidade[t.periodicidade] }}</span>
+      </kui-badge>
+      <kui-badge tone="neutral">{{ rotuloPeriodicidade[t.periodicidade] }}</kui-badge>
       @if (t.emPausa) {
-        <span class="etiqueta status-EmImpedimento" data-testid="detalhe-pausado">
-          <mat-icon aria-hidden="true">pause</mat-icon>
-          Pausado
-        </span>
+        <kui-badge tone="warning" data-testid="detalhe-pausado">⏸ Pausado</kui-badge>
       }
       @if (t.iniciadoEm && !t.finalizadoEm) {
-        <span class="etiqueta etiqueta-neutra" data-testid="detalhe-cronometro">
-          <mat-icon aria-hidden="true">timer</mat-icon>
-          {{ formatarDuracao(minutosExecucaoAtiva()) }} em execução
-        </span>
+        <kui-live-timer-badge
+          [startedAt]="t.iniciadoEm"
+          [paused]="t.emPausa"
+          [accumulatedPausedMinutes]="t.minutosPausadosAcumulados ?? 0"
+          [currentPauseStartedAt]="t.pausaAtualInicioEm"
+          data-testid="detalhe-cronometro"
+        />
       }
       @if (t.atrasado) {
-        <span class="etiqueta etiqueta-atrasado" data-testid="detalhe-atrasado">
-          <mat-icon aria-hidden="true">warning</mat-icon>
-          Atrasado
-        </span>
+        <kui-badge tone="danger" appearance="solid" data-testid="detalhe-atrasado">⚠ Atrasado</kui-badge>
       }
     </div>
+
     <h1 class="titulo" data-testid="detalhe-titulo">{{ t.titulo }}</h1>
 
     @if (acoes().length > 0) {
-      <div class="barra-acoes" data-testid="barra-acoes">
+      <div class="barra-acoes kui-no-print" data-testid="barra-acoes">
         @if (temAcao('iniciar')) {
-          <button mat-flat-button type="button" (click)="iniciar()" [disabled]="executando()" data-testid="acao-iniciar">
-            <mat-icon aria-hidden="true">play_arrow</mat-icon>
-            Iniciar
+          <button
+            kui-button
+            variant="primary"
+            size="sm"
+            type="button"
+            (click)="iniciar()"
+            [disabled]="executando()"
+            data-testid="acao-iniciar"
+          >
+            ▶ Iniciar
           </button>
         }
         @if (temAcao('finalizar')) {
-          <button mat-flat-button type="button" (click)="finalizar()" [disabled]="executando()" data-testid="acao-finalizar">
-            <mat-icon aria-hidden="true">check_circle</mat-icon>
-            Finalizar
+          <button
+            kui-button
+            variant="primary"
+            size="sm"
+            type="button"
+            (click)="finalizar()"
+            [disabled]="executando()"
+            data-testid="acao-finalizar"
+          >
+            ✓ Finalizar
           </button>
         }
         @if (temAcao('pausar')) {
-          <button mat-stroked-button type="button" (click)="pausar()" [disabled]="executando()" data-testid="acao-pausar">
-            <mat-icon aria-hidden="true">pause</mat-icon>
-            Pausar execução
+          <button
+            kui-button
+            variant="secondary"
+            size="sm"
+            type="button"
+            (click)="pausar()"
+            [disabled]="executando()"
+            data-testid="acao-pausar"
+          >
+            ⏸ Pausar execução
           </button>
         }
         @if (temAcao('retomarPausa')) {
-          <button mat-stroked-button type="button" (click)="retomarPausa()" [disabled]="executando()" data-testid="acao-retomar-pausa">
-            <mat-icon aria-hidden="true">play_arrow</mat-icon>
-            Retomar foco
+          <button
+            kui-button
+            variant="secondary"
+            size="sm"
+            type="button"
+            (click)="retomarPausa()"
+            [disabled]="executando()"
+            data-testid="acao-retomar-pausa"
+          >
+            ▶ Retomar foco
           </button>
         }
         @if (temAcao('retomar')) {
-          <button mat-flat-button type="button" (click)="retomar()" [disabled]="executando()" data-testid="acao-retomar">
-            <mat-icon aria-hidden="true">play_arrow</mat-icon>
-            Retomar
+          <button
+            kui-button
+            variant="primary"
+            size="sm"
+            type="button"
+            (click)="retomar()"
+            [disabled]="executando()"
+            data-testid="acao-retomar"
+          >
+            ▶ Retomar
           </button>
         }
         @if (temAcao('impedimento')) {
           <button
-            mat-stroked-button
+            kui-button
+            variant="secondary"
+            size="sm"
             type="button"
             (click)="sinalizarImpedimento()"
             [disabled]="executando()"
             data-testid="acao-impedimento"
           >
-            <mat-icon aria-hidden="true">pause_circle</mat-icon>
-            Sinalizar impedimento
+            ⊘ Sinalizar impedimento
           </button>
         }
         @if (temAcao('ajustarHorarios')) {
           <button
-            mat-stroked-button
+            kui-button
+            variant="secondary"
+            size="sm"
             type="button"
             (click)="ajustarHorarios()"
             [disabled]="executando()"
             data-testid="acao-ajustar-horarios"
           >
-            <mat-icon aria-hidden="true">schedule</mat-icon>
-            Ajustar horários
+            ⏱ Ajustar horários
           </button>
         }
         @if (temAcao('editar')) {
-          <button mat-stroked-button type="button" (click)="editar()" [disabled]="executando()" data-testid="acao-editar">
-            <mat-icon aria-hidden="true">edit</mat-icon>
-            Editar
+          <button
+            kui-button
+            variant="secondary"
+            size="sm"
+            type="button"
+            (click)="editar()"
+            [disabled]="executando()"
+            data-testid="acao-editar"
+          >
+            ✎ Editar
           </button>
         }
         @if (temAcao('reatribuir')) {
           <button
-            mat-stroked-button
+            kui-button
+            variant="secondary"
+            size="sm"
             type="button"
             (click)="reatribuir()"
             [disabled]="executando()"
             data-testid="acao-reatribuir"
           >
-            <mat-icon aria-hidden="true">swap_horiz</mat-icon>
-            Reatribuir
+            ⇄ Reatribuir
           </button>
         }
         @if (temAcao('reabrir')) {
           <button
-            mat-stroked-button
+            kui-button
+            variant="secondary"
+            size="sm"
             type="button"
             (click)="reabrir()"
             [disabled]="executando()"
             data-testid="acao-reabrir"
           >
-            <mat-icon aria-hidden="true">replay</mat-icon>
-            Reabrir ticket
+            ↺ Reabrir ticket
           </button>
         }
         @if (temAcao('cancelar')) {
           <button
-            mat-stroked-button
+            kui-button
+            variant="danger"
+            size="sm"
             type="button"
-            class="botao-perigo"
             (click)="cancelar()"
             [disabled]="executando()"
             data-testid="acao-cancelar"
           >
-            <mat-icon aria-hidden="true">cancel</mat-icon>
-            Cancelar ticket
+            ✕ Cancelar ticket
           </button>
         }
       </div>
@@ -163,307 +200,314 @@
 
   <div class="grade">
     <div class="coluna-principal">
-      <mat-card appearance="outlined">
-        <mat-card-header>
-          <mat-card-title>Descrição</mat-card-title>
-        </mat-card-header>
-        <mat-card-content>
-          @if (t.descricao) {
-            <p class="descricao" data-testid="detalhe-descricao">{{ t.descricao }}</p>
-          } @else {
-            <p class="texto-suave">Nenhuma descrição informada.</p>
-          }
-        </mat-card-content>
-      </mat-card>
+      <kui-card variant="elevated" padding="md">
+        <h2 class="titulo-secao-card">Descrição</h2>
+        @if (t.descricao) {
+          <p class="descricao" data-testid="detalhe-descricao">{{ t.descricao }}</p>
+        } @else {
+          <p class="texto-suave">Nenhuma descrição informada.</p>
+        }
+      </kui-card>
 
       @if ((t.checklist?.length ?? 0) > 0 || podeGerenciarChecklist()) {
-        <mat-card appearance="outlined" data-testid="card-checklist">
-          <mat-card-header class="cabecalho-checklist">
-            <mat-card-title class="titulo-com-icone">
-              <mat-icon aria-hidden="true">checklist</mat-icon>
-              Checklist
-            </mat-card-title>
+        <kui-card variant="elevated" padding="md" data-testid="card-checklist">
+          <div class="cabecalho-checklist">
+            <h2 class="titulo-secao-card sem-margem">☑ Checklist</h2>
             @if ((t.checklist?.length ?? 0) > 0) {
-              <span class="etiqueta etiqueta-neutra" data-testid="checklist-progresso-texto">
+              <kui-badge tone="neutral" size="sm" mono data-testid="checklist-progresso-texto">
                 {{ checklistConcluidos() }}/{{ t.checklist.length }}
-              </span>
+              </kui-badge>
             }
-          </mat-card-header>
-          <mat-card-content>
-            @if ((t.checklist?.length ?? 0) > 0) {
-              <mat-progress-bar
-                mode="determinate"
-                [value]="progressoChecklist()"
-                class="barra-checklist"
-                aria-label="Progresso do checklist"
-              />
-              <ul class="lista-checklist" data-testid="lista-checklist">
-                @for (item of t.checklist; track item.id) {
-                  <li class="item-checklist" [class.item-concluido]="item.concluido" data-testid="item-checklist">
-                    <mat-checkbox
-                      [checked]="item.concluido"
-                      [disabled]="!podeMarcarChecklist() || atualizandoChecklist()"
-                      (change)="alternarSubtarefa(item, $event.checked)"
-                      data-testid="check-subtarefa"
-                    >
-                      <span class="titulo-subtarefa">{{ item.titulo }}</span>
-                    </mat-checkbox>
-                    @if (podeGerenciarChecklist()) {
-                      <button
-                        mat-icon-button
-                        type="button"
-                        (click)="removerSubtarefa(item)"
-                        [disabled]="atualizandoChecklist()"
-                        [attr.aria-label]="'Remover ' + item.titulo"
-                        data-testid="remover-subtarefa"
-                      >
-                        <mat-icon>close</mat-icon>
-                      </button>
-                    }
-                  </li>
-                }
-              </ul>
-            } @else {
-              <p class="texto-suave estado-comentarios">Nenhuma subtarefa cadastrada neste ticket.</p>
-            }
+          </div>
 
-            @if (podeGerenciarChecklist() && (t.checklist?.length ?? 0) < 30) {
-              <form class="form-checklist" [formGroup]="formChecklist" (ngSubmit)="adicionarSubtarefa()">
-                <mat-form-field appearance="outline" subscriptSizing="dynamic" class="campo-subtarefa">
-                  <mat-label>Adicionar subtarefa</mat-label>
+          @if ((t.checklist?.length ?? 0) > 0) {
+            <kui-progress-bar
+              [value]="progressoChecklist()"
+              [tone]="progressoChecklist() === 100 ? 'success' : 'primary'"
+              size="xs"
+              class="barra-checklist"
+              label="Progresso do checklist"
+            />
+            <ul class="lista-checklist" data-testid="lista-checklist">
+              @for (item of t.checklist; track item.id) {
+                <li class="item-checklist" [class.item-concluido]="item.concluido" data-testid="item-checklist">
+                  <kui-checkbox
+                    [checked]="item.concluido"
+                    [disabled]="!podeMarcarChecklist() || atualizandoChecklist()"
+                    (checkedChange)="alternarSubtarefa(item, $event)"
+                    data-testid="check-subtarefa"
+                  >
+                    <span class="titulo-subtarefa">{{ item.titulo }}</span>
+                  </kui-checkbox>
+                  @if (podeGerenciarChecklist()) {
+                    <button
+                      kui-icon-button
+                      variant="ghost"
+                      size="sm"
+                      type="button"
+                      (click)="removerSubtarefa(item)"
+                      [disabled]="atualizandoChecklist()"
+                      [attr.aria-label]="'Remover ' + item.titulo"
+                      data-testid="remover-subtarefa"
+                    >
+                      <span aria-hidden="true">✕</span>
+                    </button>
+                  }
+                </li>
+              }
+            </ul>
+          } @else {
+            <p class="texto-suave estado-comentarios">Nenhuma subtarefa cadastrada neste ticket.</p>
+          }
+
+          @if (podeGerenciarChecklist() && (t.checklist?.length ?? 0) < 30) {
+            <form class="form-checklist kui-no-print" [formGroup]="formChecklist" (ngSubmit)="adicionarSubtarefa()">
+              <div class="campo-subtarefa">
+                <kui-form-field forId="detalhe-checklist-novo">
                   <input
-                    matInput
+                    kui-input
+                    id="detalhe-checklist-novo"
                     maxlength="200"
                     placeholder="Ex.: Conferir caixa..."
+                    aria-label="Adicionar subtarefa"
                     [formControl]="novoItemChecklist"
                     data-testid="detalhe-checklist-novo"
                   />
-                </mat-form-field>
-                <button
-                  mat-stroked-button
-                  type="submit"
-                  [disabled]="novoItemChecklist.invalid || atualizandoChecklist()"
-                  data-testid="detalhe-checklist-adicionar"
-                >
-                  <mat-icon aria-hidden="true">add</mat-icon>
-                  Adicionar
-                </button>
-              </form>
-            }
-          </mat-card-content>
-        </mat-card>
+                </kui-form-field>
+              </div>
+              <button
+                kui-button
+                variant="secondary"
+                type="submit"
+                [disabled]="novoItemChecklist.invalid || atualizandoChecklist()"
+                data-testid="detalhe-checklist-adicionar"
+              >
+                + Adicionar
+              </button>
+            </form>
+          }
+        </kui-card>
       }
 
       @if (t.resolucao) {
-        <mat-card appearance="outlined" class="card-resolucao" data-testid="card-resolucao">
-          <mat-card-header>
-            <mat-card-title class="titulo-com-icone">
-              <mat-icon aria-hidden="true">check_circle</mat-icon>
-              O que foi feito
-            </mat-card-title>
-          </mat-card-header>
-          <mat-card-content>
-            <p class="descricao" data-testid="detalhe-resolucao">{{ t.resolucao }}</p>
-          </mat-card-content>
-        </mat-card>
+        <kui-card variant="elevated" padding="md" class="card-resolucao" data-testid="card-resolucao">
+          <h2 class="titulo-secao-card titulo-resolucao">✓ O que foi feito</h2>
+          <p class="descricao" data-testid="detalhe-resolucao">{{ t.resolucao }}</p>
+        </kui-card>
       }
 
       @if (t.impedimentos.length > 0) {
-        <mat-card appearance="outlined" data-testid="lista-impedimentos">
-          <mat-card-header>
-            <mat-card-title>Impedimentos ({{ t.impedimentos.length }})</mat-card-title>
-          </mat-card-header>
-          <mat-card-content>
-            <ul class="lista-impedimentos">
-              @for (imp of t.impedimentos; track imp.inicioEm) {
-                <li>
-                  <div class="impedimento-topo">
-                    <strong>{{ imp.motivo }}</strong>
-                    @if (!imp.fimEm) {
-                      <span class="etiqueta status-EmImpedimento">Em aberto</span>
-                    }
-                  </div>
-                  <div class="texto-suave">
-                    Início: {{ imp.inicioEm | date: 'dd/MM/yyyy HH:mm' }}
-                    @if (imp.fimEm) {
-                      · Fim: {{ imp.fimEm | date: 'dd/MM/yyyy HH:mm' }}
-                    }
-                  </div>
-                </li>
-              }
-            </ul>
-          </mat-card-content>
-        </mat-card>
-      }
-
-      <mat-card appearance="outlined" data-testid="card-comentarios">
-        <mat-card-header>
-          <mat-card-title>
-            Comentários e andamento
-            @if (t.comentarios.length > 0) {
-              ({{ t.comentarios.length }})
-            }
-          </mat-card-title>
-        </mat-card-header>
-        <mat-card-content>
-          @if (t.comentarios.length === 0) {
-            <p class="texto-suave estado-comentarios" data-testid="comentarios-vazio">
-              Nenhum comentário registrado ainda.
-              @if (podeComentar()) {
-                Use o campo abaixo para anotar o andamento ou observações.
-              }
-            </p>
-          } @else {
-            <ul class="lista-comentarios" data-testid="lista-comentarios">
-              @for (c of t.comentarios; track c.id) {
-                <li
-                  class="comentario-item"
-                  [class.comentario-proprio]="c.autorId === usuarioAtualId()"
-                  data-testid="comentario-item"
-                >
-                  <div class="comentario-topo">
-                    <div class="comentario-autor">
-                      <strong>{{ c.autorNome }}</strong>
-                      @if (c.autorId === usuarioAtualId()) {
-                        <span class="etiqueta-voce">Você</span>
-                      }
-                    </div>
-                    <span class="texto-suave">{{ c.em | date: 'dd/MM/yyyy HH:mm' }}</span>
-                  </div>
-                  <p class="comentario-texto">{{ c.texto }}</p>
-                </li>
-              }
-            </ul>
-          }
-
-          @if (podeComentar()) {
-            <form class="form-comentario" [formGroup]="formComentario" (ngSubmit)="enviarComentario()">
-              <mat-form-field appearance="outline" class="campo-comentario" subscriptSizing="dynamic">
-                <mat-label>Adicionar comentário de andamento</mat-label>
-                <textarea
-                  matInput
-                  rows="3"
-                  maxlength="2000"
-                  placeholder="Registre o que já foi feito, próximos passos ou observações..."
-                  [formControl]="comentario"
-                  (keydown)="aoPressionarTeclaComentario($event)"
-                  data-testid="comentario-campo"
-                ></textarea>
-                <mat-hint align="end">{{ comentario.value.trim().length }}/2000</mat-hint>
-              </mat-form-field>
-              <div class="acoes-comentario">
-                <span class="dica-atalho">Ctrl + Enter para enviar</span>
-                <button
-                  mat-flat-button
-                  type="submit"
-                  [disabled]="comentario.invalid || enviandoComentario()"
-                  data-testid="comentario-enviar"
-                >
-                  <mat-icon aria-hidden="true">send</mat-icon>
-                  Registrar comentário
-                </button>
-              </div>
-            </form>
-          }
-        </mat-card-content>
-      </mat-card>
-
-      <mat-card appearance="outlined" data-testid="historico-auditoria">
-        <mat-card-header>
-          <mat-card-title>Histórico de auditoria</mat-card-title>
-        </mat-card-header>
-        <mat-card-content>
-          <ol class="linha-tempo">
-            @for (item of eventos(); track $index) {
-              <li class="evento" [attr.data-testid]="'evento-' + item.evento.tipo">
-                <div class="evento-topo">
-                  <strong>{{ item.rotulo }}</strong>
-                  <span class="texto-suave">{{ item.evento.em | date: 'dd/MM/yyyy HH:mm' }}</span>
+        <kui-card variant="elevated" padding="md" data-testid="lista-impedimentos">
+          <h2 class="titulo-secao-card">Impedimentos ({{ t.impedimentos.length }})</h2>
+          <ul class="lista-impedimentos">
+            @for (imp of t.impedimentos; track imp.inicioEm) {
+              <li>
+                <div class="impedimento-topo">
+                  <strong>{{ imp.motivo }}</strong>
+                  @if (!imp.fimEm) {
+                    <kui-badge tone="warning" size="sm">Em aberto</kui-badge>
+                  }
                 </div>
-                <div class="evento-autor">Por {{ item.evento.autorNome }}</div>
-                @if (item.evento.motivo) {
-                  <p class="evento-motivo">Motivo: {{ item.evento.motivo }}</p>
-                }
-                @if (item.mudancas.length > 0) {
-                  <ul class="evento-mudancas">
-                    @for (m of item.mudancas; track m) {
-                      <li>{{ m }}</li>
-                    }
-                  </ul>
-                }
+                <div class="texto-suave">
+                  Início: {{ imp.inicioEm | date: 'dd/MM/yyyy HH:mm' }}
+                  @if (imp.fimEm) {
+                    · Fim: {{ imp.fimEm | date: 'dd/MM/yyyy HH:mm' }}
+                  }
+                </div>
               </li>
             }
-          </ol>
-        </mat-card-content>
-      </mat-card>
+          </ul>
+        </kui-card>
+      }
+
+      <kui-card variant="elevated" padding="md" data-testid="card-comentarios">
+        <h2 class="titulo-secao-card">
+          Comentários e andamento
+          @if (t.comentarios.length > 0) {
+            ({{ t.comentarios.length }})
+          }
+        </h2>
+
+        @if (t.comentarios.length === 0) {
+          <p class="texto-suave estado-comentarios" data-testid="comentarios-vazio">
+            Nenhum comentário registrado ainda.
+            @if (podeComentar()) {
+              Use o campo abaixo para anotar o andamento ou observações.
+            }
+          </p>
+        } @else {
+          <ul class="lista-comentarios" data-testid="lista-comentarios">
+            @for (c of t.comentarios; track c.id) {
+              <li
+                class="comentario-item"
+                [class.comentario-proprio]="c.autorId === usuarioAtualId()"
+                data-testid="comentario-item"
+              >
+                <div class="comentario-topo">
+                  <div class="comentario-autor">
+                    <strong>{{ c.autorNome }}</strong>
+                    @if (c.autorId === usuarioAtualId()) {
+                      <kui-badge tone="primary" size="sm">Você</kui-badge>
+                    }
+                  </div>
+                  <span class="texto-suave">{{ c.em | date: 'dd/MM/yyyy HH:mm' }}</span>
+                </div>
+                <p class="comentario-texto">{{ c.texto }}</p>
+              </li>
+            }
+          </ul>
+        }
+
+        @if (podeComentar()) {
+          <form class="form-comentario kui-no-print" [formGroup]="formComentario" (ngSubmit)="enviarComentario()">
+            <kui-form-field
+              label="Adicionar comentário de andamento"
+              forId="comentario-campo"
+              [counter]="comentario.value.trim().length + '/2000'"
+            >
+              <textarea
+                kui-textarea
+                id="comentario-campo"
+                rows="3"
+                maxlength="2000"
+                placeholder="Registre o que já foi feito, próximos passos ou observações..."
+                [formControl]="comentario"
+                (keydown)="aoPressionarTeclaComentario($event)"
+                data-testid="comentario-campo"
+              ></textarea>
+            </kui-form-field>
+            <div class="acoes-comentario">
+              <span class="dica-atalho">Ctrl + Enter para enviar</span>
+              <button
+                kui-button
+                variant="primary"
+                size="sm"
+                type="submit"
+                [loading]="enviandoComentario()"
+                [disabled]="comentario.invalid || enviandoComentario()"
+                data-testid="comentario-enviar"
+              >
+                Registrar comentário
+              </button>
+            </div>
+          </form>
+        }
+      </kui-card>
+
+      <kui-card variant="elevated" padding="md" data-testid="historico-auditoria">
+        <h2 class="titulo-secao-card">Histórico de auditoria</h2>
+        <ol class="linha-tempo">
+          @for (item of eventos(); track $index) {
+            <li class="evento" [attr.data-testid]="'evento-' + item.evento.tipo">
+              <div class="evento-topo">
+                <strong>{{ item.rotulo }}</strong>
+                <span class="texto-suave">{{ item.evento.em | date: 'dd/MM/yyyy HH:mm' }}</span>
+              </div>
+              <div class="evento-autor">Por {{ item.evento.autorNome }}</div>
+              @if (item.evento.motivo) {
+                <p class="evento-motivo">Motivo: {{ item.evento.motivo }}</p>
+              }
+              @if (item.mudancas.length > 0) {
+                <ul class="evento-mudancas">
+                  @for (m of item.mudancas; track m) {
+                    <li>{{ m }}</li>
+                  }
+                </ul>
+              }
+            </li>
+          }
+        </ol>
+      </kui-card>
     </div>
 
     <aside class="coluna-lateral">
-      <mat-card appearance="outlined">
-        <mat-card-header>
-          <mat-card-title>Informações</mat-card-title>
-        </mat-card-header>
-        <mat-card-content>
-          <dl class="metadados">
-            <dt>Filial</dt>
-            <dd data-testid="detalhe-filial">{{ t.filialNome }}</dd>
+      <kui-card variant="elevated" padding="md">
+        <h2 class="titulo-secao-card">Informações</h2>
+        <dl class="metadados">
+          <dt>Filial</dt>
+          <dd data-testid="detalhe-filial">{{ t.filialNome }}</dd>
 
-            <dt>Responsável</dt>
-            <dd data-testid="detalhe-responsavel">{{ t.responsavelNome }}</dd>
+          <dt>Responsável</dt>
+          <dd data-testid="detalhe-responsavel">{{ t.responsavelNome }}</dd>
 
-            <dt>Prazo</dt>
-            <dd [class.prazo-atrasado]="t.atrasado" data-testid="detalhe-prazo">
-              @if (t.prazo) {
-                {{ t.prazo | date: 'dd/MM/yyyy HH:mm' }}
-              } @else {
-                Indefinido
-              }
-            </dd>
-
-            <dt>Tempo estimado</dt>
-            <dd data-testid="detalhe-tempo-estimado">
-              @if (t.tempoEstimadoMinutos) {
-                {{ formatarDuracao(t.tempoEstimadoMinutos) }}
-              } @else {
-                Não estimado
-              }
-            </dd>
-
-            @if (t.iniciadoEm) {
-              <dt>Tempo ativo</dt>
-              <dd data-testid="detalhe-tempo-ativo">
-                {{ formatarDuracao(minutosExecucaoAtiva()) }}
-                @if (t.emPausa) {
-                  (pausado)
-                }
-              </dd>
+          <dt>Prazo</dt>
+          <dd [class.prazo-atrasado]="t.atrasado" data-testid="detalhe-prazo">
+            @if (t.prazo) {
+              {{ t.prazo | date: 'dd/MM/yyyy HH:mm' }}
+            } @else {
+              Indefinido
             }
+          </dd>
 
-            <mat-divider class="divisor" />
+          <dt>Tempo estimado</dt>
+          <dd data-testid="detalhe-tempo-estimado">
+            @if (t.tempoEstimadoMinutos) {
+              {{ formatarDuracao(t.tempoEstimadoMinutos) }}
+            } @else {
+              Não estimado
+            }
+          </dd>
 
-            <dt>Criado em</dt>
-            <dd>{{ t.criadoEm | date: 'dd/MM/yyyy HH:mm' }}</dd>
-
-            <dt>Início da execução</dt>
-            <dd data-testid="detalhe-iniciado-em">
-              @if (t.iniciadoEm) {
-                {{ t.iniciadoEm | date: 'dd/MM/yyyy HH:mm' }}
-              } @else {
-                —
+          @if (t.iniciadoEm) {
+            <dt>Tempo ativo</dt>
+            <dd data-testid="detalhe-tempo-ativo">
+              {{ formatarDuracao(minutosExecucaoAtiva()) }}
+              @if (t.emPausa) {
+                (pausado)
               }
             </dd>
+          }
 
-            <dt>Conclusão</dt>
-            <dd data-testid="detalhe-finalizado-em">
-              @if (t.finalizadoEm) {
-                {{ t.finalizadoEm | date: 'dd/MM/yyyy HH:mm' }}
-              } @else {
-                —
-              }
-            </dd>
-          </dl>
-        </mat-card-content>
-      </mat-card>
+          <kui-divider class="divisor" />
+
+          <dt>Criado em</dt>
+          <dd>{{ t.criadoEm | date: 'dd/MM/yyyy HH:mm' }}</dd>
+
+          <dt>Início da execução</dt>
+          <dd data-testid="detalhe-iniciado-em">
+            @if (t.iniciadoEm) {
+              {{ t.iniciadoEm | date: 'dd/MM/yyyy HH:mm' }}
+            } @else {
+              —
+            }
+          </dd>
+
+          <dt>Conclusão</dt>
+          <dd data-testid="detalhe-finalizado-em">
+            @if (t.finalizadoEm) {
+              {{ t.finalizadoEm | date: 'dd/MM/yyyy HH:mm' }}
+            } @else {
+              —
+            }
+          </dd>
+        </dl>
+      </kui-card>
     </aside>
   </div>
+
+  <app-dialogo-ticket
+    [(aberto)]="modalEditarAberto"
+    [ticket]="t"
+    (salvo)="confirmarEdicao($event)"
+  />
+
+  <app-modal-reatribuir
+    [(aberto)]="modalReatribuirAberto"
+    [codigo]="t.codigo"
+    [responsavelAtualNome]="t.responsavelNome"
+    [opcoes]="opcoesReatribuir()"
+    (confirmado)="confirmarReatribuir($event)"
+  />
+
+  <app-dialogo-horarios
+    [(aberto)]="modalHorariosAberto"
+    [dados]="dadosHorarios()"
+    (confirmado)="confirmarAjusteHorarios($event)"
+  />
+
+  <app-dialogo-motivo
+    [(aberto)]="modalMotivoAberto"
+    [dados]="dadosMotivo()"
+    (confirmado)="aoConfirmarMotivo($event)"
+  />
 }

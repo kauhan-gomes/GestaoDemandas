@@ -1,9 +1,6 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, effect, input, model, output } from '@angular/core';
 import { AbstractControl, FormControl, FormGroup, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
-import { MatButtonModule } from '@angular/material/button';
-import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
+import { KuiButton, KuiCallout, KuiFormField, KuiInput, KuiModal } from '@kauhan/ui';
 import { isoParaLocal, localParaIso } from './tickets.regras';
 
 export interface DadosDialogoHorarios {
@@ -34,127 +31,169 @@ function ordemHorarios(grupo: AbstractControl): ValidationErrors | null {
   return null;
 }
 
-/** Diálogo para ajuste manual de início e fim de execução (sempre exige motivo). */
+/** Modal (@kauhan/ui) para ajuste manual de início e fim de execução (sempre exige motivo). */
 @Component({
   selector: 'app-dialogo-horarios',
-  imports: [ReactiveFormsModule, MatDialogModule, MatFormFieldModule, MatInputModule, MatButtonModule],
+  imports: [ReactiveFormsModule, KuiModal, KuiFormField, KuiInput, KuiButton, KuiCallout],
   template: `
-    <h2 mat-dialog-title>Ajustar horários</h2>
-    <mat-dialog-content>
-      <p class="descricao">
-        Informe os horários reais de execução. Todo ajuste fica registrado no histórico do ticket.
-      </p>
-      <form [formGroup]="form" class="formulario">
-        <mat-form-field appearance="outline">
-          <mat-label>Início</mat-label>
-          <input matInput type="datetime-local" formControlName="inicio" data-testid="horario-inicio" />
-          @if (form.controls.inicio.hasError('required')) {
-            <mat-error>Informe o horário de início.</mat-error>
+    @if (dados(); as d) {
+      <kui-modal [(open)]="aberto" title="Ajustar horários" size="md">
+        <p class="descricao">
+          Informe os horários reais de execução. Todo ajuste fica registrado no histórico do ticket.
+        </p>
+
+        <form [formGroup]="form" class="formulario">
+          <kui-form-field
+            label="Início"
+            forId="horario-inicio"
+            required
+            [error]="form.controls.inicio.touched && form.controls.inicio.hasError('required') ? 'Informe o horário de início.' : ''"
+          >
+            <input
+              kui-input
+              id="horario-inicio"
+              type="datetime-local"
+              formControlName="inicio"
+              [invalid]="form.controls.inicio.touched && form.controls.inicio.invalid"
+              data-testid="horario-inicio"
+            />
+          </kui-form-field>
+
+          @if (d.concluido) {
+            <kui-form-field
+              label="Fim"
+              forId="horario-fim"
+              required
+              [error]="form.controls.fim.touched && form.controls.fim.hasError('required') ? 'Informe o horário de conclusão.' : ''"
+            >
+              <input
+                kui-input
+                id="horario-fim"
+                type="datetime-local"
+                formControlName="fim"
+                [invalid]="form.controls.fim.touched && form.controls.fim.invalid"
+                data-testid="horario-fim"
+              />
+            </kui-form-field>
           }
-        </mat-form-field>
 
-        @if (dados.concluido) {
-          <mat-form-field appearance="outline">
-            <mat-label>Fim</mat-label>
-            <input matInput type="datetime-local" formControlName="fim" data-testid="horario-fim" />
-            @if (form.controls.fim.hasError('required')) {
-              <mat-error>Informe o horário de conclusão.</mat-error>
-            }
-          </mat-form-field>
-        }
-
-        @if (form.hasError('fimAntesDoInicio')) {
-          <p class="erro-ordem" role="alert">O horário de fim não pode ser anterior ao início.</p>
-        }
-
-        <mat-form-field appearance="outline">
-          <mat-label>Motivo do ajuste</mat-label>
-          <textarea
-            matInput
-            rows="3"
-            maxlength="500"
-            formControlName="motivo"
-            data-testid="horario-motivo"
-          ></textarea>
-          <mat-hint align="end">{{ form.controls.motivo.value.trim().length }}/500</mat-hint>
-          @if (form.controls.motivo.hasError('required')) {
-            <mat-error>Informe o motivo do ajuste.</mat-error>
-          } @else if (form.controls.motivo.hasError('minlength')) {
-            <mat-error>Escreva pelo menos 3 caracteres.</mat-error>
+          @if (form.hasError('fimAntesDoInicio')) {
+            <kui-callout tone="danger">
+              <span role="alert">O horário de fim não pode ser anterior ao início.</span>
+            </kui-callout>
           }
-        </mat-form-field>
-      </form>
-    </mat-dialog-content>
-    <mat-dialog-actions align="end">
-      <button mat-button type="button" [mat-dialog-close]="null">Cancelar</button>
-      <button
-        mat-flat-button
-        type="button"
-        (click)="confirmar()"
-        [disabled]="form.invalid"
-        data-testid="horario-confirmar"
-      >
-        Salvar horários
-      </button>
-    </mat-dialog-actions>
+
+          <kui-form-field
+            label="Motivo do ajuste"
+            forId="horario-motivo"
+            required
+            [counter]="form.controls.motivo.value.trim().length + '/500'"
+            [error]="erroMotivo()"
+          >
+            <textarea
+              kui-textarea
+              id="horario-motivo"
+              rows="3"
+              maxlength="500"
+              formControlName="motivo"
+              [invalid]="!!erroMotivo()"
+              data-testid="horario-motivo"
+            ></textarea>
+          </kui-form-field>
+        </form>
+
+        <ng-container kuiModalFooter>
+          <button kui-button variant="ghost" type="button" (click)="aberto.set(false)">Cancelar</button>
+          <button
+            kui-button
+            variant="primary"
+            type="button"
+            (click)="confirmar()"
+            [disabled]="form.invalid"
+            data-testid="horario-confirmar"
+          >
+            Salvar horários
+          </button>
+        </ng-container>
+      </kui-modal>
+    }
   `,
   styles: `
     .descricao {
       margin: 0 0 12px;
-      color: var(--mat-sys-on-surface-variant);
+      color: var(--kui-text-secondary);
+      font-size: 0.9rem;
     }
     .formulario {
       display: flex;
       flex-direction: column;
-      gap: 8px;
-      min-width: min(420px, 75vw);
-    }
-    .erro-ordem {
-      margin: -4px 0 4px;
-      color: var(--mat-sys-error);
-      font: var(--mat-sys-body-small);
+      gap: 10px;
     }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DialogoHorarios {
-  readonly dados = inject<DadosDialogoHorarios>(MAT_DIALOG_DATA);
-  private readonly referencia = inject(MatDialogRef<DialogoHorarios, ResultadoDialogoHorarios | null>);
+  readonly aberto = model<boolean>(false);
+  readonly dados = input<DadosDialogoHorarios | null>(null);
+  readonly confirmado = output<ResultadoDialogoHorarios>();
 
-  private readonly inicioInicial = isoParaLocal(this.dados.iniciadoEm);
-  private readonly fimInicial = this.dados.finalizadoEm ? isoParaLocal(this.dados.finalizadoEm) : '';
+  private inicioInicial = '';
+  private fimInicial = '';
 
   readonly form = new FormGroup(
     {
-      inicio: new FormControl(this.inicioInicial, { nonNullable: true, validators: [Validators.required] }),
-      fim: new FormControl(this.fimInicial, {
-        nonNullable: true,
-        validators: this.dados.concluido ? [Validators.required] : [],
-      }),
+      inicio: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
+      fim: new FormControl('', { nonNullable: true }),
       motivo: new FormControl('', { nonNullable: true, validators: [motivoValido, Validators.maxLength(500)] }),
     },
     { validators: [ordemHorarios] },
   );
 
+  constructor() {
+    effect(() => {
+      if (!this.aberto()) return;
+      const d = this.dados();
+      if (!d) return;
+      this.inicioInicial = isoParaLocal(d.iniciadoEm);
+      this.fimInicial = d.finalizadoEm ? isoParaLocal(d.finalizadoEm) : '';
+      this.form.controls.fim.setValidators(d.concluido ? [Validators.required] : []);
+      this.form.reset({
+        inicio: this.inicioInicial,
+        fim: this.fimInicial,
+        motivo: '',
+      });
+      this.form.controls.fim.updateValueAndValidity({ emitEvent: false });
+    });
+  }
+
+  erroMotivo(): string {
+    const c = this.form.controls.motivo;
+    if (!c.touched) return '';
+    if (c.hasError('required')) return 'Informe o motivo do ajuste.';
+    if (c.hasError('minlength')) return 'Escreva pelo menos 3 caracteres.';
+    return '';
+  }
+
   confirmar(): void {
+    const d = this.dados();
     this.form.markAllAsTouched();
-    if (this.form.invalid) {
+    if (!d || this.form.invalid) {
       return;
     }
     const { inicio, fim, motivo } = this.form.getRawValue();
-    // Preserva o instante original (com segundos) para campos que o usuário não alterou.
-    const inicioIso = inicio === this.inicioInicial ? this.dados.iniciadoEm : localParaIso(inicio);
-    const fimIso = !this.dados.concluido
+    const inicioIso = inicio === this.inicioInicial ? d.iniciadoEm : localParaIso(inicio);
+    const fimIso = !d.concluido
       ? null
       : fim === this.fimInicial
-        ? this.dados.finalizadoEm
+        ? d.finalizadoEm
         : fim
           ? localParaIso(fim)
           : null;
-    this.referencia.close({
+    this.confirmado.emit({
       inicio: inicioIso,
       fim: fimIso,
       motivo: motivo.trim(),
     });
+    this.aberto.set(false);
   }
 }
