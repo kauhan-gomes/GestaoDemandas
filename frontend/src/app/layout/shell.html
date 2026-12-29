@@ -1,158 +1,131 @@
-<mat-sidenav-container class="container">
-  <mat-sidenav
-    #menu
-    [mode]="telaPequena() ? 'over' : 'side'"
-    [opened]="!telaPequena()"
-    class="menu"
-    aria-label="Menu principal"
+<kui-app-shell [(mobileSidebarOpen)]="menuMobileAberto" [collapsed]="barraRecolhida()">
+  <div
+    kuiShellSidebar
+    class="kui-sidebar"
+    [class.kui-sidebar--collapsed]="barraRecolhida()"
+    aria-label="Menu lateral"
   >
-    <a
-      class="marca"
-      routerLink="/"
-      (click)="telaPequena() && menu.close()"
-      aria-label="Início — Gestão de Demandas"
-      data-testid="marca-sidebar"
-    >
-      <app-marca tamanho="md" />
-    </a>
-    <mat-nav-list>
-      @for (item of itens(); track item.rota) {
+    <div class="kui-sidebar__header">
+      <div class="kui-sidebar__brand-slot">
         <a
-          mat-list-item
-          [routerLink]="item.rota"
-          routerLinkActive
-          #ativo="routerLinkActive"
-          [routerLinkActiveOptions]="{ exact: item.rota === '/' }"
-          [activated]="ativo.isActive"
-          (click)="telaPequena() && menu.close()"
+          class="marca"
+          routerLink="/"
+          (click)="fecharMenuMobile()"
+          aria-label="Início — Gestão de Demandas"
+          data-testid="marca-sidebar"
         >
-          <mat-icon matListItemIcon aria-hidden="true">{{ item.icone }}</mat-icon>
-          <span matListItemTitle>{{ item.rotulo }}</span>
+          <app-marca tamanho="md" />
         </a>
-      }
-    </mat-nav-list>
-  </mat-sidenav>
-
-  <mat-sidenav-content class="area-principal">
-    <mat-toolbar class="barra">
-      @if (telaPequena()) {
-        <button mat-icon-button type="button" (click)="menu.toggle()" aria-label="Abrir menu">
-          <mat-icon>menu</mat-icon>
-        </button>
-        <a class="marca-barra" routerLink="/" aria-label="Início — Gestão de Demandas">
-          <app-marca tamanho="sm" [mostrarTexto]="false" />
-        </a>
-      }
-      <span class="espaco"></span>
+      </div>
       <button
-        mat-icon-button
         type="button"
-        class="botao-notificacoes"
-        [matMenuTriggerFor]="menuNotificacoes"
-        (menuOpened)="abrirMenuNotificacoes()"
-        matTooltip="Notificações"
-        [attr.aria-label]="
-          centralNotificacoes.naoLidas() > 0
-            ? 'Notificações (' + centralNotificacoes.naoLidas() + ' não lidas)'
-            : 'Notificações'
-        "
-        data-testid="botao-notificacoes"
+        class="kui-sidebar__collapse-btn botao-recolher-desktop"
+        [attr.aria-label]="barraRecolhida() ? 'Expandir barra lateral' : 'Recolher barra lateral'"
+        [attr.aria-expanded]="barraRecolhida() ? 'false' : 'true'"
+        (click)="barraRecolhida.set(!barraRecolhida())"
       >
-        <mat-icon>{{ centralNotificacoes.naoLidas() > 0 ? 'notifications_active' : 'notifications' }}</mat-icon>
-        @if (centralNotificacoes.selo(); as selo) {
-          <span class="selo-notificacoes" data-testid="selo-notificacoes">{{ selo }}</span>
-        }
+        <span aria-hidden="true">{{ barraRecolhida() ? '»' : '«' }}</span>
       </button>
+    </div>
 
-      <mat-menu #menuNotificacoes="matMenu" xPosition="before" class="painel-notificacoes-overlay">
-        <div class="painel-notificacoes" (click)="$event.stopPropagation()" (keydown)="$event.stopPropagation()" tabindex="-1">
-          <div class="topo-notificacoes">
-            <strong>Notificações</strong>
-            @if (centralNotificacoes.naoLidas() > 0) {
-              <button
-                type="button"
-                class="acao-ler-todas"
-                (click)="marcarTodasLidas($event)"
-                data-testid="notificacoes-ler-todas"
-              >
-                Marcar todas como lidas
-              </button>
-            }
-          </div>
-
-          @if (centralNotificacoes.itens().length === 0) {
-            <div class="vazio-notificacoes" data-testid="notificacoes-vazio">
-              <mat-icon aria-hidden="true">notifications_none</mat-icon>
-              <span>Tudo em dia por aqui.</span>
-            </div>
-          } @else {
-            <ul class="lista-notificacoes" data-testid="lista-notificacoes">
-              @for (n of centralNotificacoes.itens(); track n.id) {
-                <li>
-                  <button
-                    type="button"
-                    class="item-notificacao"
-                    [class.nao-lida]="!n.lidaEm"
-                    (click)="abrirNotificacao(n)"
-                    data-testid="item-notificacao"
-                  >
-                    <span class="icone-notificacao" [class]="'icone-notificacao tipo-' + n.tipo">
-                      <mat-icon aria-hidden="true">{{ iconeNotificacao[n.tipo] }}</mat-icon>
-                    </span>
-                    <span class="corpo-notificacao">
-                      <span class="linha-titulo-notif">
-                        <span class="titulo-notif">{{ n.titulo }}</span>
-                        <span class="tempo-notif">{{ tempoRelativo(n.criadaEm) }}</span>
-                      </span>
-                      <span class="mensagem-notif">{{ n.mensagem }}</span>
-                    </span>
-                    @if (!n.lidaEm) {
-                      <span class="ponto-nao-lida" aria-hidden="true"></span>
-                    }
-                  </button>
-                </li>
+    <nav class="kui-sidebar__nav" aria-label="Menu principal">
+      <ul class="kui-sidebar__list">
+        @for (item of itens(); track item.rota) {
+          <li>
+            <a
+              class="kui-sidebar__item link-nav"
+              [routerLink]="item.rota"
+              routerLinkActive="kui-sidebar__item--active"
+              [routerLinkActiveOptions]="{ exact: item.rota === '/' }"
+              [attr.title]="barraRecolhida() ? item.rotulo : null"
+              (click)="fecharMenuMobile()"
+            >
+              <span class="kui-sidebar__icon" aria-hidden="true">{{ item.icone }}</span>
+              @if (!barraRecolhida()) {
+                <span class="kui-sidebar__label">{{ item.rotulo }}</span>
+              } @else {
+                <span class="kui-sr-only">{{ item.rotulo }}</span>
               }
-            </ul>
-          }
-        </div>
-      </mat-menu>
+            </a>
+          </li>
+        }
+      </ul>
+    </nav>
+  </div>
+
+  <kui-top-nav kuiShellHeader surface="glass" maxWidth="100%">
+    <div kuiBrand class="topo-marca-mobile">
+      <button
+        kui-icon-button
+        variant="ghost"
+        type="button"
+        class="botao-menu-mobile"
+        (click)="menuMobileAberto.set(!menuMobileAberto())"
+        aria-label="Abrir menu"
+      >
+        <span aria-hidden="true" class="icone-simbolo">☰</span>
+      </button>
+      <a class="marca-barra" routerLink="/" aria-label="Início — Gestão de Demandas">
+        <app-marca tamanho="sm" [mostrarTexto]="false" />
+      </a>
+    </div>
+
+    <div kuiActions class="acoes-barra">
+      <kui-notification-popover
+        [items]="itensPopover()"
+        [totalUnread]="centralNotificacoes.naoLidas()"
+        [(open)]="notificacoesAbertas"
+        (openChange)="aoAlternarNotificacoes($event)"
+        (selectNotification)="abrirNotificacaoPopover($event)"
+        (markAllRead)="marcarTodasLidas()"
+        data-testid="botao-notificacoes"
+      />
 
       <button
-        mat-icon-button
+        kui-icon-button
+        variant="ghost"
         type="button"
-        class="botao-tema"
         (click)="alternarTema()"
-        [matTooltip]="escuro() ? 'Ativar modo claro' : 'Ativar modo escuro'"
+        [title]="escuro() ? 'Ativar modo claro' : 'Ativar modo escuro'"
         [attr.aria-label]="escuro() ? 'Ativar modo claro' : 'Ativar modo escuro'"
         data-testid="botao-tema"
       >
-        <mat-icon>{{ escuro() ? 'light_mode' : 'dark_mode' }}</mat-icon>
+        <span aria-hidden="true" class="icone-simbolo">{{ escuro() ? '☀' : '☾' }}</span>
       </button>
+
       @if (usuario(); as u) {
         <div class="usuario" data-testid="usuario-logado">
           <span class="nome">{{ u.nome }}</span>
           <span class="papel" data-testid="papel">{{ papel() }}</span>
         </div>
       }
+
       <a
-        mat-icon-button
+        kui-icon-button
+        variant="ghost"
         routerLink="/trocar-senha"
-        class="botao-acao-barra"
-        matTooltip="Alterar senha"
+        title="Alterar senha"
         aria-label="Alterar senha"
         data-testid="botao-trocar-senha"
       >
-        <mat-icon>key</mat-icon>
+        <span aria-hidden="true" class="icone-simbolo">🔑</span>
       </a>
-      <button mat-icon-button type="button" (click)="sair()" matTooltip="Sair" aria-label="Sair" data-testid="botao-sair">
-        <mat-icon>logout</mat-icon>
-      </button>
-    </mat-toolbar>
 
-    <div class="rolagem">
-      <main class="conteudo">
-        <router-outlet />
-      </main>
+      <button
+        kui-icon-button
+        variant="ghost"
+        type="button"
+        (click)="sair()"
+        title="Sair"
+        aria-label="Sair"
+        data-testid="botao-sair"
+      >
+        <span aria-hidden="true" class="icone-simbolo">⎋</span>
+      </button>
     </div>
-  </mat-sidenav-content>
-</mat-sidenav-container>
+  </kui-top-nav>
+
+  <div class="conteudo">
+    <router-outlet />
+  </div>
+</kui-app-shell>

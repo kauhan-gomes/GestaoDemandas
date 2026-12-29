@@ -1,13 +1,15 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, inject, input, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { MatButtonModule } from '@angular/material/button';
-import { MatCardModule } from '@angular/material/card';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatIconModule } from '@angular/material/icon';
-import { MatInputModule } from '@angular/material/input';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { Router } from '@angular/router';
+import {
+  KuiButton,
+  KuiCallout,
+  KuiCard,
+  KuiFormField,
+  KuiIconButton,
+  KuiInput,
+} from '@kauhan/ui';
 import { AuthService } from '../../core/auth.service';
 import { mensagemDeErro } from '../../core/erros';
 import { TemaService } from '../../core/tema.service';
@@ -15,7 +17,16 @@ import { Marca } from '../../layout/marca';
 
 @Component({
   selector: 'app-entrar',
-  imports: [ReactiveFormsModule, MatCardModule, MatFormFieldModule, MatInputModule, MatButtonModule, MatIconModule, MatProgressBarModule, Marca],
+  imports: [
+    ReactiveFormsModule,
+    KuiCard,
+    KuiFormField,
+    KuiInput,
+    KuiButton,
+    KuiIconButton,
+    KuiCallout,
+    Marca,
+  ],
   templateUrl: './entrar.html',
   styleUrl: './entrar.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -38,6 +49,21 @@ export class Entrar {
     email: ['', [Validators.required, Validators.email, Validators.maxLength(254)]],
     senha: ['', [Validators.required, Validators.maxLength(128)]],
   });
+
+  erroEmail(): string {
+    const c = this.form.controls.email;
+    if (!c.touched) return '';
+    if (c.hasError('required')) return 'Informe o e-mail.';
+    if (c.hasError('email')) return 'E-mail inválido.';
+    return '';
+  }
+
+  erroSenha(): string {
+    const c = this.form.controls.senha;
+    if (!c.touched) return '';
+    if (c.hasError('required')) return 'Informe a senha.';
+    return '';
+  }
 
   async entrar(): Promise<void> {
     if (this.form.invalid || this.enviando()) {

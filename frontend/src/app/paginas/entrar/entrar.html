@@ -1,66 +1,73 @@
 <main class="pagina-acesso">
   <button
-    mat-icon-button
+    kui-icon-button
+    variant="ghost"
     type="button"
     class="botao-tema-acesso"
     (click)="alternarTema()"
     [attr.aria-label]="escuro() ? 'Ativar modo claro' : 'Ativar modo escuro'"
     data-testid="botao-tema"
   >
-    <mat-icon>{{ escuro() ? 'light_mode' : 'dark_mode' }}</mat-icon>
+    <span aria-hidden="true">{{ escuro() ? '☀' : '☾' }}</span>
   </button>
 
-  <mat-card class="cartao" appearance="outlined">
+  <kui-card variant="elevated" padding="lg" class="cartao">
     <header class="cabecalho-acesso">
       <app-marca tamanho="lg" subtitulo="Entre com seu e-mail e senha" data-testid="marca-login" />
     </header>
 
-    @if (enviando()) {
-      <mat-progress-bar mode="indeterminate" aria-label="Entrando" />
-    }
+    <form [formGroup]="form" (ngSubmit)="entrar()" novalidate>
+      <kui-form-field label="E-mail" forId="campo-login-email" required [error]="erroEmail()">
+        <input
+          kui-input
+          id="campo-login-email"
+          type="email"
+          formControlName="email"
+          autocomplete="username"
+          [invalid]="!!erroEmail()"
+          data-testid="email"
+        />
+      </kui-form-field>
 
-    <mat-card-content>
-      <form [formGroup]="form" (ngSubmit)="entrar()" novalidate>
-        <mat-form-field appearance="outline">
-          <mat-label>E-mail</mat-label>
-          <input matInput type="email" formControlName="email" autocomplete="username" required data-testid="email" />
-          @if (form.controls.email.hasError('required')) {
-            <mat-error>Informe o e-mail.</mat-error>
-          } @else if (form.controls.email.hasError('email')) {
-            <mat-error>E-mail inválido.</mat-error>
-          }
-        </mat-form-field>
-
-        <mat-form-field appearance="outline">
-          <mat-label>Senha</mat-label>
+      <kui-form-field label="Senha" forId="campo-login-senha" required [error]="erroSenha()">
+        <div class="campo-senha-inline">
           <input
-            matInput
+            kui-input
+            id="campo-login-senha"
             [type]="mostrarSenha() ? 'text' : 'password'"
             formControlName="senha"
             autocomplete="current-password"
-            required
+            [invalid]="!!erroSenha()"
             data-testid="senha"
           />
           <button
-            mat-icon-button
-            matSuffix
             type="button"
+            class="alternar-senha"
             (click)="mostrarSenha.set(!mostrarSenha())"
             [attr.aria-label]="mostrarSenha() ? 'Ocultar senha' : 'Mostrar senha'"
           >
-            <mat-icon>{{ mostrarSenha() ? 'visibility_off' : 'visibility' }}</mat-icon>
+            {{ mostrarSenha() ? 'Ocultar' : 'Mostrar' }}
           </button>
-          @if (form.controls.senha.hasError('required')) {
-            <mat-error>Informe a senha.</mat-error>
-          }
-        </mat-form-field>
+        </div>
+      </kui-form-field>
 
-        @if (erro(); as mensagem) {
-          <p class="erro" role="alert" data-testid="erro-login">{{ mensagem }}</p>
-        }
+      @if (erro(); as mensagem) {
+        <kui-callout tone="danger">
+          <span role="alert" data-testid="erro-login">{{ mensagem }}</span>
+        </kui-callout>
+      }
 
-        <button mat-flat-button type="submit" [disabled]="enviando()" data-testid="botao-entrar">Entrar</button>
-      </form>
-    </mat-card-content>
-  </mat-card>
+      <button
+        kui-button
+        variant="primary"
+        fullWidth
+        type="submit"
+        [loading]="enviando()"
+        [disabled]="enviando()"
+        data-testid="botao-entrar"
+      >
+        Entrar
+      </button>
+    </form>
+  </kui-card>
 </main>

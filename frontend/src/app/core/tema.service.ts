@@ -1,5 +1,6 @@
 import { DOCUMENT } from '@angular/common';
 import { computed, inject, Injectable, signal } from '@angular/core';
+import { KuiThemeService } from '@kauhan/ui';
 import {
   CHAVE_TEMA_STORAGE,
   lerPreferenciaTema,
@@ -10,13 +11,14 @@ import {
 } from './tema.regras';
 
 /**
- * Gerencia o tema visual da aplicação (claro / escuro).
+ * Gerencia o tema visual da aplicação (claro / escuro) integrado ao KuiThemeService (@kauhan/ui preset Corporate).
  * Por padrão acompanha o sistema operacional sem escrever no localStorage;
  * somente após escolha explícita do usuário grava a preferência não-sensível em `gd_tema`.
  */
 @Injectable({ providedIn: 'root' })
 export class TemaService {
   private readonly doc = inject(DOCUMENT);
+  private readonly kuiTheme = inject(KuiThemeService);
   private readonly mediaEscura =
     typeof window !== 'undefined' && typeof window.matchMedia === 'function'
       ? window.matchMedia('(prefers-color-scheme: dark)')
@@ -34,6 +36,12 @@ export class TemaService {
       return;
     }
     this.inicializado = true;
+
+    this.kuiTheme.initialize({
+      defaultPreset: 'corporate',
+      defaultTheme: 'system',
+      persist: false,
+    });
 
     this.preferencia.set(lerPreferenciaTema(this.lerStorage()));
     this.aplicarNoDocumento();
@@ -54,8 +62,11 @@ export class TemaService {
   }
 
   private aplicarNoDocumento(): void {
+    const tema = this.efetivo();
     const raiz = this.doc.documentElement;
-    raiz.dataset['tema'] = this.efetivo();
+    raiz.dataset['tema'] = tema;
+    this.kuiTheme.setPreset('corporate');
+    this.kuiTheme.setTheme(tema === 'escuro' ? 'dark' : 'light');
   }
 
   private lerStorage(): string | null {

@@ -9,19 +9,18 @@ export interface ItemNavegacao {
 }
 
 /**
- * Itens do menu lateral. Cada etapa acrescenta as suas telas aqui
- * (só entram itens de telas que já existem — nada de link para página vazia).
+ * Itens do menu lateral. Só entram itens de telas que existem e respeitam o papel autenticado.
  */
 export const ITENS_NAVEGACAO: readonly ItemNavegacao[] = [
-  { rota: '/', rotulo: 'Início', icone: 'home', papeis: [] },
-  { rota: '/dashboard', rotulo: 'Dashboard', icone: 'analytics', papeis: [] },
-  { rota: '/minha-fila', rotulo: 'Minha fila', icone: 'inbox', papeis: ['Funcionario'] },
-  { rota: '/tickets', rotulo: 'Tickets', icone: 'confirmation_number', papeis: [] },
-  { rota: '/kanban', rotulo: 'Kanban', icone: 'view_kanban', papeis: [] },
-  { rota: '/calendario', rotulo: 'Calendário', icone: 'calendar_month', papeis: [] },
-  { rota: '/modelos', rotulo: 'Modelos', icone: 'event_repeat', papeis: ['Gestora'] },
-  { rota: '/filiais', rotulo: 'Filiais', icone: 'store', papeis: ['Gestora'] },
-  { rota: '/usuarios', rotulo: 'Usuários', icone: 'group', papeis: ['Gestora'] },
+  { rota: '/', rotulo: 'Início', icone: '⌂', papeis: [] },
+  { rota: '/dashboard', rotulo: 'Dashboard', icone: '◫', papeis: [] },
+  { rota: '/minha-fila', rotulo: 'Minha fila', icone: '▣', papeis: ['Funcionario'] },
+  { rota: '/tickets', rotulo: 'Tickets', icone: '▤', papeis: [] },
+  { rota: '/kanban', rotulo: 'Kanban', icone: '▥', papeis: [] },
+  { rota: '/calendario', rotulo: 'Calendário', icone: '▦', papeis: [] },
+  { rota: '/modelos', rotulo: 'Modelos', icone: '↻', papeis: ['Gestora'] },
+  { rota: '/filiais', rotulo: 'Filiais', icone: '◈', papeis: ['Gestora'] },
+  { rota: '/usuarios', rotulo: 'Usuários', icone: '◉', papeis: ['Gestora'] },
 ];
 
 export function itensPara(papel: Papel, itens: readonly ItemNavegacao[] = ITENS_NAVEGACAO): ItemNavegacao[] {

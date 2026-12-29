@@ -1,75 +1,104 @@
 <main class="pagina-acesso">
   <button
-    mat-icon-button
+    kui-icon-button
+    variant="ghost"
     type="button"
     class="botao-tema-acesso"
     (click)="alternarTema()"
     [attr.aria-label]="escuro() ? 'Ativar modo claro' : 'Ativar modo escuro'"
     data-testid="botao-tema"
   >
-    <mat-icon>{{ escuro() ? 'light_mode' : 'dark_mode' }}</mat-icon>
+    <span aria-hidden="true">{{ escuro() ? '☀' : '☾' }}</span>
   </button>
 
-  <mat-card class="cartao" appearance="outlined">
-    <mat-card-header>
-      <mat-icon mat-card-avatar class="logo" aria-hidden="true">lock_reset</mat-icon>
-      <mat-card-title>{{ usuario()?.deveTrocarSenha ? 'Defina sua senha' : 'Alterar senha' }}</mat-card-title>
-      <mat-card-subtitle>
-        @if (usuario()?.deveTrocarSenha) {
-          Por segurança, troque a senha provisória antes de continuar.
-        } @else {
-          Escolha uma nova senha para sua conta.
-        }
-      </mat-card-subtitle>
-    </mat-card-header>
-
-    @if (enviando()) {
-      <mat-progress-bar mode="indeterminate" aria-label="Salvando" />
-    }
-
-    <mat-card-content>
-      <form [formGroup]="form" (ngSubmit)="salvar()" novalidate>
-        <mat-form-field appearance="outline">
-          <mat-label>Senha atual</mat-label>
-          <input matInput type="password" formControlName="senhaAtual" autocomplete="current-password" required data-testid="senha-atual" />
-          @if (form.controls.senhaAtual.hasError('required')) {
-            <mat-error>Informe a senha atual.</mat-error>
+  <kui-card variant="elevated" padding="lg" class="cartao">
+    <header class="cabecalho-troca">
+      <span class="logo" aria-hidden="true">🔒</span>
+      <div>
+        <h1>{{ usuario()?.deveTrocarSenha ? 'Defina sua senha' : 'Alterar senha' }}</h1>
+        <p>
+          @if (usuario()?.deveTrocarSenha) {
+            Por segurança, troque a senha provisória antes de continuar.
+          } @else {
+            Escolha uma nova senha para sua conta.
           }
-        </mat-form-field>
+        </p>
+      </div>
+    </header>
 
-        <mat-form-field appearance="outline">
-          <mat-label>Nova senha</mat-label>
-          <input matInput type="password" formControlName="novaSenha" autocomplete="new-password" required data-testid="nova-senha" />
-        </mat-form-field>
+    <form [formGroup]="form" (ngSubmit)="salvar()" novalidate>
+      <kui-form-field label="Senha atual" forId="campo-senha-atual" required [error]="erroSenhaAtual()">
+        <input
+          kui-input
+          id="campo-senha-atual"
+          type="password"
+          formControlName="senhaAtual"
+          autocomplete="current-password"
+          [invalid]="!!erroSenhaAtual()"
+          data-testid="senha-atual"
+        />
+      </kui-form-field>
 
-        <ul class="requisitos" aria-label="Requisitos da senha">
-          @for (r of requisitos(); track r.chave) {
-            <li [class.ok]="r.ok">
-              <mat-icon aria-hidden="true">{{ r.ok ? 'check_circle' : 'radio_button_unchecked' }}</mat-icon>
-              {{ r.mensagem }}
-            </li>
-          }
-        </ul>
+      <kui-form-field label="Nova senha" forId="campo-nova-senha" required>
+        <input
+          kui-input
+          id="campo-nova-senha"
+          type="password"
+          formControlName="novaSenha"
+          autocomplete="new-password"
+          data-testid="nova-senha"
+        />
+      </kui-form-field>
 
-        <mat-form-field appearance="outline">
-          <mat-label>Confirme a nova senha</mat-label>
-          <input matInput type="password" formControlName="confirmacao" autocomplete="new-password" required data-testid="confirmacao" />
-        </mat-form-field>
-        @if (form.hasError('naoConferem') && form.controls.confirmacao.touched) {
-          <p class="erro" role="alert">As senhas não conferem.</p>
+      <ul class="requisitos" aria-label="Requisitos da senha">
+        @for (r of requisitos(); track r.chave) {
+          <li [class.ok]="r.ok">
+            <span aria-hidden="true">{{ r.ok ? '✓' : '○' }}</span>
+            <span>{{ r.mensagem }}</span>
+          </li>
         }
+      </ul>
 
-        @if (erro(); as mensagem) {
-          <p class="erro" role="alert" data-testid="erro-troca">{{ mensagem }}</p>
-        }
+      <kui-form-field
+        label="Confirme a nova senha"
+        forId="campo-confirmacao"
+        required
+        [error]="erroConfirmacao()"
+      >
+        <input
+          kui-input
+          id="campo-confirmacao"
+          type="password"
+          formControlName="confirmacao"
+          autocomplete="new-password"
+          [invalid]="!!erroConfirmacao()"
+          data-testid="confirmacao"
+        />
+      </kui-form-field>
 
-        <button mat-flat-button type="submit" [disabled]="enviando()" data-testid="botao-salvar-senha">Salvar nova senha</button>
-        @if (usuario()?.deveTrocarSenha) {
-          <button mat-button type="button" (click)="sair()">Sair</button>
-        } @else {
-          <a mat-button routerLink="/" data-testid="botao-voltar-senha">Voltar</a>
-        }
-      </form>
-    </mat-card-content>
-  </mat-card>
+      @if (erro(); as mensagem) {
+        <kui-callout tone="danger">
+          <span role="alert" data-testid="erro-troca">{{ mensagem }}</span>
+        </kui-callout>
+      }
+
+      <button
+        kui-button
+        variant="primary"
+        fullWidth
+        type="submit"
+        [loading]="enviando()"
+        [disabled]="enviando()"
+        data-testid="botao-salvar-senha"
+      >
+        Salvar nova senha
+      </button>
+
+      @if (usuario()?.deveTrocarSenha) {
+        <button kui-button variant="ghost" fullWidth type="button" (click)="sair()">Sair</button>
+      } @else {
+        <a kui-button variant="ghost" fullWidth routerLink="/" data-testid="botao-voltar-senha">Voltar</a>
+      }
+    </form>
+  </kui-card>
 </main>

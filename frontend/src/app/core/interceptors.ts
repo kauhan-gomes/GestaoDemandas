@@ -1,6 +1,6 @@
 import { HttpErrorResponse, HttpInterceptorFn, HttpRequest } from '@angular/common/http';
 import { inject } from '@angular/core';
-import { MatSnackBar } from '@angular/material/snack-bar';
+import { KuiToastService } from '@kauhan/ui';
 import { catchError, from, switchMap, throwError } from 'rxjs';
 import { AuthService, REQUISICAO_DE_AUTENTICACAO, SILENCIAR_ERRO } from './auth.service';
 import { mensagemDeErro } from './erros';
@@ -20,7 +20,8 @@ export const autenticacaoInterceptor: HttpInterceptorFn = (req, next) => {
   }
 
   const auth = inject(AuthService);
-  const comToken = (token: string | null) => (token ? req.clone({ setHeaders: { Authorization: `Bearer ${token}` } }) : req);
+  const comToken = (token: string | null) =>
+    token ? req.clone({ setHeaders: { Authorization: `Bearer ${token}` } }) : req;
 
   return next(comToken(auth.token())).pipe(
     catchError((erro: unknown) => {
@@ -43,12 +44,22 @@ export const autenticacaoInterceptor: HttpInterceptorFn = (req, next) => {
 
 /** Mostra um aviso amigável para erros da API, salvo quando o chamador pediu para tratar sozinho. */
 export const avisoDeErroInterceptor: HttpInterceptorFn = (req, next) => {
-  const avisos = inject(MatSnackBar);
+  const avisos = inject(KuiToastService);
 
   return next(req).pipe(
     catchError((erro: unknown) => {
-      if (erro instanceof HttpErrorResponse && ehDaApi(req) && !req.context.get(SILENCIAR_ERRO) && erro.status !== 401) {
-        avisos.open(mensagemDeErro(erro.status, erro.error), 'OK', { duration: 6000 });
+      if (
+        erro instanceof HttpErrorResponse &&
+        ehDaApi(req) &&
+        !req.context.get(SILENCIAR_ERRO) &&
+        erro.status !== 401
+      ) {
+        const msg = mensagemDeErro(erro.status, erro.error);
+        if (erro.status === 409 || erro.status === 429) {
+          avisos.warning(msg);
+        } else {
+          avisos.error(msg);
+        }
       }
       return throwError(() => erro);
     }),

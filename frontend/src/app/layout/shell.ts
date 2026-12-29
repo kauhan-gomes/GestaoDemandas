@@ -1,37 +1,31 @@
-import { BreakpointObserver, Breakpoints } from '@angular/cdk/layout';
-import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, OnInit } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
-import { MatButtonModule } from '@angular/material/button';
-import { MatIconModule } from '@angular/material/icon';
-import { MatListModule } from '@angular/material/list';
-import { MatMenuModule } from '@angular/material/menu';
-import { MatSidenavModule } from '@angular/material/sidenav';
-import { MatToolbarModule } from '@angular/material/toolbar';
-import { MatTooltipModule } from '@angular/material/tooltip';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
-import { map } from 'rxjs';
+import {
+  KuiAppShell,
+  KuiIconButton,
+  KuiNotificationItem,
+  KuiNotificationPopover,
+  KuiTopNav,
+} from '@kauhan/ui';
 import { AuthService } from '../core/auth.service';
 import { itensPara, rotuloDoPapel } from '../core/navegacao';
-import { ICONE_NOTIFICACAO, Notificacao, tempoRelativoCurto } from '../core/notificacoes.regras';
+import { tempoRelativoCurto } from '../core/notificacoes.regras';
 import { NotificacoesService } from '../core/notificacoes.service';
 import { TemaService } from '../core/tema.service';
 import { TempoRealService } from '../core/tempo-real.service';
 import { Marca } from './marca';
 
-/** Estrutura das telas autenticadas: barra superior fixa + menu lateral filtrado pelo papel. */
+/** Estrutura das telas autenticadas usando KuiAppShell + KuiTopNav + KuiNotificationPopover (@kauhan/ui). */
 @Component({
   selector: 'app-shell',
   imports: [
     RouterOutlet,
     RouterLink,
     RouterLinkActive,
-    MatSidenavModule,
-    MatToolbarModule,
-    MatTooltipModule,
-    MatListModule,
-    MatMenuModule,
-    MatIconModule,
-    MatButtonModule,
+    KuiAppShell,
+    KuiTopNav,
+    KuiIconButton,
+    KuiNotificationPopover,
     Marca,
   ],
   templateUrl: './shell.html',
@@ -45,11 +39,13 @@ export class Shell implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   private readonly tempoReal = inject(TempoRealService);
   readonly centralNotificacoes = inject(NotificacoesService);
-  readonly iconeNotificacao = ICONE_NOTIFICACAO;
-  readonly tempoRelativo = tempoRelativoCurto;
 
   readonly usuario = this.auth.usuario;
   readonly escuro = this.tema.escuro;
+  readonly menuMobileAberto = signal(false);
+  readonly barraRecolhida = signal(false);
+  readonly notificacoesAbertas = signal(false);
+
   readonly itens = computed(() => {
     const usuario = this.usuario();
     return usuario ? itensPara(usuario.papel) : [];
@@ -59,11 +55,14 @@ export class Shell implements OnInit {
     return usuario ? rotuloDoPapel(usuario.papel) : '';
   });
 
-  readonly telaPequena = toSignal(
-    inject(BreakpointObserver)
-      .observe([Breakpoints.XSmall, Breakpoints.Small])
-      .pipe(map((r) => r.matches)),
-    { initialValue: false },
+  readonly itensPopover = computed<readonly KuiNotificationItem[]>(() =>
+    this.centralNotificacoes.itens().map((n) => ({
+      id: n.id,
+      title: n.titulo,
+      message: n.mensagem,
+      time: tempoRelativoCurto(n.criadaEm),
+      unread: !n.lidaEm,
+    })),
   );
 
   alternarTema(): void {
@@ -79,20 +78,29 @@ export class Shell implements OnInit {
     });
   }
 
-  abrirMenuNotificacoes(): void {
-    void this.centralNotificacoes.atualizar();
-  }
-
-  async abrirNotificacao(n: Notificacao): Promise<void> {
-    await this.centralNotificacoes.marcarComoLida(n.id);
-    if (n.ticketId) {
-      await this.router.navigate(['/tickets', n.ticketId]);
+  aoAlternarNotificacoes(aberto: boolean): void {
+    if (aberto) {
+      void this.centralNotificacoes.atualizar();
     }
   }
 
-  marcarTodasLidas(evento: Event): void {
-    evento.stopPropagation();
+  async abrirNotificacaoPopover(item: KuiNotificationItem): Promise<void> {
+    const original = this.centralNotificacoes.itens().find((n) => n.id === item.id);
+    await this.centralNotificacoes.marcarComoLida(item.id);
+    this.notificacoesAbertas.set(false);
+    if (original?.ticketId) {
+      await this.router.navigate(['/tickets', original.ticketId]);
+    }
+  }
+
+  marcarTodasLidas(): void {
     void this.centralNotificacoes.marcarTodasComoLidas();
+  }
+
+  fecharMenuMobile(): void {
+    if (this.menuMobileAberto()) {
+      this.menuMobileAberto.set(false);
+    }
   }
 
   sair(): Promise<void> {
