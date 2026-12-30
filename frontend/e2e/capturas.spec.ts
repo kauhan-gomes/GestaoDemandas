@@ -158,11 +158,11 @@ test('capturas das telas de acesso e tickets', async ({ page, request }) => {
   await page.screenshot({ path: join(destino!, 'modelos.png'), fullPage: true });
 
   await page.getByRole('link', { name: 'Kanban', exact: true }).click();
-  await expect(page.getByTestId(`kanban-card-${t2.codigo}`)).toBeVisible();
+  await expect(page.getByTestId(`kui-kanban-card-${t2.codigo}`)).toBeVisible();
   await page.screenshot({ path: join(destino!, 'kanban.png'), fullPage: true });
 
   await page.getByRole('link', { name: 'Calendário', exact: true }).click();
-  await expect(page.getByTestId(`calendario-evento-${t1.codigo}`)).toBeVisible();
+  await expect(page.getByTestId(`kui-cal-event-${t1.codigo}`)).toBeVisible();
   await page.screenshot({ path: join(destino!, 'calendario.png'), fullPage: true });
 
   await page.getByRole('link', { name: 'Dashboard', exact: true }).click();
@@ -179,6 +179,6 @@ test('capturas das telas de acesso e tickets', async ({ page, request }) => {
   await page.screenshot({ path: join(destino!, 'ticket-detalhe-dark.png'), fullPage: true });
 
   await page.getByRole('link', { name: 'Calendário', exact: true }).click();
-  await expect(page.getByTestId(`calendario-evento-${t1.codigo}`)).toBeVisible();
+  await expect(page.getByTestId(`kui-cal-event-${t1.codigo}`)).toBeVisible();
   await page.screenshot({ path: join(destino!, 'calendario-dark.png'), fullPage: true });
 });

@@ -3,6 +3,7 @@ import {
   criarFuncionarioAtivo,
   EMAIL_GESTORA,
   entrarPelaTela,
+  selecionarOpcaoPorPadrao,
   SENHA_GESTORA_DEFINITIVA,
   tokenDaGestora,
 } from './apoio';
@@ -79,10 +80,8 @@ test('gestora cria modelo com prévia ao vivo, edita, reatribui, pausa/ativa e e
   await page.getByTestId('botao-novo-modelo').click();
   await page.getByTestId('modelo-titulo').fill('Conferência diária de caixa');
   await page.getByTestId('modelo-descricao').fill('Conferir abertura e fechamento.');
-  await page.getByTestId('modelo-prioridade').click();
-  await page.getByRole('option', { name: 'Alta' }).click();
-  await page.getByTestId('modelo-responsavel').click();
-  await page.getByRole('option', { name: /Lucas Modelo/ }).click();
+  await page.getByTestId('modelo-prioridade').selectOption({ label: 'Alta' });
+  await selecionarOpcaoPorPadrao(page.getByTestId('modelo-responsavel'), /Lucas Modelo/);
 
   // Prévia ao vivo mostra 5 próximas gerações calculadas pela API real.
   await expect(page.getByTestId('item-previa')).toHaveCount(5);
@@ -97,8 +96,7 @@ test('gestora cria modelo com prévia ao vivo, edita, reatribui, pausa/ativa e e
   await card.getByTestId('modelo-acao-editar').click();
   await expect(page.getByTestId('item-previa')).toHaveCount(5);
   await page.getByTestId('modelo-titulo').fill('Conferência diária de caixa (v2)');
-  await page.getByTestId('modelo-prioridade').click();
-  await page.getByRole('option', { name: 'Urgente' }).click();
+  await page.getByTestId('modelo-prioridade').selectOption({ label: 'Urgente' });
   await page.getByTestId('modelo-salvar').click();
 
   const cardV2 = page.getByTestId('modelo-card-Conferência diária de caixa (v2)');
@@ -107,8 +105,7 @@ test('gestora cria modelo com prévia ao vivo, edita, reatribui, pausa/ativa e e
 
   // Reatribui para Paula Modelo (Filial Modelo B).
   await cardV2.getByTestId('modelo-acao-reatribuir').click();
-  await page.getByTestId('reatribuir-responsavel').click();
-  await page.getByRole('option', { name: /Paula Modelo/ }).click();
+  await selecionarOpcaoPorPadrao(page.getByTestId('reatribuir-responsavel'), /Paula Modelo/);
   await page.getByTestId('reatribuir-confirmar').click();
   await expect(cardV2).toContainText('Paula Modelo (Filial Modelo B)');
 

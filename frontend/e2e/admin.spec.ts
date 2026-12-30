@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import {
   EMAIL_GESTORA,
   entrarPelaTela,
+  selecionarOpcaoPorPadrao,
   SENHA_GESTORA_DEFINITIVA,
   senhaForte,
   tokenDaGestora,
@@ -79,8 +80,7 @@ test('gestora gerencia usuários (criar, editar, redefinir senha, desativar/ativ
   await page.getByTestId('botao-novo-usuario').click();
   await page.getByTestId('usuario-nome').fill('Helena E2E');
   await page.getByTestId('usuario-email').fill('helena.e2e@teste.local');
-  await page.getByTestId('usuario-filial').click();
-  await page.getByRole('option', { name: 'Filial Leste Matriz' }).click();
+  await page.getByTestId('usuario-filial').selectOption({ label: 'Filial Leste Matriz' });
   await page.getByTestId('usuario-senha').fill(SENHA_HELENA_INICIAL);
   await page.getByTestId('usuario-salvar').click();
 
@@ -93,8 +93,7 @@ test('gestora gerencia usuários (criar, editar, redefinir senha, desativar/ativ
   await page.getByTestId('botao-novo-usuario').click();
   await page.getByTestId('usuario-nome').fill('Igor E2E');
   await page.getByTestId('usuario-email').fill('igor.e2e@teste.local');
-  await page.getByTestId('usuario-filial').click();
-  await page.getByRole('option', { name: 'Filial Oeste E2E' }).click();
+  await page.getByTestId('usuario-filial').selectOption({ label: 'Filial Oeste E2E' });
   await page.getByTestId('usuario-senha').fill(SENHA_IGOR_INICIAL);
   await page.getByTestId('usuario-salvar').click();
 
@@ -150,12 +149,9 @@ test('gestora cria, edita e reatribui ticket pela interface com auditoria comple
   await page.getByTestId('botao-novo-ticket').click();
   await page.getByTestId('ticket-titulo').fill('Auditar notas da Filial Leste');
   await page.getByTestId('ticket-descricao').fill('Conferir todas as entradas fiscais.');
-  await page.getByTestId('ticket-prioridade').click();
-  await page.getByRole('option', { name: 'Alta' }).click();
-  await page.getByTestId('ticket-periodicidade').click();
-  await page.getByRole('option', { name: 'Semanal' }).click();
-  await page.getByTestId('ticket-responsavel').click();
-  await page.getByRole('option', { name: /Helena Martins/ }).click();
+  await page.getByTestId('ticket-prioridade').selectOption({ label: 'Alta' });
+  await page.getByTestId('ticket-periodicidade').selectOption({ label: 'Semanal' });
+  await selecionarOpcaoPorPadrao(page.getByTestId('ticket-responsavel'), /Helena Martins/);
   await page.getByTestId('ticket-salvar').click();
 
   await expect(page.getByTestId('tabela-tickets')).toContainText('Auditar notas da Filial Leste');
@@ -166,8 +162,7 @@ test('gestora cria, edita e reatribui ticket pela interface com auditoria comple
   // Edita título e prioridade.
   await page.getByTestId('acao-editar').click();
   await page.getByTestId('ticket-titulo').fill('Auditar notas da Filial Leste (revisado)');
-  await page.getByTestId('ticket-prioridade').click();
-  await page.getByRole('option', { name: 'Urgente' }).click();
+  await page.getByTestId('ticket-prioridade').selectOption({ label: 'Urgente' });
   await page.getByTestId('ticket-salvar').click();
 
   await expect(page.getByTestId('detalhe-titulo')).toHaveText('Auditar notas da Filial Leste (revisado)');
@@ -176,8 +171,7 @@ test('gestora cria, edita e reatribui ticket pela interface com auditoria comple
 
   // Reatribui para Igor E2E (outra filial) e confere atualização automática da filial e auditoria.
   await page.getByTestId('acao-reatribuir').click();
-  await page.getByTestId('reatribuir-responsavel').click();
-  await page.getByRole('option', { name: /Igor E2E/ }).click();
+  await selecionarOpcaoPorPadrao(page.getByTestId('reatribuir-responsavel'), /Igor E2E/);
   await page.getByTestId('reatribuir-confirmar').click();
 
   await expect(page.getByTestId('detalhe-responsavel')).toHaveText('Igor E2E');

@@ -97,8 +97,7 @@ test('gestora visualiza KPIs, ambos tempos de execução, motivos de impedimento
   await expect(page).toHaveURL(/\/dashboard$/);
 
   // Filtra pela Filial Dash E2E para conferir números exatos.
-  await page.getByTestId('dash-filtro-filial').click();
-  await page.getByRole('option', { name: 'Filial Dash E2E' }).click();
+  await page.getByTestId('dash-filtro-filial').selectOption({ label: 'Filial Dash E2E' });
 
   await expect(page.getByTestId('kpi-total')).toContainText('2');
   await expect(page.getByTestId('kpi-atrasados')).toContainText('1');

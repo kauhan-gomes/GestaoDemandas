@@ -42,7 +42,7 @@
         [class.cartao-andamento]="!t.atrasado && t.status === 'EmAndamento'"
         [attr.data-testid]="'fila-card-' + t.codigo"
       >
-        <div class="corpo-cartao" data-testid="fila-card-corpo">
+        <div class="corpo-cartao" data-testid="corpo-cartao-fila">
           <div class="topo-cartao">
             <kui-badge tone="neutral" size="sm" mono>{{ t.codigo }}</kui-badge>
             <kui-badge [tone]="tomStatus(t.status)" size="sm">

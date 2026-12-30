@@ -2,7 +2,7 @@
 
 Sistema web para controle de demandas (tickets) diárias, semanais, mensais e avulsas em múltiplas filiais sob uma mesma gestora.
 
-**Stack:** ASP.NET Core (.NET 10 LTS) · EF Core 10 · PostgreSQL (Supabase em produção / PostgreSQL 17 local) · SignalR · Angular 22 · Angular Material M3 · Render (Docker).
+**Stack:** ASP.NET Core (.NET 10 LTS · `Kauhan.Backend v0.2.0`) · EF Core 10 · PostgreSQL (Supabase em produção / PostgreSQL 17 local) · SignalR · Angular 22 · `@kauhan/ui v0.8.0` (Design System oficial — preset Corporate, Light & Dark WCAG AA) · Render (Docker).
 
 > Princípio do projeto: **sem dados mockados**. Nada de dados fictícios na UI ou no banco, e os testes de integração e E2E rodam contra um PostgreSQL real.
 

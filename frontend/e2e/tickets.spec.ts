@@ -162,7 +162,7 @@ test('minha fila destaca atrasados primeiro e executa ciclo completo pelas açõ
   await expect(cardFluxo).toHaveCount(0);
 
   // Clicar na área do card abre diretamente o detalhe do ticket para ver a descrição.
-  await page.getByTestId(`fila-card-${tAtrasado.codigo}`).locator('mat-card-content').click();
+  await page.getByTestId(`fila-card-${tAtrasado.codigo}`).getByTestId('corpo-cartao-fila').click();
   await expect(page).toHaveURL(new RegExp(`/tickets/${tAtrasado.id}$`));
   await expect(page.getByTestId('detalhe-descricao')).toHaveText('Validar saldo físico com o sistema.');
 });
@@ -257,8 +257,7 @@ test('gestora filtra a lista com persistência na URL e busca por código', asyn
   await expect(page).toHaveURL(/\/tickets$/);
 
   // Filtra pela Filial Sul (onde está apenas o ticket do Diego).
-  await page.getByTestId('filtro-filial').click();
-  await page.getByRole('option', { name: 'Filial Sul E2E' }).click();
+  await page.getByTestId('filtro-filial').selectOption({ label: 'Filial Sul E2E' });
   await expect(page).toHaveURL(new RegExp(`filialId=${filialSulId}`));
   await expect(page.getByTestId('tabela-tickets')).toContainText(tDiego.titulo);
   await expect(page.getByTestId('tabela-tickets')).not.toContainText(tAtrasado.titulo);

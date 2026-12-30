@@ -1,4 +1,4 @@
-import { expect, Locator, Page, test } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import {
   criarFuncionarioAtivo,
   EMAIL_GESTORA,
@@ -8,25 +8,13 @@ import {
 } from './apoio';
 
 /**
- * Kanban (arrastar e soltar com CDK DragDrop) e Calendário (mensal/semanal + painel sem prazo).
+ * Kanban (arrastar e soltar com KuiKanbanBoard @kauhan/ui) e Calendário (KuiCalendarView + painel sem prazo).
  */
 test.describe.configure({ mode: 'serial' });
 
 let func = { id: '', email: '', senha: '' };
 let ticketComPrazo: { id: string; codigo: string; titulo: string };
 let ticketSemPrazo: { id: string; codigo: string; titulo: string };
-
-async function arrastarPara(page: Page, origem: Locator, destino: Locator): Promise<void> {
-  await origem.scrollIntoViewIfNeeded();
-  await destino.scrollIntoViewIfNeeded();
-  const boxOrigem = (await origem.boundingBox())!;
-  const boxDestino = (await destino.boundingBox())!;
-
-  await page.mouse.move(boxOrigem.x + boxOrigem.width / 2, boxOrigem.y + 18);
-  await page.mouse.down();
-  await page.mouse.move(boxDestino.x + boxDestino.width / 2, boxDestino.y + 60, { steps: 14 });
-  await page.mouse.up();
-}
 
 test.beforeAll(async ({ request }) => {
   const token = await tokenDaGestora(request);
@@ -94,35 +82,35 @@ test('kanban permite arrastar cartões entre colunas válidas e pede motivo ao s
   await page.getByRole('link', { name: 'Kanban', exact: true }).click();
   await expect(page).toHaveURL(/\/kanban$/);
 
-  const card = () => page.getByTestId(`kanban-card-${ticketComPrazo.codigo}`);
-  await expect(page.getByTestId('kanban-coluna-Aberto').getByTestId(`kanban-card-${ticketComPrazo.codigo}`)).toBeVisible();
+  const card = () => page.getByTestId(`kui-kanban-card-${ticketComPrazo.codigo}`);
+  await expect(page.getByTestId('kui-kanban-col-Aberto').getByTestId(`kui-kanban-card-${ticketComPrazo.codigo}`)).toBeVisible();
 
   // Aberto -> Em andamento (Iniciar)
-  await arrastarPara(page, card(), page.getByTestId('kanban-drop-EmAndamento'));
+  await card().dragTo(page.getByTestId('kui-kanban-col-EmAndamento'));
   await expect(
-    page.getByTestId('kanban-coluna-EmAndamento').getByTestId(`kanban-card-${ticketComPrazo.codigo}`),
+    page.getByTestId('kui-kanban-col-EmAndamento').getByTestId(`kui-kanban-card-${ticketComPrazo.codigo}`),
   ).toBeVisible();
 
   // Em andamento -> Em impedimento (pede motivo obrigatório)
-  await arrastarPara(page, card(), page.getByTestId('kanban-drop-EmImpedimento'));
+  await card().dragTo(page.getByTestId('kui-kanban-col-EmImpedimento'));
   await page.getByTestId('dialogo-motivo-campo').fill('Sistema de estoque fora do ar');
   await page.getByTestId('dialogo-motivo-confirmar').click();
   await expect(
-    page.getByTestId('kanban-coluna-EmImpedimento').getByTestId(`kanban-card-${ticketComPrazo.codigo}`),
+    page.getByTestId('kui-kanban-col-EmImpedimento').getByTestId(`kui-kanban-card-${ticketComPrazo.codigo}`),
   ).toBeVisible();
 
   // Em impedimento -> Em andamento (Retomar)
-  await arrastarPara(page, card(), page.getByTestId('kanban-drop-EmAndamento'));
+  await card().dragTo(page.getByTestId('kui-kanban-col-EmAndamento'));
   await expect(
-    page.getByTestId('kanban-coluna-EmAndamento').getByTestId(`kanban-card-${ticketComPrazo.codigo}`),
+    page.getByTestId('kui-kanban-col-EmAndamento').getByTestId(`kui-kanban-card-${ticketComPrazo.codigo}`),
   ).toBeVisible();
 
   // Em andamento -> Concluído (Finalizar exige relato do que foi feito)
-  await arrastarPara(page, card(), page.getByTestId('kanban-drop-Concluido'));
+  await card().dragTo(page.getByTestId('kui-kanban-col-Concluido'));
   await page.getByTestId('dialogo-motivo-campo').fill('Inventário conferido e planilhas atualizadas.');
   await page.getByTestId('dialogo-motivo-confirmar').click();
   await expect(
-    page.getByTestId('kanban-coluna-Concluido').getByTestId(`kanban-card-${ticketComPrazo.codigo}`),
+    page.getByTestId('kui-kanban-col-Concluido').getByTestId(`kui-kanban-card-${ticketComPrazo.codigo}`),
   ).toBeVisible();
 });
 
@@ -130,19 +118,18 @@ test('gestora filtra o kanban por filial e reabre ticket concluído arrastando p
   await entrarPelaTela(page, EMAIL_GESTORA, SENHA_GESTORA_DEFINITIVA);
   await page.getByRole('link', { name: 'Kanban', exact: true }).click();
 
-  await page.getByTestId('kanban-filtro-filial').click();
-  await page.getByRole('option', { name: 'Filial Visões E2E' }).click();
+  await page.getByTestId('kanban-filtro-filial').selectOption({ label: 'Filial Visões E2E' });
 
-  const card = page.getByTestId('kanban-coluna-Concluido').getByTestId(`kanban-card-${ticketComPrazo.codigo}`);
+  const card = page.getByTestId('kui-kanban-col-Concluido').getByTestId(`kui-kanban-card-${ticketComPrazo.codigo}`);
   await expect(card).toBeVisible();
 
   // Gestora arrasta Concluído -> Em andamento (Reabrir com motivo)
-  await arrastarPara(page, card, page.getByTestId('kanban-drop-EmAndamento'));
+  await card.dragTo(page.getByTestId('kui-kanban-col-EmAndamento'));
   await page.getByTestId('dialogo-motivo-campo').fill('Revisar divergência encontrada');
   await page.getByTestId('dialogo-motivo-confirmar').click();
 
   await expect(
-    page.getByTestId('kanban-coluna-EmAndamento').getByTestId(`kanban-card-${ticketComPrazo.codigo}`),
+    page.getByTestId('kui-kanban-col-EmAndamento').getByTestId(`kui-kanban-card-${ticketComPrazo.codigo}`),
   ).toBeVisible();
 });
 
@@ -151,20 +138,20 @@ test('calendário exibe tickets com prazo na grade mensal/semanal e tickets sem 
   await page.getByRole('link', { name: 'Calendário', exact: true }).click();
   await expect(page).toHaveURL(/\/calendario$/);
 
-  await expect(page.getByTestId(`calendario-evento-${ticketComPrazo.codigo}`)).toBeVisible();
+  await expect(page.getByTestId(`kui-cal-event-${ticketComPrazo.codigo}`)).toBeVisible();
   await expect(page.getByTestId('painel-sem-prazo').getByTestId(`sem-prazo-${ticketSemPrazo.codigo}`)).toBeVisible();
   await expect(page.getByTestId('calendario-legenda')).toContainText('Filial Visões E2E');
 
   // Alterna para visão semanal e verifica destaque real da filial da funcionária (Seg–Sáb úteis, Dom sem expediente).
-  await page.getByTestId('calendario-modo-semana').click();
-  const celulasSemana = page.locator('[data-testid^="calendario-dia-"]');
+  await page.getByTestId('calendario-modos').getByRole('button', { name: 'Semana' }).click();
+  const celulasSemana = page.locator('[data-testid^="kui-cal-day-"]');
   await expect(celulasSemana).toHaveCount(7);
-  await expect(celulasSemana.nth(0)).toHaveAttribute('data-dia-util', 'true');
-  await expect(celulasSemana.nth(4)).toHaveAttribute('data-dia-util', 'true');
-  await expect(celulasSemana.nth(5)).toHaveAttribute('data-dia-util', 'true');
-  await expect(celulasSemana.nth(6)).toHaveAttribute('data-dia-util', 'false');
-  await expect(page.getByTestId(`calendario-evento-${ticketComPrazo.codigo}`)).toBeVisible();
+  await expect(celulasSemana.nth(0)).toHaveAttribute('data-business-day', 'true');
+  await expect(celulasSemana.nth(4)).toHaveAttribute('data-business-day', 'true');
+  await expect(celulasSemana.nth(5)).toHaveAttribute('data-business-day', 'true');
+  await expect(celulasSemana.nth(6)).toHaveAttribute('data-business-day', 'false');
+  await expect(page.getByTestId(`kui-cal-event-${ticketComPrazo.codigo}`)).toBeVisible();
 
-  await page.getByTestId(`calendario-evento-${ticketComPrazo.codigo}`).click();
+  await page.getByTestId(`kui-cal-event-${ticketComPrazo.codigo}`).click();
   await expect(page).toHaveURL(new RegExp(`/tickets/${ticketComPrazo.id}$`));
 });

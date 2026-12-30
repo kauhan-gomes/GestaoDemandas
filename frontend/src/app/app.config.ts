@@ -8,8 +8,6 @@ import {
   provideAppInitializer,
   provideBrowserGlobalErrorListeners,
 } from '@angular/core';
-import { MatIconRegistry } from '@angular/material/icon';
-import { MAT_SNACK_BAR_DEFAULT_OPTIONS } from '@angular/material/snack-bar';
 import { provideRouter, withComponentInputBinding } from '@angular/router';
 import { routes } from './app.routes';
 import { AuthService } from './core/auth.service';
@@ -23,13 +21,11 @@ export const appConfig: ApplicationConfig = {
     provideBrowserGlobalErrorListeners(),
     provideRouter(routes, withComponentInputBinding()),
     provideHttpClient(withFetch(), withInterceptors([autenticacaoInterceptor, avisoDeErroInterceptor])),
-    // Ao abrir o app: aplica o tema (claro/escuro), ícones locais e restauração da sessão pelo cookie de refresh.
+    // Ao abrir o app: aplica o tema Corporate (@kauhan/ui claro/escuro) e restaura a sessão pelo cookie HttpOnly.
     provideAppInitializer(() => {
       inject(TemaService).inicializar();
-      inject(MatIconRegistry).setDefaultFontSetClass('material-symbols-outlined');
       return inject(AuthService).restaurarSessao();
     }),
     { provide: LOCALE_ID, useValue: 'pt-BR' },
-    { provide: MAT_SNACK_BAR_DEFAULT_OPTIONS, useValue: { duration: 6000, verticalPosition: 'top' } },
   ],
 };

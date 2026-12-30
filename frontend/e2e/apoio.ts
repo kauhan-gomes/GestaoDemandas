@@ -1,4 +1,4 @@
-import { APIRequestContext, expect, Page } from '@playwright/test';
+import { APIRequestContext, expect, Locator, Page } from '@playwright/test';
 import { randomBytes } from 'node:crypto';
 import pg from 'pg';
 
@@ -8,6 +8,20 @@ export const SENHA_GESTORA_DEFINITIVA = process.env['E2E_SENHA_GESTORA_DEFINITIV
 
 export function senhaForte(): string {
   return 'Aa1-' + randomBytes(12).toString('base64url');
+}
+
+/** Seleciona uma <option> nativa de um <select kui-select> cujo texto casa com o padrão informado. */
+export async function selecionarOpcaoPorPadrao(select: Locator, padrao: RegExp): Promise<void> {
+  const valor = await select.evaluate(
+    (el, fonte) => {
+      const rx = new RegExp(fonte);
+      const opt = Array.from((el as HTMLSelectElement).options).find((o) => rx.test(o.textContent ?? ''));
+      return opt?.value ?? null;
+    },
+    padrao.source,
+  );
+  expect(valor, `Nenhuma opção encontrada para ${padrao}`).not.toBeNull();
+  await select.selectOption(valor!);
 }
 
 export async function entrarPelaTela(page: Page, email: string, senha: string): Promise<void> {
