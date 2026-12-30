@@ -1,5 +1,5 @@
 <div class="navegacao-volta kui-no-print">
-  <a kui-button variant="ghost" size="sm" routerLink="/tickets">← Voltar para tickets</a>
+  <a kui-button variant="ghost" size="sm" routerLink="/tickets"><kui-icon name="arrow-left" [size]="15" /> Voltar para tickets</a>
 </div>
 
 @if (carregando() || executando()) {
@@ -31,7 +31,7 @@
       </kui-badge>
       <kui-badge tone="neutral">{{ rotuloPeriodicidade[t.periodicidade] }}</kui-badge>
       @if (t.emPausa) {
-        <kui-badge tone="warning" data-testid="detalhe-pausado">⏸ Pausado</kui-badge>
+        <kui-badge tone="warning" data-testid="detalhe-pausado">Pausado</kui-badge>
       }
       @if (t.iniciadoEm && !t.finalizadoEm) {
         <kui-live-timer-badge
@@ -43,7 +43,7 @@
         />
       }
       @if (t.atrasado) {
-        <kui-badge tone="danger" appearance="solid" data-testid="detalhe-atrasado">⚠ Atrasado</kui-badge>
+        <kui-badge tone="danger" appearance="solid" data-testid="detalhe-atrasado">Atrasado</kui-badge>
       }
     </div>
 
@@ -61,7 +61,7 @@
             [disabled]="executando()"
             data-testid="acao-iniciar"
           >
-            ▶ Iniciar
+            <kui-icon name="play" [size]="14" /> Iniciar
           </button>
         }
         @if (temAcao('finalizar')) {
@@ -74,7 +74,7 @@
             [disabled]="executando()"
             data-testid="acao-finalizar"
           >
-            ✓ Finalizar
+            <kui-icon name="check" [size]="15" /> Finalizar
           </button>
         }
         @if (temAcao('pausar')) {
@@ -87,7 +87,7 @@
             [disabled]="executando()"
             data-testid="acao-pausar"
           >
-            ⏸ Pausar execução
+            <kui-icon name="pause" [size]="14" /> Pausar execução
           </button>
         }
         @if (temAcao('retomarPausa')) {
@@ -100,7 +100,7 @@
             [disabled]="executando()"
             data-testid="acao-retomar-pausa"
           >
-            ▶ Retomar foco
+            <kui-icon name="play" [size]="14" /> Retomar foco
           </button>
         }
         @if (temAcao('retomar')) {
@@ -113,7 +113,7 @@
             [disabled]="executando()"
             data-testid="acao-retomar"
           >
-            ▶ Retomar
+            <kui-icon name="play" [size]="14" /> Retomar
           </button>
         }
         @if (temAcao('impedimento')) {
@@ -126,7 +126,7 @@
             [disabled]="executando()"
             data-testid="acao-impedimento"
           >
-            ⊘ Sinalizar impedimento
+            <kui-icon name="ban" [size]="14" /> Sinalizar impedimento
           </button>
         }
         @if (temAcao('ajustarHorarios')) {
@@ -139,7 +139,7 @@
             [disabled]="executando()"
             data-testid="acao-ajustar-horarios"
           >
-            ⏱ Ajustar horários
+            <kui-icon name="clock" [size]="14" /> Ajustar horários
           </button>
         }
         @if (temAcao('editar')) {
@@ -152,7 +152,7 @@
             [disabled]="executando()"
             data-testid="acao-editar"
           >
-            ✎ Editar
+            <kui-icon name="edit" [size]="14" /> Editar
           </button>
         }
         @if (temAcao('reatribuir')) {
@@ -165,7 +165,7 @@
             [disabled]="executando()"
             data-testid="acao-reatribuir"
           >
-            ⇄ Reatribuir
+            <kui-icon name="swap" [size]="14" /> Reatribuir
           </button>
         }
         @if (temAcao('reabrir')) {
@@ -178,7 +178,7 @@
             [disabled]="executando()"
             data-testid="acao-reabrir"
           >
-            ↺ Reabrir ticket
+            <kui-icon name="refresh" [size]="14" /> Reabrir ticket
           </button>
         }
         @if (temAcao('cancelar')) {
@@ -191,7 +191,7 @@
             [disabled]="executando()"
             data-testid="acao-cancelar"
           >
-            ✕ Cancelar ticket
+            <kui-icon name="x" [size]="14" /> Cancelar ticket
           </button>
         }
       </div>
@@ -250,7 +250,7 @@
                       [attr.aria-label]="'Remover ' + item.titulo"
                       data-testid="remover-subtarefa"
                     >
-                      <span aria-hidden="true">✕</span>
+                      <kui-icon name="x" [size]="15" />
                     </button>
                   }
                 </li>

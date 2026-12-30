@@ -7,7 +7,7 @@ test('alterna entre modo claro e escuro na barra superior e mantém a preferênc
 
   const raiz = page.locator('html');
   await expect(raiz).toHaveAttribute('data-tema', 'claro');
-  await expect(raiz).toHaveAttribute('data-kui-preset', 'corporate');
+  await expect(raiz).toHaveAttribute('data-kui-preset', 'cinema');
   await expect(raiz).toHaveAttribute('data-kui-theme', 'light');
 
   await page.getByTestId('botao-tema').click();

@@ -142,7 +142,7 @@ test('capturas das telas de acesso e tickets', async ({ page, request }) => {
   await expect(page).toHaveURL(/\/entrar$/);
   await entrarPelaTela(page, EMAIL_GESTORA, SENHA_GESTORA_DEFINITIVA);
   await page.getByRole('link', { name: 'Tickets', exact: true }).click();
-  await expect(page.getByTestId('tabela-tickets')).toBeVisible();
+  await expect(page.getByTestId('tabela-tickets')).toContainText('Conferir fechamento do caixa');
   await page.screenshot({ path: join(destino!, 'tickets-lista.png'), fullPage: true });
 
   await page.getByRole('link', { name: 'Filiais', exact: true }).click();
@@ -181,4 +181,22 @@ test('capturas das telas de acesso e tickets', async ({ page, request }) => {
   await page.getByRole('link', { name: 'Calendário', exact: true }).click();
   await expect(page.getByTestId(`kui-cal-event-${t1.codigo}`)).toBeVisible();
   await page.screenshot({ path: join(destino!, 'calendario-dark.png'), fullPage: true });
+
+  await page.getByRole('link', { name: 'Kanban', exact: true }).click();
+  await expect(page.getByTestId(`kui-kanban-card-${t2.codigo}`)).toBeVisible();
+  await page.screenshot({ path: join(destino!, 'kanban-dark.png'), fullPage: true });
+
+  await page.getByRole('link', { name: 'Início', exact: true }).click();
+  await expect(page.getByTestId('saudacao')).toBeVisible();
+  await page.screenshot({ path: join(destino!, 'inicio-dark.png'), fullPage: true });
+
+  // Capturas Mobile (390x844) em Cinema Dark com menu fechado e gaveta aberta.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole('link', { name: 'Dashboard', exact: true }).click({ force: true }).catch(() => {});
+  await page.goto('/dashboard');
+  await expect(page.getByTestId('kpi-total')).toBeVisible();
+  await page.screenshot({ path: join(destino!, 'mobile-dashboard-dark.png'), fullPage: true });
+
+  await page.getByRole('button', { name: 'Abrir menu' }).click();
+  await page.screenshot({ path: join(destino!, 'mobile-menu-aberto-dark.png') });
 });

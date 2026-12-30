@@ -33,7 +33,7 @@ describe('política de senha', () => {
 describe('navegação por papel', () => {
   const itens: ItemNavegacao[] = [
     { rota: '/', rotulo: 'Início', icone: 'home', papeis: [] },
-    { rota: '/filiais', rotulo: 'Filiais', icone: 'store', papeis: ['Gestora'] },
+    { rota: '/filiais', rotulo: 'Filiais', icone: 'building', papeis: ['Gestora'] },
     { rota: '/fila', rotulo: 'Minha fila', icone: 'inbox', papeis: ['Funcionario', 'Gestora'] },
   ];
 

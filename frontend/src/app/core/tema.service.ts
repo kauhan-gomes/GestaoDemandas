@@ -11,7 +11,7 @@ import {
 } from './tema.regras';
 
 /**
- * Gerencia o tema visual da aplicação (claro / escuro) integrado ao KuiThemeService (@kauhan/ui preset Corporate).
+ * Gerencia o tema visual da aplicação (claro / escuro) integrado ao KuiThemeService (@kauhan/ui preset Cinema — padrão oficial KAprova).
  * Por padrão acompanha o sistema operacional sem escrever no localStorage;
  * somente após escolha explícita do usuário grava a preferência não-sensível em `gd_tema`.
  */
@@ -38,7 +38,7 @@ export class TemaService {
     this.inicializado = true;
 
     this.kuiTheme.initialize({
-      defaultPreset: 'corporate',
+      defaultPreset: 'cinema',
       defaultTheme: 'system',
       persist: false,
     });
@@ -65,7 +65,7 @@ export class TemaService {
     const tema = this.efetivo();
     const raiz = this.doc.documentElement;
     raiz.dataset['tema'] = tema;
-    this.kuiTheme.setPreset('corporate');
+    this.kuiTheme.setPreset('cinema');
     this.kuiTheme.setTheme(tema === 'escuro' ? 'dark' : 'light');
   }
 

@@ -1,57 +1,40 @@
 <kui-app-shell [(mobileSidebarOpen)]="menuMobileAberto" [collapsed]="barraRecolhida()">
-  <div
-    kuiShellSidebar
-    class="kui-sidebar"
-    [class.kui-sidebar--collapsed]="barraRecolhida()"
-    aria-label="Menu lateral"
-  >
-    <div class="kui-sidebar__header">
-      <div class="kui-sidebar__brand-slot">
-        <a
-          class="marca"
-          routerLink="/"
-          (click)="fecharMenuMobile()"
-          aria-label="Início — Gestão de Demandas"
-          data-testid="marca-sidebar"
-        >
-          <app-marca tamanho="md" />
-        </a>
-      </div>
-      <button
-        type="button"
-        class="kui-sidebar__collapse-btn botao-recolher-desktop"
-        [attr.aria-label]="barraRecolhida() ? 'Expandir barra lateral' : 'Recolher barra lateral'"
-        [attr.aria-expanded]="barraRecolhida() ? 'false' : 'true'"
-        (click)="barraRecolhida.set(!barraRecolhida())"
-      >
-        <span aria-hidden="true">{{ barraRecolhida() ? '»' : '«' }}</span>
-      </button>
-    </div>
+  <kui-sidebar kuiShellSidebar [(collapsed)]="barraRecolhida" ariaLabel="Menu principal">
+    <a
+      kuiSidebarBrand
+      class="marca"
+      routerLink="/"
+      (click)="fecharMenuMobile()"
+      aria-label="Início — Gestão de Demandas"
+      data-testid="marca-sidebar"
+    >
+      <app-marca tamanho="md" />
+    </a>
 
-    <nav class="kui-sidebar__nav" aria-label="Menu principal">
-      <ul class="kui-sidebar__list">
-        @for (item of itens(); track item.rota) {
-          <li>
-            <a
-              class="kui-sidebar__item link-nav"
-              [routerLink]="item.rota"
-              routerLinkActive="kui-sidebar__item--active"
-              [routerLinkActiveOptions]="{ exact: item.rota === '/' }"
-              [attr.title]="barraRecolhida() ? item.rotulo : null"
-              (click)="fecharMenuMobile()"
-            >
-              <span class="kui-sidebar__icon" aria-hidden="true">{{ item.icone }}</span>
-              @if (!barraRecolhida()) {
-                <span class="kui-sidebar__label">{{ item.rotulo }}</span>
-              } @else {
-                <span class="kui-sr-only">{{ item.rotulo }}</span>
-              }
-            </a>
-          </li>
-        }
-      </ul>
-    </nav>
-  </div>
+    <ul kuiSidebarNav class="kui-sidebar__list">
+      @for (item of itens(); track item.rota) {
+        <li>
+          <a
+            class="kui-sidebar__item link-nav"
+            [routerLink]="item.rota"
+            routerLinkActive="kui-sidebar__item--active"
+            [routerLinkActiveOptions]="{ exact: item.rota === '/' }"
+            [attr.title]="barraRecolhida() ? item.rotulo : null"
+            (click)="fecharMenuMobile()"
+          >
+            <span class="kui-sidebar__icon" aria-hidden="true">
+              <kui-icon [name]="item.icone" [size]="18" />
+            </span>
+            @if (!barraRecolhida()) {
+              <span class="kui-sidebar__label">{{ item.rotulo }}</span>
+            } @else {
+              <span class="kui-sr-only">{{ item.rotulo }}</span>
+            }
+          </a>
+        </li>
+      }
+    </ul>
+  </kui-sidebar>
 
   <kui-top-nav kuiShellHeader surface="glass" maxWidth="100%">
     <div kuiBrand class="topo-marca-mobile">
@@ -63,7 +46,7 @@
         (click)="menuMobileAberto.set(!menuMobileAberto())"
         aria-label="Abrir menu"
       >
-        <span aria-hidden="true" class="icone-simbolo">☰</span>
+        <kui-icon name="menu" [size]="20" />
       </button>
       <a class="marca-barra" routerLink="/" aria-label="Início — Gestão de Demandas">
         <app-marca tamanho="sm" [mostrarTexto]="false" />
@@ -90,7 +73,7 @@
         [attr.aria-label]="escuro() ? 'Ativar modo claro' : 'Ativar modo escuro'"
         data-testid="botao-tema"
       >
-        <span aria-hidden="true" class="icone-simbolo">{{ escuro() ? '☀' : '☾' }}</span>
+        <kui-icon [name]="escuro() ? 'sun' : 'moon'" [size]="18" />
       </button>
 
       @if (usuario(); as u) {
@@ -108,7 +91,7 @@
         aria-label="Alterar senha"
         data-testid="botao-trocar-senha"
       >
-        <span aria-hidden="true" class="icone-simbolo">🔑</span>
+        <kui-icon name="key" [size]="18" />
       </a>
 
       <button
@@ -120,7 +103,7 @@
         aria-label="Sair"
         data-testid="botao-sair"
       >
-        <span aria-hidden="true" class="icone-simbolo">⎋</span>
+        <kui-icon name="logout" [size]="18" />
       </button>
     </div>
   </kui-top-nav>

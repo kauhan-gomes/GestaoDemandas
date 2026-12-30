@@ -15,7 +15,7 @@
       [disabled]="gerando() || carregando()"
       data-testid="botao-gerar-agora"
     >
-      ⚡ Gerar agora
+      <kui-icon name="bolt" [size]="15" /> Gerar agora
     </button>
     <button
       kui-button
@@ -25,7 +25,7 @@
       [disabled]="carregando()"
       data-testid="botao-novo-modelo"
     >
-      + Novo modelo
+      <kui-icon name="plus" [size]="16" /> Novo modelo
     </button>
   </div>
 </div>
@@ -111,7 +111,7 @@
   >
     <button kui-button variant="primary" type="button" (click)="novoModelo()">Criar primeiro modelo</button>
   </kui-empty-state>
-} @else {
+} @else if (modelos().length > 0) {
   <div class="lista" data-testid="lista-modelos">
     @for (m of modelos(); track m.id) {
       <kui-card
@@ -136,11 +136,12 @@
         }
 
         <div class="metadados">
-          <span>↻ {{ descreverRegra(m) }}</span>
-          <span>⏱ Prazo: {{ descreverPrazo(m) }}</span>
-          <span>👤 {{ m.responsavelNome }} ({{ m.filialNome }})</span>
-          <span>
-            📅 Vigência: {{ formatarDataIso(m.dataInicio) }}
+          <span class="meta-icone"><kui-icon name="repeat" [size]="14" /> {{ descreverRegra(m) }}</span>
+          <span class="meta-icone"><kui-icon name="clock" [size]="14" /> Prazo: {{ descreverPrazo(m) }}</span>
+          <span class="meta-icone"><kui-icon name="user" [size]="14" /> {{ m.responsavelNome }} ({{ m.filialNome }})</span>
+          <span class="meta-icone">
+            <kui-icon name="calendar" [size]="14" />
+            Vigência: {{ formatarDataIso(m.dataInicio) }}
             @if (m.dataFim) {
               até {{ formatarDataIso(m.dataFim) }}
             } @else {
@@ -148,13 +149,13 @@
             }
           </span>
           @if ((m.checklist?.length ?? 0) > 0) {
-            <span data-testid="modelo-checklist-resumo">
-              ☑ {{ m.checklist!.length }} {{ m.checklist!.length === 1 ? 'subtarefa' : 'subtarefas' }}
+            <span class="meta-icone" data-testid="modelo-checklist-resumo">
+              <kui-icon name="check-circle" [size]="14" /> {{ m.checklist!.length }} {{ m.checklist!.length === 1 ? 'subtarefa' : 'subtarefas' }}
             </span>
           }
           @if (m.tempoEstimadoMinutos) {
-            <span data-testid="modelo-estimativa-resumo">
-              ⏳ Estimado: {{ formatarDuracao(m.tempoEstimadoMinutos) }}
+            <span class="meta-icone" data-testid="modelo-estimativa-resumo">
+              <kui-icon name="clock" [size]="14" /> Estimado: {{ formatarDuracao(m.tempoEstimadoMinutos) }}
             </span>
           }
         </div>

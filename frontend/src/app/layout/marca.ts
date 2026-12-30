@@ -44,7 +44,7 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
       display: block;
       flex-shrink: 0;
       border-radius: 22.6%;
-      box-shadow: 0 2px 8px rgba(0, 113, 227, 0.28);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.24);
     }
 
     .textos {
@@ -57,7 +57,7 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
       font-weight: 650;
       letter-spacing: -0.022em;
       line-height: 1.15;
-      color: var(--texto-primario);
+      color: var(--kui-text-primary);
       white-space: nowrap;
     }
 
@@ -65,7 +65,7 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
       margin-top: 2px;
       font-size: 0.78rem;
       font-weight: 450;
-      color: var(--texto-secundario);
+      color: var(--kui-text-secondary);
       line-height: 1.25;
     }
 
@@ -89,7 +89,7 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
       gap: 14px;
 
       .simbolo {
-        box-shadow: 0 6px 16px rgba(0, 113, 227, 0.3);
+        box-shadow: 0 6px 16px rgba(0, 0, 0, 0.28);
       }
 
       .nome {

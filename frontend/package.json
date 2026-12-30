@@ -19,7 +19,7 @@
     "@angular/forms": "^22.3.0",
     "@angular/platform-browser": "^22.3.0",
     "@angular/router": "^22.3.0",
-    "@kauhan/ui": "file:../packages/kauhan-ui-0.8.0.tgz",
+    "@kauhan/ui": "file:../packages/kauhan-ui-0.8.1.tgz",
     "@microsoft/signalr": "11.0.0",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0"

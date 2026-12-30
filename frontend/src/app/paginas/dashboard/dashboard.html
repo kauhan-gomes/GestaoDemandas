@@ -25,7 +25,7 @@
       [disabled]="carregando() || !resumo()"
       data-testid="botao-exportar-dashboard-csv"
     >
-      ⬇ Exportar CSV
+      <kui-icon name="download" [size]="15" /> Exportar CSV
     </button>
     <button
       kui-button
@@ -36,10 +36,10 @@
       [disabled]="carregando() || !resumo()"
       data-testid="botao-imprimir-dashboard"
     >
-      🖨 Imprimir / PDF
+      <kui-icon name="printer" [size]="15" /> Imprimir / PDF
     </button>
     <button kui-button variant="secondary" size="sm" type="button" (click)="carregar()" [disabled]="carregando()">
-      ↻ Atualizar
+      <kui-icon name="refresh" [size]="15" /> Atualizar
     </button>
   </div>
 </div>

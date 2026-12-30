@@ -16,7 +16,7 @@
       [disabled]="exportando() || carregando() || pagina().total === 0"
       data-testid="botao-exportar-tickets-csv"
     >
-      ⬇ Exportar CSV
+      <kui-icon name="download" [size]="15" /> Exportar CSV
     </button>
     <button
       kui-button
@@ -27,11 +27,11 @@
       [disabled]="carregando() || pagina().total === 0"
       data-testid="botao-imprimir-tickets"
     >
-      🖨 Imprimir / PDF
+      <kui-icon name="printer" [size]="15" /> Imprimir / PDF
     </button>
     @if (ehGestora()) {
       <button kui-button variant="primary" size="sm" type="button" (click)="novoTicket()" data-testid="botao-novo-ticket">
-        + Novo ticket
+        <kui-icon name="plus" [size]="15" /> Novo ticket
       </button>
     }
   </div>
@@ -151,7 +151,7 @@
 
     @if (temFiltrosAtivos()) {
       <button kui-button variant="ghost" size="sm" type="button" (click)="limparFiltros()" data-testid="botao-limpar-filtros">
-        ✕ Limpar filtros
+        <kui-icon name="x" [size]="14" /> Limpar filtros
       </button>
     }
   </div>
@@ -161,8 +161,8 @@
   <kui-progress-bar indeterminate size="xs" class="progresso" label="Carregando tickets" />
 }
 
-<kui-card variant="elevated" padding="none" class="card-tabela">
-  @if (!carregando() && pagina().itens.length === 0) {
+@if (!carregando() && pagina().itens.length === 0) {
+  <kui-card variant="elevated" padding="none" class="card-tabela">
     <div class="vazio-interno" data-testid="lista-vazia">
       <kui-empty-state
         icon="▤"
@@ -170,7 +170,9 @@
         description="Nenhum ticket encontrado para os filtros informados."
       />
     </div>
-  } @else {
+  </kui-card>
+} @else if (pagina().itens.length > 0) {
+  <kui-card variant="elevated" padding="none" class="card-tabela">
     <div class="tabela-scroll">
       <table class="tabela-padrao" data-testid="tabela-tickets">
         <thead>
@@ -239,16 +241,18 @@
         </tbody>
       </table>
     </div>
-  }
 
-  <kui-paginator
-    [total]="pagina().total"
-    [pageSize]="filtro().tamanhoPagina"
-    [page]="filtro().pagina"
-    (pageChange)="mudarPagina($event)"
-    data-testid="paginador-tickets"
-  />
-</kui-card>
+    @if (pagina().total > 0) {
+      <kui-paginator
+        [total]="pagina().total"
+        [pageSize]="filtro().tamanhoPagina"
+        [page]="filtro().pagina"
+        (pageChange)="mudarPagina($event)"
+        data-testid="paginador-tickets"
+      />
+    }
+  </kui-card>
+}
 
 <app-dialogo-ticket
   [(aberto)]="modalNovoAberto"

@@ -5,7 +5,8 @@
   place-items: center;
   padding: 24px 16px;
   background:
-    radial-gradient(ellipse 80% 55% at 50% -10%, var(--kui-primary-soft), transparent 65%),
+    radial-gradient(circle at 80% 12%, var(--kui-primary-soft), transparent 46%),
+    radial-gradient(circle at 16% 88%, var(--kui-accent-soft, transparent), transparent 44%),
     var(--kui-bg-canvas);
 }
 

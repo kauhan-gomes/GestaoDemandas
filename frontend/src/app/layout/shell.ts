@@ -2,9 +2,11 @@ import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, OnIni
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import {
   KuiAppShell,
+  KuiIcon,
   KuiIconButton,
   KuiNotificationItem,
   KuiNotificationPopover,
+  KuiSidebar,
   KuiTopNav,
 } from '@kauhan/ui';
 import { AuthService } from '../core/auth.service';
@@ -15,7 +17,7 @@ import { TemaService } from '../core/tema.service';
 import { TempoRealService } from '../core/tempo-real.service';
 import { Marca } from './marca';
 
-/** Estrutura das telas autenticadas usando KuiAppShell + KuiTopNav + KuiNotificationPopover (@kauhan/ui). */
+/** Estrutura das telas autenticadas usando KuiAppShell + KuiSidebar + KuiTopNav + KuiNotificationPopover (@kauhan/ui). */
 @Component({
   selector: 'app-shell',
   imports: [
@@ -23,7 +25,9 @@ import { Marca } from './marca';
     RouterLink,
     RouterLinkActive,
     KuiAppShell,
+    KuiSidebar,
     KuiTopNav,
+    KuiIcon,
     KuiIconButton,
     KuiNotificationPopover,
     Marca,

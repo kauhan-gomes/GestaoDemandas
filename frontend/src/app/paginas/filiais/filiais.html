@@ -11,7 +11,7 @@
     [disabled]="carregando() || salvando()"
     data-testid="botao-nova-filial"
   >
-    + Nova filial
+    <kui-icon name="plus" [size]="16" /> Nova filial
   </button>
 </div>
 
@@ -28,7 +28,7 @@
   >
     <button kui-button variant="primary" type="button" (click)="novaFilial()">Cadastrar primeira filial</button>
   </kui-empty-state>
-} @else {
+} @else if (lista().length > 0) {
   <div class="grade-layout">
     <aside class="painel-lista" aria-label="Lista de filiais">
       <kui-card variant="elevated" padding="none">
@@ -227,7 +227,7 @@
                     [attr.aria-label]="'Remover ' + item.descricao"
                     [attr.data-testid]="'remover-feriado-' + item.data"
                   >
-                    <span aria-hidden="true">✕</span>
+                    <kui-icon name="x" [size]="16" />
                   </button>
                 </li>
               }

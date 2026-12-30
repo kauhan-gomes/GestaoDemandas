@@ -1,9 +1,10 @@
+import { KuiIconName } from '@kauhan/ui';
 import { Papel } from './modelos';
 
 export interface ItemNavegacao {
   rota: string;
   rotulo: string;
-  icone: string;
+  icone: KuiIconName;
   /** Papéis que veem o item; vazio = todos os autenticados. */
   papeis: readonly Papel[];
 }
@@ -12,15 +13,15 @@ export interface ItemNavegacao {
  * Itens do menu lateral. Só entram itens de telas que existem e respeitam o papel autenticado.
  */
 export const ITENS_NAVEGACAO: readonly ItemNavegacao[] = [
-  { rota: '/', rotulo: 'Início', icone: '⌂', papeis: [] },
-  { rota: '/dashboard', rotulo: 'Dashboard', icone: '◫', papeis: [] },
-  { rota: '/minha-fila', rotulo: 'Minha fila', icone: '▣', papeis: ['Funcionario'] },
-  { rota: '/tickets', rotulo: 'Tickets', icone: '▤', papeis: [] },
-  { rota: '/kanban', rotulo: 'Kanban', icone: '▥', papeis: [] },
-  { rota: '/calendario', rotulo: 'Calendário', icone: '▦', papeis: [] },
-  { rota: '/modelos', rotulo: 'Modelos', icone: '↻', papeis: ['Gestora'] },
-  { rota: '/filiais', rotulo: 'Filiais', icone: '◈', papeis: ['Gestora'] },
-  { rota: '/usuarios', rotulo: 'Usuários', icone: '◉', papeis: ['Gestora'] },
+  { rota: '/', rotulo: 'Início', icone: 'home', papeis: [] },
+  { rota: '/dashboard', rotulo: 'Dashboard', icone: 'dashboard', papeis: [] },
+  { rota: '/minha-fila', rotulo: 'Minha fila', icone: 'inbox', papeis: ['Funcionario'] },
+  { rota: '/tickets', rotulo: 'Tickets', icone: 'ticket', papeis: [] },
+  { rota: '/kanban', rotulo: 'Kanban', icone: 'kanban', papeis: [] },
+  { rota: '/calendario', rotulo: 'Calendário', icone: 'calendar', papeis: [] },
+  { rota: '/modelos', rotulo: 'Modelos', icone: 'repeat', papeis: ['Gestora'] },
+  { rota: '/filiais', rotulo: 'Filiais', icone: 'building', papeis: ['Gestora'] },
+  { rota: '/usuarios', rotulo: 'Usuários', icone: 'users', papeis: ['Gestora'] },
 ];
 
 export function itensPara(papel: Papel, itens: readonly ItemNavegacao[] = ITENS_NAVEGACAO): ItemNavegacao[] {

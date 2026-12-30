@@ -23,7 +23,7 @@
         aria-label="Período anterior"
         data-testid="calendario-anterior"
       >
-        <span aria-hidden="true">‹</span>
+        <kui-icon name="chevron-left" [size]="16" />
       </button>
       <button kui-button variant="secondary" size="sm" type="button" (click)="irParaHoje()" data-testid="calendario-hoje">
         Hoje
@@ -37,7 +37,7 @@
         aria-label="Próximo período"
         data-testid="calendario-proximo"
       >
-        <span aria-hidden="true">›</span>
+        <kui-icon name="chevron-right" [size]="16" />
       </button>
     </div>
   </div>

@@ -10,7 +10,7 @@
     </p>
   </div>
   <button kui-button variant="secondary" type="button" (click)="carregar()" [disabled]="carregando()">
-    ↻ Atualizar
+    <kui-icon name="refresh" [size]="15" /> Atualizar
   </button>
 </div>
 
@@ -113,8 +113,8 @@
     <a class="cartao-titulo" [routerLink]="['/tickets', t.id]">{{ t.titulo }}</a>
 
     <div class="cartao-meta">
-      <span>
-        📅
+      <span class="meta-icone">
+        <kui-icon name="calendar" [size]="13" />
         @if (t.prazo) {
           {{ t.prazo | date: 'dd/MM HH:mm' }}
         } @else {
@@ -122,8 +122,8 @@
         }
       </span>
       @if ((t.checklistTotal ?? 0) > 0) {
-        <span data-testid="kanban-checklist-resumo">
-          ☑ {{ t.checklistConcluidos ?? 0 }}/{{ t.checklistTotal }}
+        <span class="meta-icone" data-testid="kanban-checklist-resumo">
+          <kui-icon name="check-circle" [size]="13" /> {{ t.checklistConcluidos ?? 0 }}/{{ t.checklistTotal }}
         </span>
       }
       @if (t.iniciadoEm && !t.finalizadoEm) {
@@ -137,10 +137,12 @@
         />
       }
       @if (t.tempoEstimadoMinutos) {
-        <span data-testid="kanban-estimativa">⏳ {{ formatarDuracao(t.tempoEstimadoMinutos) }}</span>
+        <span class="meta-icone" data-testid="kanban-estimativa">
+          <kui-icon name="clock" [size]="13" /> {{ formatarDuracao(t.tempoEstimadoMinutos) }}
+        </span>
       }
       @if (ehGestora()) {
-        <span>👤 {{ t.responsavelNome }}</span>
+        <span class="meta-icone"><kui-icon name="user" [size]="13" /> {{ t.responsavelNome }}</span>
       }
     </div>
   </ng-template>

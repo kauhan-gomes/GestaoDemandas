@@ -7,6 +7,7 @@ import {
   KuiCallout,
   KuiCard,
   KuiFormField,
+  KuiIcon,
   KuiIconButton,
   KuiInput,
 } from '@kauhan/ui';
@@ -23,6 +24,7 @@ import { Marca } from '../../layout/marca';
     KuiFormField,
     KuiInput,
     KuiButton,
+    KuiIcon,
     KuiIconButton,
     KuiCallout,
     Marca,

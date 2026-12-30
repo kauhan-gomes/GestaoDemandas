@@ -1,13 +1,13 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { KuiBadge, KuiCard, KuiGrid } from '@kauhan/ui';
+import { KuiBadge, KuiCard, KuiGrid, KuiIcon } from '@kauhan/ui';
 import { AuthService } from '../../core/auth.service';
 import { rotuloDoPapel } from '../../core/navegacao';
 
 /** Página inicial: resumo da conta autenticada e atalhos diretos para as áreas de trabalho (@kauhan/ui). */
 @Component({
   selector: 'app-inicio',
-  imports: [RouterLink, KuiBadge, KuiCard, KuiGrid],
+  imports: [RouterLink, KuiBadge, KuiCard, KuiGrid, KuiIcon],
   template: `
     @if (usuario(); as u) {
       <header class="cabecalho-inicio">
@@ -21,12 +21,12 @@ import { rotuloDoPapel } from '../../core/navegacao';
           <a class="link-atalho" routerLink="/dashboard">
             <kui-card variant="elevated" padding="md" interactive>
               <div class="atalho-corpo">
-                <span class="icone icone-primario" aria-hidden="true">◫</span>
+                <span class="icone icone-primario" aria-hidden="true"><kui-icon name="dashboard" [size]="20" /></span>
                 <div>
                   <h2>Dashboard</h2>
                   <p>Indicadores de status, atrasos, % no prazo, tempos de execução e impedimentos.</p>
                 </div>
-                <span class="seta" aria-hidden="true">›</span>
+                <span class="seta" aria-hidden="true"><kui-icon name="chevron-right" [size]="18" /></span>
               </div>
             </kui-card>
           </a>
@@ -35,12 +35,12 @@ import { rotuloDoPapel } from '../../core/navegacao';
             <a class="link-atalho" routerLink="/minha-fila">
               <kui-card variant="elevated" padding="md" interactive>
                 <div class="atalho-corpo">
-                  <span class="icone icone-info" aria-hidden="true">▣</span>
+                  <span class="icone icone-info" aria-hidden="true"><kui-icon name="inbox" [size]="20" /></span>
                   <div>
                     <h2>Minha fila</h2>
                     <p>Acompanhe seus tickets pendentes por prioridade e prazo, com ações rápidas.</p>
                   </div>
-                  <span class="seta" aria-hidden="true">›</span>
+                  <span class="seta" aria-hidden="true"><kui-icon name="chevron-right" [size]="18" /></span>
                 </div>
               </kui-card>
             </a>
@@ -49,7 +49,7 @@ import { rotuloDoPapel } from '../../core/navegacao';
           <a class="link-atalho" routerLink="/tickets">
             <kui-card variant="elevated" padding="md" interactive>
               <div class="atalho-corpo">
-                <span class="icone icone-primario" aria-hidden="true">▤</span>
+                <span class="icone icone-primario" aria-hidden="true"><kui-icon name="ticket" [size]="20" /></span>
                 <div>
                   <h2>Tickets</h2>
                   <p>
@@ -60,7 +60,7 @@ import { rotuloDoPapel } from '../../core/navegacao';
                     }
                   </p>
                 </div>
-                <span class="seta" aria-hidden="true">›</span>
+                <span class="seta" aria-hidden="true"><kui-icon name="chevron-right" [size]="18" /></span>
               </div>
             </kui-card>
           </a>
@@ -68,12 +68,12 @@ import { rotuloDoPapel } from '../../core/navegacao';
           <a class="link-atalho" routerLink="/kanban">
             <kui-card variant="elevated" padding="md" interactive>
               <div class="atalho-corpo">
-                <span class="icone icone-info" aria-hidden="true">▥</span>
+                <span class="icone icone-info" aria-hidden="true"><kui-icon name="kanban" [size]="20" /></span>
                 <div>
                   <h2>Kanban</h2>
                   <p>Visualize o andamento por coluna e mova cartões entre os status.</p>
                 </div>
-                <span class="seta" aria-hidden="true">›</span>
+                <span class="seta" aria-hidden="true"><kui-icon name="chevron-right" [size]="18" /></span>
               </div>
             </kui-card>
           </a>
@@ -81,12 +81,12 @@ import { rotuloDoPapel } from '../../core/navegacao';
           <a class="link-atalho" routerLink="/calendario">
             <kui-card variant="elevated" padding="md" interactive>
               <div class="atalho-corpo">
-                <span class="icone icone-sucesso" aria-hidden="true">▦</span>
+                <span class="icone icone-sucesso" aria-hidden="true"><kui-icon name="calendar" [size]="20" /></span>
                 <div>
                   <h2>Calendário</h2>
                   <p>Acompanhe prazos por mês ou semana e consulte demandas sem prazo.</p>
                 </div>
-                <span class="seta" aria-hidden="true">›</span>
+                <span class="seta" aria-hidden="true"><kui-icon name="chevron-right" [size]="18" /></span>
               </div>
             </kui-card>
           </a>
@@ -95,12 +95,12 @@ import { rotuloDoPapel } from '../../core/navegacao';
             <a class="link-atalho" routerLink="/modelos">
               <kui-card variant="elevated" padding="md" interactive>
                 <div class="atalho-corpo">
-                  <span class="icone icone-info" aria-hidden="true">↻</span>
+                  <span class="icone icone-info" aria-hidden="true"><kui-icon name="repeat" [size]="20" /></span>
                   <div>
                     <h2>Modelos recorrentes</h2>
                     <p>Automatize demandas diárias, semanais e mensais com prévia das gerações.</p>
                   </div>
-                  <span class="seta" aria-hidden="true">›</span>
+                  <span class="seta" aria-hidden="true"><kui-icon name="chevron-right" [size]="18" /></span>
                 </div>
               </kui-card>
             </a>
@@ -108,12 +108,12 @@ import { rotuloDoPapel } from '../../core/navegacao';
             <a class="link-atalho" routerLink="/filiais">
               <kui-card variant="elevated" padding="md" interactive>
                 <div class="atalho-corpo">
-                  <span class="icone icone-sucesso" aria-hidden="true">◈</span>
+                  <span class="icone icone-sucesso" aria-hidden="true"><kui-icon name="building" [size]="20" /></span>
                   <div>
                     <h2>Filiais</h2>
                     <p>Configure unidades, horários de expediente (incluindo sábado) e feriados.</p>
                   </div>
-                  <span class="seta" aria-hidden="true">›</span>
+                  <span class="seta" aria-hidden="true"><kui-icon name="chevron-right" [size]="18" /></span>
                 </div>
               </kui-card>
             </a>
@@ -121,12 +121,12 @@ import { rotuloDoPapel } from '../../core/navegacao';
             <a class="link-atalho" routerLink="/usuarios">
               <kui-card variant="elevated" padding="md" interactive>
                 <div class="atalho-corpo">
-                  <span class="icone icone-aviso" aria-hidden="true">◉</span>
+                  <span class="icone icone-aviso" aria-hidden="true"><kui-icon name="users" [size]="20" /></span>
                   <div>
                     <h2>Usuários</h2>
                     <p>Cadastre funcionários, ajuste filiais, ative contas ou redefina senhas.</p>
                   </div>
-                  <span class="seta" aria-hidden="true">›</span>
+                  <span class="seta" aria-hidden="true"><kui-icon name="chevron-right" [size]="18" /></span>
                 </div>
               </kui-card>
             </a>

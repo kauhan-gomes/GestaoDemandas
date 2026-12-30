@@ -37,7 +37,7 @@ export function calcularSegmentosDonut(
 ): SegmentoDonut[] {
   const itens = [
     { chave: 'Aberto', rotulo: 'Abertos', quantidade: dados.abertos, cor: '#64748b' },
-    { chave: 'EmAndamento', rotulo: 'Em andamento', quantidade: dados.emAndamento, cor: '#0071e3' },
+    { chave: 'EmAndamento', rotulo: 'Em andamento', quantidade: dados.emAndamento, cor: 'var(--kui-primary)' },
     { chave: 'EmImpedimento', rotulo: 'Em impedimento', quantidade: dados.emImpedimento, cor: '#d97706' },
     { chave: 'Concluido', rotulo: 'Concluídos', quantidade: dados.concluidos, cor: '#1f7a38' },
     { chave: 'Cancelado', rotulo: 'Cancelados', quantidade: dados.cancelados, cor: '#a1a1aa' },

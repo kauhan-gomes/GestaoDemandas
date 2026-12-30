@@ -13,7 +13,7 @@
     [disabled]="carregando()"
     data-testid="botao-novo-usuario"
   >
-    + Novo usuário
+    <kui-icon name="plus" [size]="16" /> Novo usuário
   </button>
 </div>
 
@@ -60,7 +60,7 @@
     title="Nenhum usuário encontrado"
     description="Nenhum usuário corresponde aos filtros selecionados."
   />
-} @else {
+} @else if (usuarios().length > 0) {
   <kui-card variant="elevated" padding="none" class="card-tabela">
     <div class="tabela-scroll">
       <table class="tabela-padrao" data-testid="tabela-usuarios">
@@ -105,7 +105,7 @@
                   aria-label="Editar usuário"
                   [attr.data-testid]="'usuario-editar-' + u.email"
                 >
-                  <span aria-hidden="true">✎</span>
+                  <kui-icon name="edit" [size]="16" />
                 </button>
                 <button
                   kui-icon-button
@@ -118,7 +118,7 @@
                   aria-label="Redefinir senha"
                   [attr.data-testid]="'usuario-redefinir-' + u.email"
                 >
-                  <span aria-hidden="true">🔑</span>
+                  <kui-icon name="key" [size]="16" />
                 </button>
                 <button
                   kui-icon-button
@@ -131,7 +131,7 @@
                   [attr.aria-label]="u.ativo ? 'Desativar usuário' : 'Ativar usuário'"
                   [attr.data-testid]="'usuario-alternar-' + u.email"
                 >
-                  <span aria-hidden="true">{{ u.ativo ? '⊘' : '✓' }}</span>
+                  <kui-icon [name]="u.ativo ? 'ban' : 'check-circle'" [size]="16" />
                 </button>
               </td>
             </tr>

@@ -42,12 +42,10 @@ body {
   margin-bottom: 14px;
 }
 
-kui-toaster .kui-toast {
-  pointer-events: none;
-}
-
-kui-toaster .kui-toast__close {
-  pointer-events: auto;
+.meta-icone {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
 }
 
 @media print {

@@ -13,7 +13,7 @@
     </p>
   </div>
   <button kui-button variant="secondary" type="button" (click)="carregar()" [disabled]="carregando()">
-    ↻ Atualizar
+    <kui-icon name="refresh" [size]="15" /> Atualizar
   </button>
 </div>
 
@@ -30,7 +30,7 @@
   >
     <a kui-button variant="secondary" routerLink="/tickets">Ver todos os meus tickets</a>
   </kui-empty-state>
-} @else {
+} @else if (pagina().itens.length > 0) {
   <div class="lista" data-testid="lista-minha-fila">
     @for (t of pagina().itens; track t.id) {
       <kui-card
@@ -52,11 +52,11 @@
               {{ rotuloPrioridade[t.prioridade] }}
             </kui-badge>
             @if (t.emPausa) {
-              <kui-badge tone="warning" size="sm" data-testid="selo-pausado">⏸ Pausado</kui-badge>
+              <kui-badge tone="warning" size="sm" data-testid="selo-pausado">Pausado</kui-badge>
             }
             @if (t.atrasado) {
               <kui-badge tone="danger" appearance="solid" size="sm" data-testid="selo-atrasado">
-                ⚠ Atrasado
+                Atrasado
               </kui-badge>
             }
             @if (t.iniciadoEm && !t.finalizadoEm) {
@@ -75,24 +75,24 @@
           </a>
 
           <div class="metadados">
-            <span>
-              📅
+            <span class="meta-icone">
+              <kui-icon name="calendar" [size]="14" />
               @if (t.prazo) {
                 Prazo: {{ t.prazo | date: 'dd/MM/yyyy HH:mm' }}
               } @else {
                 Sem prazo definido
               }
             </span>
-            <span>↻ {{ rotuloPeriodicidade[t.periodicidade] }}</span>
-            <span>🏢 {{ t.filialNome }}</span>
+            <span class="meta-icone"><kui-icon name="repeat" [size]="14" /> {{ rotuloPeriodicidade[t.periodicidade] }}</span>
+            <span class="meta-icone"><kui-icon name="building" [size]="14" /> {{ t.filialNome }}</span>
             @if ((t.checklistTotal ?? 0) > 0) {
-              <span data-testid="fila-checklist-resumo">
-                ☑ {{ t.checklistConcluidos ?? 0 }}/{{ t.checklistTotal }}
+              <span class="meta-icone" data-testid="fila-checklist-resumo">
+                <kui-icon name="check-circle" [size]="14" /> {{ t.checklistConcluidos ?? 0 }}/{{ t.checklistTotal }}
               </span>
             }
             @if (t.tempoEstimadoMinutos) {
-              <span data-testid="fila-estimativa">
-                ⏳ Previsto: {{ formatarDuracao(t.tempoEstimadoMinutos) }}
+              <span class="meta-icone" data-testid="fila-estimativa">
+                <kui-icon name="clock" [size]="14" /> Previsto: {{ formatarDuracao(t.tempoEstimadoMinutos) }}
               </span>
             }
           </div>
@@ -109,7 +109,7 @@
               [disabled]="ocupadoId() === t.id"
               data-testid="acao-iniciar"
             >
-              ▶ Iniciar
+              <kui-icon name="play" [size]="14" /> Iniciar
             </button>
           }
           @if (t.status === 'EmAndamento') {
@@ -122,7 +122,7 @@
               [disabled]="ocupadoId() === t.id"
               data-testid="acao-finalizar"
             >
-              ✓ Finalizar
+              <kui-icon name="check" [size]="15" /> Finalizar
             </button>
             @if (t.emPausa) {
               <button
@@ -134,7 +134,7 @@
                 [disabled]="ocupadoId() === t.id"
                 data-testid="acao-retomar-pausa"
               >
-                ▶ Retomar foco
+                <kui-icon name="play" [size]="14" /> Retomar foco
               </button>
             } @else {
               <button
@@ -146,7 +146,7 @@
                 [disabled]="ocupadoId() === t.id"
                 data-testid="acao-pausar"
               >
-                ⏸ Pausar
+                <kui-icon name="pause" [size]="14" /> Pausar
               </button>
             }
           }
@@ -160,7 +160,7 @@
               [disabled]="ocupadoId() === t.id"
               data-testid="acao-impedimento"
             >
-              ⊘ Impedimento
+              <kui-icon name="ban" [size]="14" /> Impedimento
             </button>
           }
           @if (t.status === 'EmImpedimento') {
@@ -173,7 +173,7 @@
               [disabled]="ocupadoId() === t.id"
               data-testid="acao-retomar"
             >
-              ▶ Retomar
+              <kui-icon name="play" [size]="14" /> Retomar
             </button>
           }
           <span class="espaco"></span>
